@@ -13,7 +13,7 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 - **Rastreador:** Markdown local, seguindo a seção "Wayfinding operations" de `~/.claude/skills/setup-matt-pocock-skills/issue-tracker-local.md`. Cada ticket é um arquivo em `issues/`, com as linhas `Type:`, `Status:` (`open`, `claimed` ou `resolved`) e `Blocked by:`.
 - **Skills:** nos tickets de grilling, chamar `grilling` e `domain-modeling`; nos de pesquisa, `research`, num subagente.
 - **Planejar, não executar:** o mapa produz decisões e o roteiro, não código. A execução das etapas fica fora dele.
-- **Preferências:** tudo em português do Brasil. Uma PR por etapa de implementação, com a main sempre funcionando (testes passando e deploy possível), cabendo numa sessão de agente e, quando possível, vertical. Etapas sem código entram no roteiro como "sem PR"; código descartável (protótipos) fica numa branch `prototype/...` que nunca é mesclada. Branches no formato `<tipo>/<descricao-curta>`. Commits sem linha `Co-Authored-By`.
+- **Preferências:** tudo em português do Brasil. Uma PR por etapa de implementação, com a main sempre funcionando (testes passando e deploy possível), cabendo numa sessão de agente e, quando possível, vertical. Etapas sem código entram no roteiro como "sem PR"; código descartável (protótipos) fica numa branch `prototype/...` que nunca é mesclada. Branches no formato `<tipo>/<descricao-curta>`; branches, commits e PRs em inglês. Commits sem linha `Co-Authored-By`.
 - **Versionamento:** cada sessão que resolve um ticket faz um commit de documentação na main, sem PR.
 
 ## Decisions so far
@@ -24,11 +24,13 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Versões e compatibilidade da stack](issues/03-versoes-e-compatibilidade-da-stack.md): a stack se mantém, mas o Node passa a 26, o pool de testes virou `@cloudflare/vitest-plugin`, o 8bitcn depreciou a base Radix e o plugin de Vite 2.x troca o deploy para `cf deploy`.
 
+- [Fluxo de branch, PR e merge](issues/02-fluxo-de-branch-pr-e-merge.md): o agente implementa e commita, o dono faz push, PR e merge (squash, ruleset com CI `check` obrigatório e bypass do admin); deploy a cada push na `main`; branches, commits e PRs em inglês; o commit `start E-xx` na `main` reserva a etapa e é o único push do agente.
+
 ## Not yet specified
 
 - **Divisão do servidor e da interface em etapas:** Durable Object, presença, alarmes, telas. Depende dos marcos do MVP.
 - **Posição das etapas visuais:** protótipo visual (fonte, paleta e sons, VIS-04 e VIS-05), desenho da mesa no Figma e revisão das skills `pixelfx` e `codixel`.
-- **Pré-requisitos do primeiro deploy:** conta da Cloudflare, token da API nos segredos do GitHub e quem cria cada um.
+- **Pré-requisitos do primeiro deploy:** conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um.
 - **Ordem dos aprimoramentos e dos efeitos** (seções 6.6, 6.11 e 6.12).
 - **O que vem depois do MVP jogável:** PWA instalável, sons, animações, Wake Lock.
 - **Etapa de documentação:** mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
