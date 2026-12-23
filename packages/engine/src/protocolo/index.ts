@@ -7,19 +7,47 @@ import type { VisaoJogador } from "../visao.ts";
  * incompatível aqui sobe a VERSAO_PROTOCOLO (ARQ-10), não a VERSAO_ESQUEMA.
  */
 
+/** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
+export const VERSAO_PROTOCOLO = 1;
+
+/** O parâmetro da URL do WebSocket com a versão do protocolo (`?v=1`). */
+export const PARAMETRO_VERSAO = "v";
+
+/**
+ * Códigos de fechamento do WebSocket, na faixa das aplicações (4000–4999).
+ * Com qualquer um deles, o cliente para de reconectar.
+ */
+export const CODIGO_FECHAMENTO = {
+	/** A versão do protocolo do cliente não é a do servidor: recarregar (ARQ-10). */
+	VERSAO_INCOMPATIVEL: 4001,
+	/** A sala expirou ou nunca existiu. */
+	SALA_INDISPONIVEL: 4004,
+} as const;
+
 /** O comando como o cliente o envia: sem o idJogador, que o servidor sabe. */
 export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	z.object({ tipo: z.literal("ENTRAR"), apelido: z.string() }),
 	z.object({ tipo: z.literal("TROCAR_APELIDO"), apelido: z.string() }),
 ]);
 
-/** Cliente → servidor: um comando com idComando e versao (CONF-04). */
-export const esquemaMensagemCliente = z.object({
-	tipo: z.literal("COMANDO"),
-	idComando: z.uuid(),
-	versao: z.number().int().nonnegative(),
-	comando: esquemaComandoCliente,
-});
+/** Cliente → servidor. */
+export const esquemaMensagemCliente = z.discriminatedUnion("tipo", [
+	/** Um comando, com idComando e versao (CONF-04). */
+	z.object({
+		tipo: z.literal("COMANDO"),
+		idComando: z.uuid(),
+		versao: z.number().int().nonnegative(),
+		comando: esquemaComandoCliente,
+	}),
+	/**
+	 * A primeira mensagem de quem já tem assento: o token da sessão volta ao
+	 * mesmo lugar (SALA-08). O token nunca vai na URL.
+	 */
+	z.object({
+		tipo: z.literal("RECONECTAR"),
+		token: z.string().min(1).max(64),
+	}),
+]);
 
 const codigosErro = [
 	"VERSAO_ANTIGA",
@@ -29,6 +57,7 @@ const codigosErro = [
 	"JOGADOR_JA_SENTADO",
 	"JOGADOR_INEXISTENTE",
 	"MENSAGEM_INVALIDA",
+	"SESSAO_INVALIDA",
 ] as const satisfies readonly CodigoErro[];
 
 // Falha a compilação se faltar um código de erro do engine na lista acima.
@@ -56,6 +85,13 @@ export const esquemaMensagemServidor = z.discriminatedUnion("tipo", [
 		tipo: z.literal("ERRO"),
 		idComando: z.string().nullable(),
 		erro: z.enum(codigosErro),
+	}),
+	/** O token da sessão, só para quem acabou de ganhar um assento (SALA-08). */
+	z.object({ tipo: z.literal("SESSAO"), token: z.string() }),
+	/** A versão do protocolo do cliente é outra: recarregar a página (ARQ-10). */
+	z.object({
+		tipo: z.literal("VERSAO_INCOMPATIVEL"),
+		versaoServidor: z.number().int(),
 	}),
 	/** A sala expirou (ARQ-12) ou nunca existiu: "esta sala expirou, crie outra". */
 	z.object({

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { CodigoErro } from "../erros.ts";
 import { salaCom } from "../teste-util.ts";
 import { visaoDoJogador } from "../visao.ts";
-import { esquemaMensagemCliente, esquemaMensagemServidor } from "./index.ts";
+import {
+	CODIGO_FECHAMENTO,
+	esquemaMensagemCliente,
+	esquemaMensagemServidor,
+	VERSAO_PROTOCOLO,
+} from "./index.ts";
 
 const idComando = "3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b";
 
@@ -66,5 +71,42 @@ describe("protocolo", () => {
 				erro: "OUTRO",
 			}).success,
 		).toBe(false);
+	});
+
+	it("SALA-08: o RECONECTAR leva só o token", () => {
+		const mensagem = { tipo: "RECONECTAR", token: "abc" };
+
+		expect(esquemaMensagemCliente.parse(mensagem)).toEqual(mensagem);
+		expect(
+			esquemaMensagemCliente.safeParse({ tipo: "RECONECTAR", token: "" })
+				.success,
+		).toBe(false);
+		expect(
+			esquemaMensagemCliente.safeParse({
+				tipo: "RECONECTAR",
+				token: "x".repeat(65),
+			}).success,
+		).toBe(false);
+	});
+
+	it("SALA-08 e ARQ-10: o servidor manda a sessão e a versão incompatível", () => {
+		const sessao = { tipo: "SESSAO", token: "abc" };
+		const versao = {
+			tipo: "VERSAO_INCOMPATIVEL",
+			versaoServidor: VERSAO_PROTOCOLO,
+		};
+
+		expect(esquemaMensagemServidor.parse(sessao)).toEqual(sessao);
+		expect(esquemaMensagemServidor.parse(versao)).toEqual(versao);
+	});
+
+	it("ARQ-10: os códigos de fechamento são próprios e distintos", () => {
+		const codigos = Object.values(CODIGO_FECHAMENTO);
+
+		expect(new Set(codigos).size).toBe(codigos.length);
+		for (const codigo of codigos) {
+			expect(codigo).toBeGreaterThanOrEqual(4000);
+			expect(codigo).toBeLessThan(5000);
+		}
 	});
 });
