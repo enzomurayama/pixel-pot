@@ -1,9 +1,11 @@
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import {
+	CODIGO_FECHAMENTO,
 	estadoInicial,
 	type MensagemServidor,
 	VERSAO_ESQUEMA,
+	VERSAO_PROTOCOLO,
 } from "@pixel-pot/engine";
 import { getServerByName } from "partyserver";
 import { describe, expect, it } from "vitest";
@@ -28,7 +30,7 @@ function stubDa(idSala: string): Promise<DurableObjectStub<Sala>> {
 class Cliente {
 	readonly #fila: MensagemServidor[] = [];
 	readonly #esperando: ((mensagem: MensagemServidor) => void)[] = [];
-	fechado = false;
+	readonly fechamento: Promise<number>;
 
 	constructor(readonly socket: WebSocket) {
 		socket.addEventListener("message", (evento) => {
@@ -40,8 +42,8 @@ class Cliente {
 				this.#fila.push(mensagem);
 			}
 		});
-		socket.addEventListener("close", () => {
-			this.fechado = true;
+		this.fechamento = new Promise((resolver) => {
+			socket.addEventListener("close", (evento) => resolver(evento.code));
 		});
 	}
 
@@ -80,9 +82,13 @@ class Cliente {
 	}
 }
 
-async function conectar(idSala: string): Promise<Cliente> {
+/** Conecta como o cliente faz, com a versão do protocolo na URL (ARQ-10). */
+async function conectar(
+	idSala: string,
+	consulta = `?v=${VERSAO_PROTOCOLO}`,
+): Promise<Cliente> {
 	const resposta = await exports.default.fetch(
-		new Request(`${BASE}/parties/sala/${idSala}`, {
+		new Request(`${BASE}/parties/sala/${idSala}${consulta}`, {
 			headers: { Upgrade: "websocket" },
 		}),
 	);
@@ -100,6 +106,15 @@ async function visaoDe(cliente: Cliente) {
 		throw new Error(`esperava a visão, veio ${JSON.stringify(mensagem)}`);
 	}
 	return mensagem.visao;
+}
+
+/** O token da sessão que o servidor manda a quem ganhou um assento. */
+async function sessaoDe(cliente: Cliente): Promise<string> {
+	const mensagem = await cliente.proxima();
+	if (mensagem.tipo !== "SESSAO") {
+		throw new Error(`esperava a sessão, veio ${JSON.stringify(mensagem)}`);
+	}
+	return mensagem.token;
 }
 
 function contar(stub: DurableObjectStub<Sala>, tabela: string) {
@@ -152,6 +167,7 @@ describe("ARQ-01 cano genérico", () => {
 		await visaoDe(ana);
 
 		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
 		const deEnzo = await visaoDe(enzo);
 		const deAna = await visaoDe(ana);
 
@@ -168,6 +184,7 @@ describe("ARQ-01 cano genérico", () => {
 		await visaoDe(enzo);
 		await visaoDe(ana);
 		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
 		await visaoDe(enzo);
 		await visaoDe(ana);
 
@@ -207,6 +224,7 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 		await visaoDe(cliente);
 
 		const idComando = cliente.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(cliente);
 		await visaoDe(cliente);
 
 		const stub = await stubDa(idSala);
@@ -280,6 +298,7 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 		const cliente = await conectar(idSala);
 		await visaoDe(cliente);
 		cliente.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(cliente);
 		await visaoDe(cliente);
 
 		await evictDurableObject(await stubDa(idSala), { webSockets: "close" });
@@ -298,6 +317,7 @@ describe("CONF-04 comando repetido", () => {
 		await visaoDe(cliente);
 
 		const idComando = cliente.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(cliente);
 		await visaoDe(cliente);
 		cliente.comando(0, { tipo: "ENTRAR", apelido: "Enzo" }, idComando);
 		cliente.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
@@ -366,6 +386,7 @@ describe("SALA_INEXISTENTE", () => {
 			tipo: "SALA_INDISPONIVEL",
 			motivo: "SALA_INEXISTENTE",
 		});
+		expect(await cliente.fechamento).toBe(CODIGO_FECHAMENTO.SALA_INDISPONIVEL);
 	});
 
 	it("o link antigo não recria a sala nem deixa nada gravado", async () => {
@@ -398,5 +419,197 @@ describe("SALA_INEXISTENTE", () => {
 		);
 
 		expect(resposta.status).toBe(404);
+	});
+});
+
+describe("ARQ-10 versão do protocolo no handshake", () => {
+	it.each([
+		["sem a versão", ""],
+		["com uma versão antiga", `?v=${VERSAO_PROTOCOLO - 1}`],
+		["com uma versão que o servidor não conhece", `?v=${VERSAO_PROTOCOLO + 1}`],
+	])("recusa a conexão %s, com o código próprio", async (_caso, consulta) => {
+		const cliente = await conectar(await criarSala(), consulta);
+
+		expect(await cliente.proxima()).toEqual({
+			tipo: "VERSAO_INCOMPATIVEL",
+			versaoServidor: VERSAO_PROTOCOLO,
+		});
+		expect(await cliente.fechamento).toBe(
+			CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL,
+		);
+	});
+
+	it("a versão é conferida antes da sala: o cliente recarrega primeiro", async () => {
+		const cliente = await conectar("AAAAAAAAAAAAAAAAAAAAAA", "?v=0");
+
+		expect((await cliente.proxima()).tipo).toBe("VERSAO_INCOMPATIVEL");
+	});
+});
+
+describe("SALA-08 token da sessão", () => {
+	it("o ENTRAR traz o token só para quem entrou, antes da visão", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		const ana = await conectar(idSala);
+		await visaoDe(enzo);
+		await visaoDe(ana);
+
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+
+		expect(await sessaoDe(enzo)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+		await visaoDe(enzo);
+		// Ana recebe só a visão nova, sem token.
+		expect((await visaoDe(ana)).jogadores).toHaveLength(1);
+	});
+
+	it("o token sai só quando a conexão ganha o assento, não a cada comando", async () => {
+		const cliente = await conectar(await criarSala());
+		await visaoDe(cliente);
+		cliente.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(cliente);
+		await visaoDe(cliente);
+
+		cliente.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
+
+		expect((await cliente.proxima()).tipo).toBe("VISAO");
+	});
+
+	it("o RECONECTAR com o token volta ao mesmo assento", async () => {
+		const idSala = await criarSala();
+		const antes = await conectar(idSala);
+		await visaoDe(antes);
+		antes.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(antes);
+		const { eu } = await visaoDe(antes);
+		antes.socket.close();
+
+		const depois = await conectar(idSala);
+		expect((await visaoDe(depois)).eu).toBeNull();
+		depois.enviar({ tipo: "RECONECTAR", token });
+
+		const visao = await visaoDe(depois);
+		expect(visao.eu).toBe(eu);
+		expect(visao.idLider).toBe(eu);
+		// O assento é o mesmo: o comando seguinte vale para Enzo.
+		depois.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
+		expect((await visaoDe(depois)).jogadores).toEqual([
+			{ id: eu, apelido: "Zé" },
+		]);
+	});
+
+	it("o RECONECTAR volta ao assento depois de recriar a instância", async () => {
+		const idSala = await criarSala();
+		const antes = await conectar(idSala);
+		await visaoDe(antes);
+		antes.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(antes);
+		const { eu } = await visaoDe(antes);
+
+		await evictDurableObject(await stubDa(idSala), { webSockets: "close" });
+		const depois = await conectar(idSala);
+		await visaoDe(depois);
+		depois.enviar({ tipo: "RECONECTAR", token });
+
+		expect((await visaoDe(depois)).eu).toBe(eu);
+	});
+
+	it("um token desconhecido é recusado, e a conexão segue visitante", async () => {
+		const idSala = await criarSala();
+		const cliente = await conectar(idSala);
+		await visaoDe(cliente);
+
+		cliente.enviar({ tipo: "RECONECTAR", token: "token-que-nao-existe" });
+
+		expect(await cliente.proxima()).toEqual({
+			tipo: "ERRO",
+			idComando: null,
+			erro: "SESSAO_INVALIDA",
+		});
+		cliente.comando(0, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
+		expect((await cliente.proxima()).tipo).toBe("ERRO");
+	});
+
+	it("o token de outra sala não vale nesta", async () => {
+		const outra = await conectar(await criarSala());
+		await visaoDe(outra);
+		outra.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(outra);
+
+		const cliente = await conectar(await criarSala());
+		await visaoDe(cliente);
+		cliente.enviar({ tipo: "RECONECTAR", token });
+
+		expect((await cliente.proxima()).tipo).toBe("ERRO");
+	});
+
+	it("o token fica em sessoes e nunca em eventos", async () => {
+		const idSala = await criarSala();
+		const cliente = await conectar(idSala);
+		await visaoDe(cliente);
+		cliente.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(cliente);
+		const { eu } = await visaoDe(cliente);
+		cliente.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
+		await visaoDe(cliente);
+
+		const tabelas = await runInDurableObject(
+			await stubDa(idSala),
+			(_sala: Sala, estado) => ({
+				sessoes: estado.storage.sql.exec("SELECT * FROM sessoes").toArray(),
+				eventos: estado.storage.sql.exec("SELECT * FROM eventos").toArray(),
+				estado: estado.storage.sql.exec("SELECT * FROM estado").toArray(),
+			}),
+		);
+		expect(tabelas.sessoes).toEqual([{ token, id_jogador: eu }]);
+		expect(tabelas.eventos).toHaveLength(2);
+		expect(JSON.stringify(tabelas.eventos)).not.toContain(token);
+		expect(JSON.stringify(tabelas.estado)).not.toContain(token);
+	});
+});
+
+describe("Visitante", () => {
+	it("sem token, recebe só a visão de visitante: os apelidos, sem assento", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		const { eu } = await visaoDe(enzo);
+
+		const visitante = await conectar(idSala);
+
+		expect(await visaoDe(visitante)).toEqual({
+			idSala,
+			versao: 1,
+			fase: "LOBBY",
+			eu: null,
+			idLider: eu,
+			jogadores: [{ id: eu, apelido: "Enzo" }],
+		});
+	});
+
+	it("o visitante não age em nome de ninguém, mas pode entrar", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const visitante = await conectar(idSala);
+		await visaoDe(visitante);
+
+		const idComando = visitante.comando(1, {
+			tipo: "TROCAR_APELIDO",
+			apelido: "Zé",
+		});
+		expect(await visitante.proxima()).toEqual({
+			tipo: "ERRO",
+			idComando,
+			erro: "JOGADOR_INEXISTENTE",
+		});
+
+		visitante.comando(1, { tipo: "ENTRAR", apelido: "Ana" });
+		await sessaoDe(visitante);
+		expect((await visaoDe(visitante)).eu).not.toBeNull();
 	});
 });

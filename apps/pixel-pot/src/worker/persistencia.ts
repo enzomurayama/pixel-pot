@@ -9,7 +9,7 @@ export type Evento = {
 	versao: number;
 };
 
-/** Um token de sessão (SALA-08), preenchido a partir da E-10. */
+/** Um token de sessão (SALA-08): token → id do jogador. */
 export type Sessao = { token: string; idJogador: string };
 
 /**
@@ -63,6 +63,17 @@ export class Persistencia {
 			"INSERT INTO estado (id, json) VALUES (1, ?)",
 			JSON.stringify(estado),
 		);
+	}
+
+	/** O jogador do token da sessão (SALA-08), ou null se o token não existe. */
+	jogadorDaSessao(token: string): string | null {
+		const linha = this.#storage.sql
+			.exec<{ id_jogador: string }>(
+				"SELECT id_jogador FROM sessoes WHERE token = ?",
+				token,
+			)
+			.toArray()[0];
+		return linha?.id_jogador ?? null;
 	}
 
 	/** CONF-04: o idComando já foi aplicado? */

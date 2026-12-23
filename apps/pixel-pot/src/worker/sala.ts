@@ -1,15 +1,26 @@
 import {
 	aplicar,
+	CODIGO_FECHAMENTO,
 	type Comando,
 	type Estado,
 	esquemaEstado,
 	esquemaMensagemCliente,
 	estadoInicial,
+	type IdJogador,
+	type MensagemCliente,
 	type MensagemServidor,
+	PARAMETRO_VERSAO,
+	VERSAO_PROTOCOLO,
 	visaoDoJogador,
 } from "@pixel-pot/engine";
-import { type Connection, Server, type WSMessage } from "partyserver";
-import { Persistencia } from "./persistencia.ts";
+import {
+	type Connection,
+	type ConnectionContext,
+	Server,
+	type WSMessage,
+} from "partyserver";
+import { base64urlAleatorio } from "./aleatorio.ts";
+import { Persistencia, type Sessao } from "./persistencia.ts";
 
 /** O state da conexão guarda só o id do jogador (ARQ-09). */
 type EstadoConexao = { idJogador: string };
@@ -39,7 +50,23 @@ export class Sala extends Server {
 		this.persistencia.criar(estadoInicial(this.name));
 	}
 
-	override async onConnect(conexao: Conexao): Promise<void> {
+	override async onConnect(
+		conexao: Conexao,
+		{ request }: ConnectionContext,
+	): Promise<void> {
+		// ARQ-10: uma aba ou um service worker antigo recarrega a página.
+		const versao = new URL(request.url).searchParams.get(PARAMETRO_VERSAO);
+		if (versao !== String(VERSAO_PROTOCOLO)) {
+			this.#enviar(conexao, {
+				tipo: "VERSAO_INCOMPATIVEL",
+				versaoServidor: VERSAO_PROTOCOLO,
+			});
+			conexao.close(
+				CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL,
+				"VERSAO_INCOMPATIVEL",
+			);
+			return;
+		}
 		const carga = await this.#carregar();
 		if (carga.tipo === "indisponivel") {
 			this.#recusar(conexao, carga.motivo);
@@ -71,19 +98,47 @@ export class Sala extends Server {
 			});
 			return;
 		}
-		const { idComando, versao, comando: pedido } = lida.data;
+		if (lida.data.tipo === "RECONECTAR") {
+			this.#reconectar(conexao, carga.estado, lida.data.token);
+			return;
+		}
+		this.#aplicar(conexao, carga.estado, lida.data);
+	}
+
+	/** SALA-08: o token da sessão liga a conexão de volta ao assento. */
+	#reconectar(conexao: Conexao, estado: Estado, token: string): void {
+		const idJogador = this.persistencia.jogadorDaSessao(token);
+		if (idJogador === null || !sentado(estado, idJogador)) {
+			this.#enviar(conexao, {
+				tipo: "ERRO",
+				idComando: null,
+				erro: "SESSAO_INVALIDA",
+			});
+			return;
+		}
+		conexao.setState({ idJogador });
+		this.#enviar(conexao, {
+			tipo: "VISAO",
+			visao: visaoDoJogador(estado, idJogador),
+		});
+	}
+
+	/** O cano genérico: valida, aplica, grava e manda a visão a cada um. */
+	#aplicar(
+		conexao: Conexao,
+		estado: Estado,
+		mensagem: Extract<MensagemCliente, { tipo: "COMANDO" }>,
+	): void {
+		const { idComando, versao, comando: pedido } = mensagem;
 		// CONF-04: um comando repetido (toque duplo, reenvio) é ignorado.
 		if (this.persistencia.comandoJaAplicado(idComando)) {
 			return;
 		}
-		const comando: Comando = {
-			...pedido,
-			idJogador: idJogadorDe(conexao),
-			versao,
-		};
+		const idJogador = idJogadorDe(conexao);
+		const comando: Comando = { ...pedido, idJogador, versao };
 		const agora = Date.now();
 		const semente = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-		const resultado = aplicar(carga.estado, comando, {
+		const resultado = aplicar(estado, comando, {
 			agora,
 			conectados: this.#conectados(),
 			semente,
@@ -92,13 +147,19 @@ export class Sala extends Server {
 			this.#enviar(conexao, { tipo: "ERRO", idComando, erro: resultado.erro });
 			return;
 		}
-		this.persistencia.gravar(resultado.estado, {
-			idComando,
-			comando,
-			agora,
-			semente,
-			versao: resultado.estado.versao,
-		});
+		// Quem acabou de ganhar um assento recebe o token da sessão (SALA-08).
+		const sessao: Sessao | undefined =
+			!sentado(estado, idJogador) && sentado(resultado.estado, idJogador)
+				? { token: base64urlAleatorio(32), idJogador }
+				: undefined;
+		this.persistencia.gravar(
+			resultado.estado,
+			{ idComando, comando, agora, semente, versao: resultado.estado.versao },
+			sessao,
+		);
+		if (sessao !== undefined) {
+			this.#enviar(conexao, { tipo: "SESSAO", token: sessao.token });
+		}
 		for (const outra of this.getConnections<EstadoConexao>()) {
 			this.#enviar(outra, {
 				tipo: "VISAO",
@@ -124,9 +185,15 @@ export class Sala extends Server {
 		return { tipo: "ok", estado: lido.data };
 	}
 
-	/** Os jogadores com conexão aberta, até a presença por ping (E-26). */
-	#conectados(): string[] {
-		return Array.from(this.getConnections<EstadoConexao>(), idJogadorDe);
+	/**
+	 * Os jogadores com WebSocket aberto (o partyserver lê `getWebSockets`),
+	 * até a presença por ping (E-26).
+	 */
+	#conectados(): IdJogador[] {
+		const ids = new Set(
+			Array.from(this.getConnections<EstadoConexao>(), idJogadorDe),
+		);
+		return [...ids];
 	}
 
 	#recusar(
@@ -134,7 +201,7 @@ export class Sala extends Server {
 		motivo: "SALA_EXPIRADA" | "SALA_INEXISTENTE",
 	): void {
 		this.#enviar(conexao, { tipo: "SALA_INDISPONIVEL", motivo });
-		conexao.close(1000, motivo);
+		conexao.close(CODIGO_FECHAMENTO.SALA_INDISPONIVEL, motivo);
 	}
 
 	#enviar(conexao: Conexao, mensagem: MensagemServidor): void {
@@ -142,9 +209,14 @@ export class Sala extends Server {
 	}
 }
 
+function sentado(estado: Estado, idJogador: IdJogador): boolean {
+	return estado.jogadores.some((jogador) => jogador.id === idJogador);
+}
+
 /**
- * O id de jogador da conexão. Até a sessão (E-10), cada conexão nova ganha um
- * id próprio, e o ENTRAR senta este id.
+ * O id de jogador da conexão. Uma conexão nova é visitante, com um id próprio
+ * ainda sem assento: o ENTRAR senta este id, e o RECONECTAR o troca pelo do
+ * token.
  */
 function idJogadorDe(conexao: Conexao): string {
 	if (conexao.state === null) {
