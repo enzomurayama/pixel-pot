@@ -75,6 +75,7 @@ O app está em desenvolvimento. O [roteiro](docs/roteiro-mvp.md) lista as etapas
 
 - A [especificação do projeto](docs/especificacao-projeto.md) tem as regras do jogo, a arquitetura e as decisões. Quando outro documento discordar dela, vale a especificação.
 - O [roteiro de implementação do MVP](docs/roteiro-mvp.md) lista as etapas, em ordem, até o MVP no ar.
+- O [glossário](GLOSSARY.md) define o vocabulário do jogo, usado no código e na interface.
 
 ## Licença
 
