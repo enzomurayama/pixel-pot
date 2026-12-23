@@ -20,6 +20,8 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 <!-- uma linha por ticket resolvido: [título](link): resumo de uma linha -->
 
+- [Versões e compatibilidade da stack](issues/03-versoes-e-compatibilidade-da-stack.md): a stack se mantém, mas o Node passa a 26, o pool de testes virou `@cloudflare/vitest-plugin`, o 8bitcn depreciou a base Radix e o plugin de Vite 2.x troca o deploy para `cf deploy`.
+
 ## Not yet specified
 
 - **Divisão do servidor e da interface em etapas:** Durable Object, presença, alarmes, telas. Depende dos marcos do MVP.
