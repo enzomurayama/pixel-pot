@@ -322,7 +322,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Fora:** as telas (E-11); a reatribuição de assento (E-27); a presença por ping (E-26).
 - **Pronto quando:**
   - testes do Durable Object: o handshake recusa uma versão incompatível com o código próprio; o `RECONECTAR` com o token volta ao mesmo assento; o token não aparece em `eventos`; o visitante recebe só a visão de visitante.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-11 · Lobby no cliente
 
