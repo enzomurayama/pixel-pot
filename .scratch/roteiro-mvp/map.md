@@ -40,14 +40,15 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Pré-requisitos do primeiro deploy](issues/10-pre-requisitos-do-primeiro-deploy.md): "Ferramentas locais" (Node 26 pelo nvm, pnpm pelo npm, `gh` autenticado) e "Cloudflare e GitHub" em três fases (conta e subdomínio `workers.dev`, token "Edit Cloudflare Workers" como segredo `CLOUDFLARE_API_TOKEN`; `cf deploy` manual por OAuth e ruleset antes do merge do esqueleto; o merge publica), squash só com o título, branches nunca apagadas, plano B só por defeito do CLI.
 
+- [Etapas do Acabamento](issues/11-etapas-do-acabamento.md): sete etapas no Marco 6 (revisão das skills Sem PR, protótipo dos sons, ícones, animações, efeitos, sons e PWA por último), arte gerada pelo agente com `codixel` e `pixelfx`, 13 sons com regra de quem ouve, botão de som, Wake Lock na página da sala, convite para instalar só na tela inicial, conferência à mão em Android e iPhone e sem partida de teste 3.
+
 ## Not yet specified
 
-- **Conteúdo da etapa de documentação** (Marco 1, mesclada antes de qualquer PR do `engine`): mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
-
-- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. Acrescenta também ao ARQ-12 a nota "migrações obrigatórias a partir do MVP no ar" (de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md)). Resume no cabeçalho a estratégia de [Estratégia de testes por etapa](issues/06-estrategia-de-testes-por-etapa.md) e acerta a linha "Testes" da seção 10. Registra os ajustes de [Divisão do servidor e da interface em etapas](issues/09-divisao-do-servidor-e-da-interface-em-etapas.md): ARQ-11 com a tabela `sessoes`, ARQ-04 com o histórico vindo do `Estado`, SALA-08 no Marco 1. De [Pré-requisitos do primeiro deploy](issues/10-pre-requisitos-do-primeiro-deploy.md): T-09 passa a registrar que o token no CI é o `CLOUDFLARE_API_TOKEN` (documentado, falta só o deploy real), e a URL `pixel-pot.enzomurayama.workers.dev` vai para o cabeçalho do roteiro. É o último ticket e depende de todo o resto.
+<!-- nada: a etapa de documentação e "Montar o roteiro" viraram tickets -->
 
 ## Out of scope
 
 - **Executar as etapas do roteiro:** o destino é o roteiro, não a implementação.
 - **O que a especificação deixa para depois do MVP:** potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1) e domínio próprio (D-8). Fora pela decisão de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md).
 - **O que a seção 8 da especificação já exclui:** dinheiro real, lojas de app, validar o jogo de cartas, desfazer, contas e login, jogos em dupla.
+- **Vibração em "sua vez" (VIS-02):** adiada pelo dono para depois do MVP, em [Etapas do Acabamento](issues/11-etapas-do-acabamento.md).
