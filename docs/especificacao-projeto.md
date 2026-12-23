@@ -4,7 +4,7 @@
 |---|---|
 | Projeto | Pixel Pot (`pixel-pot`) |
 | Tipo | Web app (PWA) que funciona como mesa de apostas virtual para jogos de cartas presenciais |
-| Estado | Concepção. Ainda não há código. |
+| Estado | Em implementação: ver [`docs/roteiro-mvp.md`](roteiro-mvp.md) |
 | Última revisão | 23/12/2026 |
 | Idioma do produto | Português do Brasil |
 | Público deste documento | Quem for continuar o projeto, pessoa ou assistente de IA |
@@ -13,7 +13,7 @@
 
 ## 0. Como usar este documento
 
-Este documento é a **fonte da verdade** do projeto enquanto não houver código. Ele reúne a proposta, as regras, a arquitetura, as decisões tomadas e as que ainda faltam.
+Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a proposta, as regras, a arquitetura, as decisões tomadas e as que ainda faltam. A precedência é esta: as regras da seção 6, depois o resto deste documento, depois o [roteiro](roteiro-mvp.md) e por último o código. Código que contraria uma regra é bug.
 
 **Etiquetas de origem** (toda regra tem uma):
 
