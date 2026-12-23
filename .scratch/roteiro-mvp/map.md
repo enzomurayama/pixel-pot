@@ -26,11 +26,13 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Fluxo de branch, PR e merge](issues/02-fluxo-de-branch-pr-e-merge.md): o agente implementa e commita, o dono faz push, PR e merge (squash, ruleset com CI `check` obrigatório e bypass do admin); deploy a cada push na `main`; branches, commits e PRs em inglês; o commit `start E-xx` na `main` reserva a etapa e é o único push do agente.
 
+- [Debate da pesquisa da stack](issues/04-debate-da-pesquisa-da-stack.md): Node 26, plugin de Vite 2.x com `cloudflare.config.ts` e `cf deploy`, 8bitcn `radix/` com shadcn/ui onde faltar, Vitest 5 com `@cloudflare/vitest-plugin`; cuidados do PartyServer em ARQ-08 e ARQ-09 e riscos em T-09 da especificação.
+
 ## Not yet specified
 
-- **Divisão do servidor e da interface em etapas:** Durable Object, presença, alarmes, telas. Depende dos marcos do MVP.
+- **Divisão do servidor e da interface em etapas:** Durable Object, presença, alarmes, telas. Depende dos marcos do MVP. A primeira etapa de interface instala de uma vez os componentes 8bitcn `radix/` que o MVP usa.
 - **Posição das etapas visuais:** protótipo visual (fonte, paleta e sons, VIS-04 e VIS-05), desenho da mesa no Figma e revisão das skills `pixelfx` e `codixel`.
-- **Pré-requisitos do primeiro deploy:** conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um.
+- **Pré-requisitos do primeiro deploy:** conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um. Inclui atualizar o Node local para a 26 e confirmar que o `cf deploy` funciona de verdade e como recebe o token no CI (plano B: plugin 1.x com `wrangler deploy`).
 - **Ordem dos aprimoramentos e dos efeitos** (seções 6.6, 6.11 e 6.12).
 - **O que vem depois do MVP jogável:** PWA instalável, sons, animações, Wake Lock.
 - **Etapa de documentação:** mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.

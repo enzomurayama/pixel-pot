@@ -440,8 +440,8 @@ Notas:
 - **ARQ-05** **Aprimoramentos são dados, não código:** cada um é um registro `{ id, nome, descricao, precoMultiplo, alvo, efeito: { tipo, ...parametros }, origem: "padrao" | "personalizado" }`. O `engine` só sabe executar alguns **tipos de efeito**, e cada tipo declara de onde sai e para onde vai o dinheiro (APR-12). Os pré-definidos são esses registros preenchidos de fábrica, e os personalizados são preenchidos pelo líder num formulário validado com Zod. Assim os personalizados saem quase de graça e o balanceamento fica mais fácil, porque ajustar um aprimoramento vira mudar um número. **[Padrão]**
 - **ARQ-06** O servidor é um adaptador fino sobre o `engine`. Se for preciso sair da Cloudflare, troca-se só o adaptador (por exemplo, por Node + Socket.IO). **[Padrão]**
 - **ARQ-07** **Visão por jogador:** por causa do sigilo (APR-09), o servidor não manda o mesmo estado para todos. Uma função pura do `engine`, `visaoDoJogador(estado, idJogador)`, monta o que cada um pode ver. O líder e a mesa não recebem nada além disso (APR-09). **[Padrão]**
-- **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens. Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (configurado com `new_sqlite_classes` na primeira migração do `wrangler`, exigência do plano gratuito). Nenhum timer fica em memória: todos os prazos (turno, fase de compras, votação, líder offline, limpeza da sala) ficam no estado, e um **único alarme** é marcado para o prazo mais próximo. Quando dispara, o alarme vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado. **[Decidido]**
-- **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho. **[Decidido]** O servidor avalia a presença a cada comando e, durante a partida, numa verificação a cada 30 s que entra como mais um prazo no alarme único (ARQ-08); é ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). **[Padrão]**
+- **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens. Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (o Durable Object é declarado com `storage: "sqlite"` no `cloudflare.config.ts`, exigência do plano gratuito). Nenhum timer fica em memória: todos os prazos (turno, fase de compras, votação, líder offline, limpeza da sala) ficam no estado, e um **único alarme** é marcado para o prazo mais próximo. Quando dispara, o alarme vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado. **[Decidido]** Cuidados de implementação (T-09): agendar com `this.ctx.storage.setAlarm` e tratar o disparo no `onAlarm` do PartyServer, nunca sobrescrevendo `alarm`, `webSocketMessage`, `webSocketClose` ou `webSocketError`; endereçar cada sala pelo nome (`idFromName`/`getServerByName`), para o `this.name` valer também nos alarmes; usar partyserver 0.5.10 ou mais recente.
+- **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho. **[Decidido]** Cuidados de implementação (T-09): o ping é a string fixa `"ping"`, respondida com `"pong"`, e faz parte do protocolo (ARQ-10); o par é registrado no `onStart`, porque a memória some a cada hibernação; enquanto a conexão ainda não mandou ping, o timestamp é `null`, e vale o horário da conexão; o `state` da conexão guarda só o id do jogador (limite de 16 KiB), e o resto fica no SQLite. O servidor avalia a presença a cada comando e, durante a partida, numa verificação a cada 30 s que entra como mais um prazo no alarme único (ARQ-08); é ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). **[Padrão]**
 - **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre o service worker da PWA e as abas antigas depois de um deploy. **[Decidido]**
 - **ARQ-11** **Formato da persistência:** o SQLite da sala tem duas tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]**
   - `estado`: uma linha com o estado inteiro da sala em JSON, regravada a cada comando.
@@ -451,24 +451,24 @@ Notas:
 
 ## 10. Stack (100% gratuita)
 
-A stack foi sugerida e não houve objeção. **[Padrão]** A validação está na seção 14.5. Componentes, ferramentas, estado do cliente e licença foram decididos no grilling (seção 15). **[Decidido]**
+A stack foi sugerida e não houve objeção. **[Padrão]** A validação está na seção 14.5. Componentes, ferramentas, estado do cliente e licença foram decididos no grilling (seção 15). **[Decidido]** Versões e trocas revistas pela pesquisa de 23/12/2026 (T-09): a especificação fixa só as linhas maiores e os mínimos; as versões exatas ficam no lockfile.
 
 | Camada | Escolha |
 |---|---|
 | Linguagem | TypeScript em tudo |
 | Repositório | **Monorepo `pixel-pot`, público, no perfil pessoal do GitHub** **[Decidido]**, com pnpm workspaces |
 | Licença | MIT, num arquivo `LICENSE` na raiz |
-| Ferramentas | Node 24 LTS; pnpm na versão mais recente, travada no campo `packageManager`; TypeScript em modo `strict`; Biome para lint e formatação (no lugar de ESLint + Prettier) |
+| Ferramentas | Node 26 LTS (`engines: ">=26"` e `.nvmrc`); pnpm na versão mais recente, travada no campo `packageManager`; TypeScript em modo `strict`; Biome 2 para lint e formatação (no lugar de ESLint + Prettier) |
 | Regras | `packages/engine` (função pura) + Zod para validar as mensagens |
-| Frontend | React + Vite + Tailwind CSS + Motion (antigo Framer Motion) |
+| Frontend | React 19 + Vite 8 + Tailwind CSS 4 + Motion (antigo Framer Motion) |
 | Estado e rotas no cliente | O estado do cliente é a visão que chega do servidor (ARQ-07), guardada num store Zustand. Sem biblioteca de rotas: são só duas telas, a inicial (criar sala) e a sala (`/s/:id`), resolvidas por um roteador mínimo |
-| Componentes | 8bitcn/ui como base; onde faltar componente, shadcn/ui (Radix) puro, reestilizado com o tema (VIS-04). Os dois copiam o código para o repositório, então trocar depois custa pouco |
-| PWA | vite-plugin-pwa com `registerType: 'autoUpdate'` e sem cache para a API e o WebSocket (instalar na tela inicial); Wake Lock API para a tela não apagar |
-| Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer e **hibernação de WebSocket ligada**; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
-| Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin`), domínio `pixel-pot.<conta>.workers.dev` |
-| Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `wrangler deploy` |
-| Testes | Vitest + fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-pool-workers` para o Durable Object; Playwright (vários navegadores simulando jogadores) |
-| CI | GitHub Actions: roda os testes e, se passarem, faz o `wrangler deploy` (token da Cloudflare nos segredos do repositório) |
+| Componentes | 8bitcn/ui nas variantes `radix/` como base; onde faltar componente, shadcn/ui (Radix) puro, reestilizado com o tema (VIS-04). Uma só biblioteca de primitivos, a Radix; a base padrão do 8bitcn, a UI SDK, está em beta e fica de fora (T-09). As variantes `radix/` estão depreciadas no registro do 8bitcn, então a primeira etapa de interface instala de uma vez todos os componentes que o MVP usa. Os dois copiam o código para o repositório, então trocar depois custa pouco |
+| PWA | vite-plugin-pwa (instalar na tela inicial) com `registerType: 'autoUpdate'` e sem cache para a API e o WebSocket (`navigateFallbackDenylist` para `/api` e `/parties`); Wake Lock API para a tela não apagar |
+| Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer (0.5.10 ou mais recente) e **hibernação de WebSocket ligada**; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
+| Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin` 2.x, configurado no `cloudflare.config.ts`), domínio `pixel-pot.<conta>.workers.dev` |
+| Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `cf deploy` (o Wrangler não publica builds do plugin 2.x) |
+| Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura; Playwright (vários navegadores simulando jogadores) |
+| CI | GitHub Actions, com Node lido do `.nvmrc`: roda os testes e, se passarem, faz o `cf deploy` (token da Cloudflare nos segredos do repositório) |
 | Logs | Log de eventos no Durable Object (histórico do jogo, ARQ-04) + Workers Logs (erros operacionais) |
 
 Estrutura do repositório **[Decidido]** (T-04):
@@ -479,11 +479,13 @@ pixel-pot/
 │   └── engine/          # regras puras: estados, comandos, aprimoramentos, visões, testes
 ├── apps/
 │   └── pixel-pot/       # um app só, com @cloudflare/vite-plugin
+│       ├── cloudflare.config.ts  # Worker, assets e Durable Object (SQLite)
 │       ├── src/client/  # React + Vite + Tailwind + Motion (PWA)
 │       └── src/worker/  # Worker + Durable Object (uma instância por sala)
 ├── e2e/                 # Playwright simulando vários jogadores
 ├── docs/especificacao-projeto.md  # este documento
 ├── LICENSE              # MIT
+├── .nvmrc               # Node 26
 ├── biome.json
 └── pnpm-workspace.yaml
 ```
@@ -609,6 +611,7 @@ Histórico da revisão. Cada item traz o problema, as regras afetadas, a decisã
 | T-06 | Testes não cobrem os invariantes da economia | Stack | Baixa | Não | Resolvido |
 | T-07 | Escala inteira contra layout responsivo | Stack | Baixa | Não | Resolvido |
 | T-08 | Fontes e CI | Stack | Baixa | Não | Resolvido |
+| T-09 | Revisão da stack (pesquisa de 23/12/2026) | Stack | Média | Sim (ARQ-08, ARQ-09) | Resolvido |
 
 ### 14.2 Regras do jogo e da sala
 
@@ -881,6 +884,21 @@ Alternativa descartada: uma tela de tamanho fixo escalada por inteiro.
 
 Alternativas descartadas: Google Fonts pela CDN; o build integrado da Cloudflare.
 
+#### T-09 Revisão da stack (pesquisa de 23/12/2026)
+
+**Problema:** a pesquisa de versões e compatibilidade (branch descartável `research/stack`, commit `3bf344c`) achou quatro pontos desatualizados na stack: o Node 24 saiu da LTS ativa e quebra o build com o vite-plugin-pwa na 24.1.0; o `@cloudflare/vite-plugin` 2.x não lê mais o `wrangler.jsonc` e não publica pelo Wrangler; o `@cloudflare/vitest-pool-workers` foi depreciado; e o 8bitcn/ui trocou a base Radix pela UI SDK, em beta.
+
+**Decisão (23/12/2026):** Node 26; plugin de Vite 2.x, com `cloudflare.config.ts` e `cf deploy`; `@cloudflare/vitest-plugin` com Vitest 5; 8bitcn nas variantes `radix/`, com shadcn/ui (Radix) onde faltar; cuidados do PartyServer registrados em ARQ-08 e ARQ-09. Substitui o `new_sqlite_classes` de T-01 e o `@cloudflare/vitest-pool-workers` de T-06 (seção 10).
+
+Alternativas descartadas: plugin de Vite 1.x (adiaria uma migração certa); 8bitcn na UI SDK (biblioteca em beta no modal de CONF-02); só shadcn/ui com estilo próprio.
+
+**Riscos e planos B:**
+
+- **`cf` CLI recém-lançado (1.x):** o `cf deploy` não foi testado num deploy real, nem a forma de receber o token no CI. A etapa do primeiro deploy confirma; se falhar, volta-se ao plugin 1.x com `wrangler.jsonc` e `wrangler deploy`.
+- **Variantes `radix/` do 8bitcn:** saem do registro no próximo lançamento. Os arquivos já copiados continuam funcionando; o que faltar vem do shadcn/ui reestilizado.
+- **vite-plugin-pwa:** o mantenedor prepara um sucessor (`unplugin-pwa`). Reavaliar se ele substituir o atual.
+- **Ritmo do partyserver:** a última versão, 0.5.10, é de 03/08/2026. Acompanhar; ARQ-06 mantém a troca do adaptador possível.
+
 ## 15. Registro do grilling de 23/12/2026
 
 Sessão de perguntas para encontrar o que ainda precisava ser decidido antes da implementação. Todas as recomendações foram aceitas em 23/12/2026 e aplicadas às regras, que prevalecem sobre este registro.
@@ -895,7 +913,7 @@ Sessão de perguntas para encontrar o que ainda precisava ser decidido antes da 
 | G-06 | Como guardar o estado no Durable Object? | Tabelas `estado` e `eventos`, numa transação por comando | ARQ-11 |
 | G-07 | shadcn/ui ou 8bitcn/ui? | 8bitcn/ui, com shadcn/ui puro onde faltar | Seção 10 |
 | G-08 | Quando escolher paleta, fonte e sons? | No protótipo visual | VIS-05 |
-| G-09 | Ferramentas do monorepo | Node 24 LTS, pnpm travado, TS strict, Biome, Zustand, roteador mínimo | Seção 10 |
+| G-09 | Ferramentas do monorepo | Node 24 LTS (passou a 26 em T-09), pnpm travado, TS strict, Biome, Zustand, roteador mínimo | Seção 10 |
 | G-10 | Proteção contra abuso da URL pública | Risco aceito no MVP; limite por IP se acontecer | Seção 10.1 |
 | G-11 | Como ajustar o design durante o desenvolvimento sem retrabalho? | Tema centralizado, `tocarSom`, grade de 16×16 e fonte escolhida primeiro | VIS-04 |
 | G-12 | O que acontece com uma sala aberta quando sai uma versão nova? | `versaoEsquema` com migrações; se falhar, a sala aparece como expirada | ARQ-12 |
