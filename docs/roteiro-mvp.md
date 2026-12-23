@@ -216,7 +216,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - o `CLAUDE.md` e os três arquivos de `docs/agents/` existem com o conteúdo descrito;
   - o Estado e a seção 0 da especificação estão atualizados;
   - conferência à mão: uma sessão nova do Claude Code, perguntada "como começo a próxima etapa do roteiro?", descreve o fluxo de `etapas.md` sem abrir os tickets do mapa.
-- **Status:** em andamento
+- **Status:** concluída ([PR #2](https://github.com/enzomurayama/pixel-pot/pull/2))
 
 ### E-05 · Proposta de design
 
