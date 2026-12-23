@@ -42,6 +42,8 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Etapas do Acabamento](issues/11-etapas-do-acabamento.md): sete etapas no Marco 6 (revisão das skills Sem PR, protótipo dos sons, ícones, animações, efeitos, sons e PWA por último), arte gerada pelo agente com `codixel` e `pixelfx`, 13 sons com regra de quem ouve, botão de som, Wake Lock na página da sala, convite para instalar só na tela inicial, conferência à mão em Android e iPhone e sem partida de teste 3.
 
+- [Conteúdo da etapa de documentação](issues/12-conteudo-da-etapa-de-documentacao.md): PR `docs/glossary-and-agent-docs` depois do esqueleto e antes da E-A, que move o glossário para `GLOSSARY.md` no formato da `domain-modeling` e cria um `CLAUDE.md` curto e `docs/agents/` (`issue-tracker.md`, `domain.md`, `etapas.md`); o vocabulário já mudou na especificação (o papel Mesa virou Líder eliminado; entraram Fase, Jogador e Espectador).
+
 ## Not yet specified
 
 <!-- nada: a etapa de documentação e "Montar o roteiro" viraram tickets -->

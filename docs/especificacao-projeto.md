@@ -61,18 +61,21 @@ O dinheiro é **sempre virtual**: não existe compra de fichas nem prêmio real.
 |---|---|
 | **Sala** | O lugar onde o grupo joga, com um link de convite próprio. Pode receber várias partidas seguidas (SALA-14). |
 | **Partida** | Um jogo completo dentro da sala, do sorteio até haver um vencedor (ou mais de um, só no caso de ELI-08). |
+| **Jogador** | Quem tem um assento na sala. O líder também é jogador. |
 | **Líder** | Quem criou a sala, ou quem recebeu a liderança. Joga e também controla a mesa. |
-| **Mesa** | O líder depois de eliminado: não aposta, mas mantém os controles. |
-| **Saldo** | Dinheiro virtual de um jogador. Também chamado de **pilha**. |
+| **Líder eliminado** | O líder depois de eliminado: não aposta, mas mantém os controles da mesa (LID-01). Evite: mesa. |
+| **Mesa** | A mesa virtual da sala: os assentos na ordem da mesa, os saldos, o pote e a vez de quem joga. |
+| **Saldo** | Dinheiro virtual de um jogador. Também chamado de **pilha**. Evite: fichas. |
 | **Saldo inicial** | Saldo de cada jogador no começo da partida. Definido pelo líder. |
 | **Valor mínimo** | Valor fixo, definido na criação da sala. É o valor do ante. |
 | **Ante** | Entrada obrigatória: no início de cada rodada, todos os jogadores não eliminados pagam o valor mínimo para o pote. |
-| **Rodada** | Um ciclo completo: ante, fase de compras, fase de apostas, revelação, rodada real e liquidação. |
-| **Fase de compras** | Etapa da rodada, depois do ante e antes das apostas, em que todos escolhem ao mesmo tempo, em segredo, se compram um aprimoramento. |
-| **Fase de apostas** | Etapa da rodada em que os jogadores apostam, em turnos. |
-| **Revelação** | Momento, logo depois da fase de apostas, em que o app mostra a todos as compras da rodada. |
-| **Rodada real** | A partida de cartas jogada com o baralho físico, fora do app. |
-| **Liquidação** | Etapa automática depois da declaração do vencedor: paga os seguros, divide o pote, paga os bônus, elimina jogadores e avança a ordem, nessa ordem fixa (APR-13). |
+| **Rodada** | Um ciclo completo, em seis fases: ante, fase de compras, fase de apostas, revelação, rodada real e liquidação. |
+| **Fase** | Cada uma das seis partes da rodada. Evite: etapa (termo do roteiro de implementação). |
+| **Fase de compras** | Fase da rodada, depois do ante e antes das apostas, em que todos escolhem ao mesmo tempo, em segredo, se compram um aprimoramento. |
+| **Fase de apostas** | Fase da rodada em que os jogadores apostam, em turnos. |
+| **Revelação** | Fase, logo depois da fase de apostas, em que o app mostra a todos as compras da rodada. |
+| **Rodada real** | Fase em que se joga a rodada do jogo de cartas, com o baralho físico, fora do app. |
+| **Liquidação** | Fase automática depois da declaração do vencedor: paga os seguros, divide o pote, paga os bônus, elimina jogadores e avança a ordem, nessa ordem fixa (APR-13). |
 | **Pote** | Soma dos antes e das apostas da rodada. |
 | **Ordem da mesa** | Sequência dos jogadores, sorteada no início e usada para os turnos e para sentar na vida real. |
 | **Ativo na rodada** | Jogador que não saiu da rodada atual. |
@@ -82,12 +85,13 @@ O dinheiro é **sempre virtual**: não existe compra de fichas nem prêmio real.
 | **Aumentar** | Apostar acima da maior aposta da rodada. |
 | **Teto** | O máximo que cada jogador pode apostar na fase de apostas, além do ante. Fixo durante a fase (APO-07). |
 | **Máximo** | Apostar até o teto. Quando o teto é o saldo inteiro do jogador, o botão se chama **all-in**. |
-| **Eliminado** | Jogador que saiu da partida por saldo (ELI-01) ou pelo líder (ELI-06). Não aposta mais e fica como espectador (ELI-05). |
+| **Eliminado** | Jogador que saiu da partida por saldo (ELI-01) ou pelo líder (ELI-06). Não aposta mais e fica como espectador (ELI-05) ou, se for o líder, como líder eliminado (LID-01). |
+| **Espectador** | Jogador eliminado que não é o líder: continua na sala, vê a mesa e não tem comandos (ELI-05). |
 | **Perdedores** | Nos efeitos, os ativos que chegaram à rodada real e não venceram. Quem saiu antes não conta. |
 | **Removido** | Jogador tirado da sala pelo líder (INA-04). O saldo dele sai do jogo. |
 | **Votação para tirar da rodada** | Votação paga, aberta por qualquer jogador contra o jogador da vez, que pode tirá-lo da rodada (INA-02). |
-| **Assento** | O lugar de um jogador na sala: apelido, saldo e posição na ordem. Fica ligado a um aparelho pelo token. |
-| **Visitante** | Quem abriu o link da sala e ainda não tem assento. Não envia comandos além de `ENTRAR`; durante a partida, não vê a mesa. Diferente do espectador, que é um jogador eliminado (ELI-05). |
+| **Assento** | O lugar de um jogador na sala: apelido, saldo e posição na ordem. Fica ligado a um aparelho. |
+| **Visitante** | Quem abriu o link da sala e ainda não tem assento. Não faz nada além de entrar na sala; durante a partida, não vê a mesa. Diferente do espectador, que é um jogador eliminado (ELI-05). |
 | **Aprimoramento** | Efeito comprado com dinheiro virtual. O dinheiro gasto sai do jogo. |
 | **Efeito financeiro** | Efeito que o app executa sozinho: mexe em dinheiro, restringe apostas ou protege (seção 6.11). Também chamado de efeito executado pelo app. |
 | **Efeito físico** | Efeito sobre as cartas reais. O app só anuncia. |
@@ -100,7 +104,7 @@ O dinheiro é **sempre virtual**: não existe compra de fichas nem prêmio real.
 |---|---|---|
 | **Líder** | Quem cria a sala | Joga normalmente e também controla a mesa: configura a sala (incluindo quais aprimoramentos valem e os personalizados, seção 6.10), começa o jogo, inicia a rodada real, declara o(s) vencedor(es) da rodada, anula a rodada, elimina jogadores e declara o vencedor da partida manualmente (ELI-06, ELI-07), começa uma nova partida na mesma sala (SALA-14), remove jogadores da sala, reatribui assentos a outro aparelho e pode passar a liderança. |
 | **Jogador** | Quem entra pelo link | Aposta (passar, cobrir, aumentar, sair, máximo) e compra aprimoramentos na fase de compras. Pode abrir uma votação paga para tirar da rodada o jogador da vez (INA-02) e assumir a liderança se o líder ficar offline (LID-02). |
-| **Mesa** | Líder eliminado | Não aposta mais, mas mantém os controles do líder. **[Decidido]** |
+| **Líder eliminado** | O líder depois de eliminado | Não aposta mais, mas mantém os controles do líder. **[Decidido]** |
 
 O líder declara o vencedor e também joga. O conflito de interesse é aceito, porque o jogo é entre amigos. **[Decidido]**
 
@@ -275,7 +279,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - **Físicos:** atuam nas cartas reais. Exemplos: "gira a mesa"; "carta aberta"; "descarte e compra". O app **só anuncia** o efeito, que é cumprido na base da honra. Esses efeitos dependem do jogo que está sendo jogado.
 - **APR-07** O **saldo nunca fica negativo**: toda cobrança de um efeito é limitada ao saldo do alvo. A eliminação só acontece na liquidação (ELI-02), então um aprimoramento nunca elimina alguém no meio da rodada. **[Decidido]** (antes era "um efeito não tira mais que o mínimo"; mudou em P-06)
 - **APR-08** Além do catálogo pré-definido, o líder escolhe quais aprimoramentos valem na sala e pode criar personalizados (seção 6.10). **[Decidido]**
-- **APR-09** **Sigilo:** as compras são secretas até a revelação. Durante as fases de compras e de apostas, cada jogador vê o próprio saldo real e as próprias compras, e vê o saldo dos outros como era antes das compras. Vazamento aceito: o teto (APO-07) usa o saldo real, então pode indicar que o dono da menor pilha comprou algo. **[Decidido]** O líder e a mesa **não têm visão privilegiada**: o líder vê o mesmo que qualquer jogador, e a mesa vê o mesmo que os espectadores (ELI-05). **[Decidido]**
+- **APR-09** **Sigilo:** as compras são secretas até a revelação. Durante as fases de compras e de apostas, cada jogador vê o próprio saldo real e as próprias compras, e vê o saldo dos outros como era antes das compras. Vazamento aceito: o teto (APO-07) usa o saldo real, então pode indicar que o dono da menor pilha comprou algo. **[Decidido]** O líder, eliminado ou não, **não tem visão privilegiada**: o líder vê o mesmo que qualquer jogador, e o líder eliminado vê o mesmo que os espectadores (ELI-05). **[Decidido]**
 - **APR-10** Efeitos que agem durante as apostas (como "X não pode aumentar") passam a valer quando a fase de compras fecha. O alvo é avisado **em privado**, sem saber quem comprou; o resto da mesa só descobre na revelação. **[Decidido]**
 - **APR-11** **Revelação:** quando a fase de apostas fecha (inclusive na vitória automática de APO-09), o app mostra a todos as compras da rodada: comprador, aprimoramento e alvo. **[Decidido]**
 - **APR-12** **Nenhum efeito cria dinheiro:** todo pagamento sai do pote ou do saldo de algum jogador, e cada tipo de efeito declara a origem e o destino do dinheiro. Exemplo: o seguro sai do pote, não do banco. **[Decidido]** **Única exceção:** o bônus de vitória (EFE-01) é criado pelo banco. **[Decidido]** (D-1)
@@ -295,7 +299,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **ELI-04** **Sem garantia de fim:** não há limite de rodadas nem de tempo. O ante (APO-11), a eliminação abaixo do mínimo (ELI-01) e o dinheiro que sai do jogo (APR-05, INA-02) empurram a partida para o fim. Se o grupo quiser parar antes, o líder pode declarar o vencedor (ELI-07), ou o grupo simplesmente abandona a sala, que é apagada depois de 1 h sem atividade (SALA-13). Risco aceito: com saldos iniciais altos, a partida pode durar horas. **[Decidido]** (D-5)
 - **ELI-05** Jogadores eliminados que não são o líder continuam na sala como **espectadores**: veem a mesa, sem comandos. Por causa do sigilo (APR-09), veem as compras só na revelação, como os jogadores. **[Decidido]**
 - **ELI-06** **Eliminação manual:** o líder pode eliminar qualquer jogador não eliminado, a qualquer momento da partida, com modal. Serve para jogos de cartas que eliminam alguém por regra própria, antes de o saldo ficar abaixo do mínimo. **[Decidido]** Detalhes **[Decidido]**:
-  - O eliminado vira espectador (ELI-05), ou mesa, se for o líder (LID-01). É diferente de remover (INA-04), que tira a pessoa da sala.
+  - O eliminado vira espectador (ELI-05), ou líder eliminado, se for o líder (LID-01). É diferente de remover (INA-04), que tira a pessoa da sala.
   - Se houver uma rodada em andamento, conta como "sair": o que ele já pôs no pote fica no pote. O saldo restante sai do jogo.
   - Se sobrar só um jogador, ele vence a partida (ELI-01).
 - **ELI-07** **Vencedor manual:** o líder pode declarar o vencedor da partida a qualquer momento, com modal, e a partida vai para o `FIM`. Serve para jogos em que a vitória vem do próprio jogo (por exemplo, no Presidente, vence quem acaba as cartas primeiro), antes de sobrar um só jogador. **[Decidido]** Detalhes **[Decidido]**:
@@ -315,7 +319,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 
 ### 6.9 Liderança (`LID`)
 
-- **LID-01** **Líder eliminado:** continua como mesa, com todos os controles. Pode passar a liderança, se quiser. **[Decidido]**
+- **LID-01** **Líder eliminado:** continua líder, com todos os controles da mesa, mas não aposta mais. Pode passar a liderança, se quiser. **[Decidido]**
 - **LID-02** **Líder desconectado:** a liderança **nunca passa sozinha**. Depois de **2 minutos** com o líder offline, os outros jogadores conectados (ativos ou eliminados) veem o botão "assumir liderança", com modal; o primeiro que confirmar vira o líder. Se o líder voltar antes disso, o botão some. Se ele voltar depois de substituído, não recupera a liderança sozinho. **[Decidido]** (antes a transferência era automática; mudou em P-09)
 - **LID-03** A liderança só pode ser passada para um jogador **conectado**, ativo ou eliminado. **[Decidido]**
 
@@ -400,7 +404,7 @@ Notas:
 | Jogador foi embora da mesa | O líder o remove da sala; enquanto isso, o turno dele dura 10 s | INA-04, INA-05 |
 | Jogador trocou de aparelho ou perdeu o token | O líder reatribui o assento por um link de uso único | SALA-09 |
 | Líder desconecta | Depois de 2 min, qualquer jogador conectado pode assumir a liderança | LID-02 |
-| Líder eliminado | Continua como mesa | LID-01 |
+| Líder eliminado | Continua líder, com os controles, sem apostar | LID-01 |
 | Jogador sem saldo para o mínimo | Não acontece: é eliminado na liquidação em que o saldo fica abaixo do mínimo | ELI-01 |
 | Todos saem menos um | Vitória automática | APO-09 |
 | Todos apostaram o teto | Ninguém pode mais aumentar e a fase fecha | APO-07, APO-10 |
@@ -440,7 +444,7 @@ Notas:
 - **ARQ-04** **Log de eventos:** cada comando aplicado vira um evento gravado no armazenamento SQLite da sala (o Durable Object). É a fonte do histórico que o app mostra e permite reproduzir uma partida para depurar. O log é apagado junto com a sala. O Workers Logs serve só para erros operacionais. Não há desfazer. **[Decidido]**
 - **ARQ-05** **Aprimoramentos são dados, não código:** cada um é um registro `{ id, nome, descricao, precoMultiplo, alvo, efeito: { tipo, ...parametros }, origem: "padrao" | "personalizado" }`. O `engine` só sabe executar alguns **tipos de efeito**, e cada tipo declara de onde sai e para onde vai o dinheiro (APR-12). Os pré-definidos são esses registros preenchidos de fábrica, e os personalizados são preenchidos pelo líder num formulário validado com Zod. Assim os personalizados saem quase de graça e o balanceamento fica mais fácil, porque ajustar um aprimoramento vira mudar um número. **[Padrão]**
 - **ARQ-06** O servidor é um adaptador fino sobre o `engine`. Se for preciso sair da Cloudflare, troca-se só o adaptador (por exemplo, por Node + Socket.IO). **[Padrão]**
-- **ARQ-07** **Visão por jogador:** por causa do sigilo (APR-09), o servidor não manda o mesmo estado para todos. Uma função pura do `engine`, `visaoDoJogador(estado, idJogador)`, monta o que cada um pode ver. O líder e a mesa não recebem nada além disso (APR-09). **[Padrão]**
+- **ARQ-07** **Visão por jogador:** por causa do sigilo (APR-09), o servidor não manda o mesmo estado para todos. Uma função pura do `engine`, `visaoDoJogador(estado, idJogador)`, monta o que cada um pode ver. O líder, eliminado ou não, não recebe nada além disso (APR-09). **[Padrão]**
 - **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens. Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (o Durable Object é declarado com `storage: "sqlite"` no `cloudflare.config.ts`, exigência do plano gratuito). Nenhum timer fica em memória: todos os prazos (turno, fase de compras, votação, líder offline, limpeza da sala) ficam no estado, e um **único alarme** é marcado para o prazo mais próximo. Quando dispara, o alarme vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado. **[Decidido]** Cuidados de implementação (T-09): agendar com `this.ctx.storage.setAlarm` e tratar o disparo no `onAlarm` do PartyServer, nunca sobrescrevendo `alarm`, `webSocketMessage`, `webSocketClose` ou `webSocketError`; endereçar cada sala pelo nome (`idFromName`/`getServerByName`), para o `this.name` valer também nos alarmes; usar partyserver 0.5.10 ou mais recente.
 - **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho. **[Decidido]** Cuidados de implementação (T-09): o ping é a string fixa `"ping"`, respondida com `"pong"`, e faz parte do protocolo (ARQ-10); o par é registrado no `onStart`, porque a memória some a cada hibernação; enquanto a conexão ainda não mandou ping, o timestamp é `null`, e vale o horário da conexão; o `state` da conexão guarda só o id do jogador (limite de 16 KiB), e o resto fica no SQLite. O servidor avalia a presença a cada comando e, durante a partida, numa verificação a cada 30 s que entra como mais um prazo no alarme único (ARQ-08); é ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). **[Padrão]**
 - **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre o service worker da PWA e as abas antigas depois de um deploy. **[Decidido]**
