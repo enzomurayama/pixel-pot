@@ -238,7 +238,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - o `docs/guia-visual.md` está na `main`, com as partes acima;
   - o dono aprovou a proposta;
   - a VIS-05 tem o link para o guia.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-06 · Protótipo visual
 
