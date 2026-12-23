@@ -1,0 +1,11 @@
+/**
+ * Códigos estáveis dos erros de um comando recusado. O engine não tem texto
+ * para o jogador: o cliente traduz cada código (Record<CodigoErro, string>).
+ */
+export type CodigoErro =
+	| "VERSAO_ANTIGA"
+	| "APELIDO_INVALIDO"
+	| "APELIDO_EM_USO"
+	| "SALA_CHEIA"
+	| "JOGADOR_JA_SENTADO"
+	| "JOGADOR_INEXISTENTE";
