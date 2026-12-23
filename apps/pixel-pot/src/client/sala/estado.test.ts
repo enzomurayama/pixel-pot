@@ -1,0 +1,221 @@
+import { CODIGO_FECHAMENTO, type VisaoJogador } from "@pixel-pot/engine";
+import { describe, expect, it } from "vitest";
+import {
+	abriu,
+	type EstadoSala,
+	estadoInicialSala,
+	fechou,
+	montarComando,
+	podeEnviar,
+	receber,
+	telaDaSala,
+} from "./estado.ts";
+
+const ID_SALA = "AAAAAAAAAAAAAAAAAAAAAA";
+
+function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
+	return {
+		idSala: ID_SALA,
+		versao: 0,
+		fase: "LOBBY",
+		eu: null,
+		idLider: null,
+		jogadores: [],
+		...campos,
+	};
+}
+
+function comVisao(campos: Partial<VisaoJogador> = {}): EstadoSala {
+	return receber(abriu(estadoInicialSala(ID_SALA), false), {
+		tipo: "VISAO",
+		visao: visao(campos),
+	});
+}
+
+const entrar = { tipo: "ENTRAR", apelido: "Enzo" } as const;
+
+describe("estado da sala no cliente", () => {
+	it("começa conectando, sem visão", () => {
+		const estado = estadoInicialSala(ID_SALA);
+
+		expect(telaDaSala(estado)).toBe("conectando");
+		expect(podeEnviar(estado)).toBe(false);
+	});
+
+	it("um id fora do formato já começa como sala inexistente", () => {
+		expect(estadoInicialSala("link-quebrado").indisponivel).toBe(
+			"SALA_INEXISTENTE",
+		);
+	});
+
+	it("guarda a visão que chega do servidor e mostra o lobby", () => {
+		const estado = comVisao({ versao: 3 });
+
+		expect(estado.visao?.versao).toBe(3);
+		expect(telaDaSala(estado)).toBe("lobby");
+	});
+
+	it("CONF-04: o comando leva a versão da visão e fica pendente até a resposta", () => {
+		const estado = comVisao({ versao: 2 });
+
+		const comando = montarComando(estado, entrar, "c1");
+
+		expect(comando).toEqual({
+			tipo: "COMANDO",
+			idComando: "c1",
+			versao: 2,
+			comando: entrar,
+		});
+		const pendente = { ...estado, pendente: comando };
+		expect(podeEnviar(pendente)).toBe(false);
+		expect(montarComando(pendente, entrar, "c2")).toBeNull();
+	});
+
+	it("uma visão mais nova resolve o pendente; a mesma versão não", () => {
+		const estado = comVisao({ versao: 2 });
+		const pendente = {
+			...estado,
+			pendente: montarComando(estado, entrar, "c1"),
+		};
+
+		const mesma = receber(pendente, {
+			tipo: "VISAO",
+			visao: visao({ versao: 2 }),
+		});
+		const nova = receber(pendente, {
+			tipo: "VISAO",
+			visao: visao({ versao: 3 }),
+		});
+
+		expect(mesma.pendente?.idComando).toBe("c1");
+		expect(nova.pendente).toBeNull();
+	});
+
+	it("o erro do comando pendente o resolve; um erro sem idComando não", () => {
+		const estado = comVisao();
+		const pendente = {
+			...estado,
+			pendente: montarComando(estado, entrar, "c1"),
+		};
+
+		expect(
+			receber(pendente, {
+				tipo: "ERRO",
+				idComando: "c1",
+				erro: "APELIDO_EM_USO",
+			}).pendente,
+		).toBeNull();
+		expect(
+			receber(pendente, {
+				tipo: "ERRO",
+				idComando: null,
+				erro: "SESSAO_INVALIDA",
+			}).pendente?.idComando,
+		).toBe("c1");
+	});
+
+	it("a sessão não muda o estado: o token fica no aparelho", () => {
+		const estado = comVisao();
+
+		expect(receber(estado, { tipo: "SESSAO", token: "t" })).toBe(estado);
+	});
+
+	it("ARQ-10: a versão incompatível leva à tela de recarga", () => {
+		const estado = receber(comVisao(), {
+			tipo: "VERSAO_INCOMPATIVEL",
+			versaoServidor: 2,
+		});
+
+		expect(telaDaSala(estado)).toBe("versao-incompativel");
+		expect(podeEnviar(estado)).toBe(false);
+	});
+
+	it.each(["SALA_EXPIRADA", "SALA_INEXISTENTE"] as const)(
+		"ARQ-12: %s leva à tela de sala indisponível",
+		(motivo) => {
+			const estado = receber(comVisao(), { tipo: "SALA_INDISPONIVEL", motivo });
+
+			expect(telaDaSala(estado)).toBe("indisponivel");
+			expect(estado.indisponivel).toBe(motivo);
+		},
+	);
+
+	it("o visitante durante a partida vê só 'partida em andamento'", () => {
+		// A fase da partida chega na E-12; aqui ela é simulada.
+		const emPartida = { fase: "PARTIDA" } as unknown as Partial<VisaoJogador>;
+
+		expect(telaDaSala(comVisao(emPartida))).toBe("partida-em-andamento");
+		expect(telaDaSala(comVisao({ ...emPartida, eu: "j1" }))).toBe("lobby");
+	});
+
+	it("um id com escape cortado começa como sala inexistente", () => {
+		expect(estadoInicialSala("%E0").indisponivel).toBe("SALA_INEXISTENTE");
+	});
+
+	it("não envia com a conexão caída: o comando sairia antes do RECONECTAR", () => {
+		const estado = fechou(comVisao(), 1006);
+
+		expect(estado.conexao).toBe("reconectando");
+		expect(telaDaSala(estado)).toBe("lobby");
+		expect(podeEnviar(estado)).toBe(false);
+		expect(podeEnviar(abriu(estado, false))).toBe(true);
+	});
+
+	it("SALA-08: com token, a visão de visitante da conexão nova fica guardada até a resposta do RECONECTAR", () => {
+		const sentado = comVisao({
+			eu: "j1",
+			jogadores: [{ id: "j1", apelido: "Enzo" }],
+		});
+		const reaberto = abriu(fechou(sentado, 1006), true);
+
+		const comVisitante = receber(reaberto, {
+			tipo: "VISAO",
+			visao: visao({ jogadores: [{ id: "j1", apelido: "Enzo" }] }),
+		});
+		expect(comVisitante.visao?.eu).toBe("j1");
+		expect(podeEnviar(comVisitante)).toBe(false);
+
+		const devolvido = receber(comVisitante, {
+			tipo: "VISAO",
+			visao: visao({ eu: "j1", jogadores: [{ id: "j1", apelido: "Enzo" }] }),
+		});
+		expect(devolvido.visao?.eu).toBe("j1");
+		expect(devolvido.aguardandoAssento).toBe(false);
+		expect(podeEnviar(devolvido)).toBe(true);
+	});
+
+	it("SALA-08: um token recusado mostra a visão de visitante guardada", () => {
+		const reaberto = abriu(estadoInicialSala(ID_SALA), true);
+		const comVisitante = receber(reaberto, {
+			tipo: "VISAO",
+			visao: visao({ versao: 4 }),
+		});
+		expect(telaDaSala(comVisitante)).toBe("conectando");
+
+		const recusado = receber(comVisitante, {
+			tipo: "ERRO",
+			idComando: null,
+			erro: "SESSAO_INVALIDA",
+		});
+
+		expect(recusado.visao?.versao).toBe(4);
+		expect(recusado.visao?.eu).toBeNull();
+		expect(podeEnviar(recusado)).toBe(true);
+	});
+
+	it("ARQ-10 e ARQ-12: os códigos de fechamento próprios encerram a sala mesmo sem a mensagem", () => {
+		expect(
+			telaDaSala(fechou(comVisao(), CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL)),
+		).toBe("versao-incompativel");
+		expect(
+			telaDaSala(fechou(comVisao(), CODIGO_FECHAMENTO.SALA_INDISPONIVEL)),
+		).toBe("indisponivel");
+		const inexistente = receber(comVisao(), {
+			tipo: "SALA_INDISPONIVEL",
+			motivo: "SALA_INEXISTENTE",
+		});
+		expect(
+			fechou(inexistente, CODIGO_FECHAMENTO.SALA_INDISPONIVEL).indisponivel,
+		).toBe("SALA_INEXISTENTE");
+	});
+});

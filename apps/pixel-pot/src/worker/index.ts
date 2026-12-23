@@ -1,4 +1,4 @@
-import { VERSAO_PROTOCOLO } from "@pixel-pot/engine";
+import { esquemaIdSala, VERSAO_PROTOCOLO } from "@pixel-pot/engine";
 import { getServerByName } from "partyserver";
 import { base64urlAleatorio } from "./aleatorio.ts";
 
@@ -22,11 +22,9 @@ export default {
 			return Response.json({ idSala }, { status: 201 });
 		}
 		// As salas ficam em /parties/sala/:id, endereçadas pelo nome (ARQ-08). Um
-		// id fora desse formato nem chega a um Durable Object.
-		const sala = /^\/parties\/sala\/([A-Za-z0-9_-]{22})$/.exec(
-			url.pathname,
-		)?.[1];
-		if (sala !== undefined) {
+		// id fora do formato da SALA-12 nem chega a um Durable Object.
+		const sala = /^\/parties\/sala\/([^/]+)$/.exec(url.pathname)?.[1];
+		if (sala !== undefined && esquemaIdSala.safeParse(sala).success) {
 			const salas = ctx.exports.Sala;
 			return salas.get(salas.idFromName(sala)).fetch(request);
 		}

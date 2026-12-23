@@ -12,14 +12,32 @@ export default defineConfig({
 				},
 			},
 			"apps/pixel-pot/vitest.config.ts",
+			{
+				test: {
+					name: "cliente",
+					root: "apps/pixel-pot",
+					include: ["src/client/**/*.test.ts"],
+					environment: "node",
+				},
+			},
 		],
 		coverage: {
 			provider: "istanbul",
-			include: ["packages/engine/src/**", "apps/pixel-pot/src/worker/**"],
-			exclude: ["**/*.test.ts", "**/teste-util.ts"],
+			include: [
+				"packages/engine/src/**",
+				"apps/pixel-pot/src/worker/**",
+				"apps/pixel-pot/src/client/**",
+			],
+			exclude: [
+				"**/*.test.ts",
+				"**/teste-util.ts",
+				// Os componentes do 8bitcn e do shadcn são copiados, não escritos aqui.
+				"apps/pixel-pot/src/client/components/**",
+				"apps/pixel-pot/src/client/lib/**",
+			],
 			reporter: ["text", "html"],
-			// O engine exige 90% de linhas e de ramos; o servidor só gera o
-			// relatório (seção 3 do roteiro).
+			// O engine exige 90% de linhas e de ramos; o servidor e o cliente só
+			// geram o relatório (seção 3 do roteiro).
 			thresholds: {
 				"packages/engine/src/**": { lines: 90, branches: 90 },
 			},

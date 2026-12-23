@@ -10,6 +10,12 @@ import type { VisaoJogador } from "../visao.ts";
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
 export const VERSAO_PROTOCOLO = 1;
 
+/**
+ * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
+ * caracteres (SALA-12).
+ */
+export const esquemaIdSala = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
 /** O parâmetro da URL do WebSocket com a versão do protocolo (`?v=1`). */
 export const PARAMETRO_VERSAO = "v";
 

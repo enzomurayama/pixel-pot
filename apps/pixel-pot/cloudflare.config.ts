@@ -6,7 +6,11 @@ export default defineConfig({
 		name: "pixel-pot",
 		compatibilityDate: "2026-12-23",
 		entrypoint,
-		assets: {},
+		assets: {
+			// O roteador do cliente resolve /s/:id; a API e as salas vão ao Worker.
+			notFoundHandling: "single-page-application",
+			runWorkerFirst: ["/api/*", "/parties/*"],
+		},
 		observability: { enabled: true },
 		exports: {
 			// Uma instância por sala (ARQ-03), com armazenamento SQLite (ARQ-08).

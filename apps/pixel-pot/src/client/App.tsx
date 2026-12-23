@@ -1,26 +1,15 @@
-import { useEffect, useState } from "react";
-
-type Saude = { ok: boolean; versaoProtocolo: number };
+import { Toaster } from "sonner";
+import { useRota } from "./rotas.ts";
+import { Inicio } from "./telas/Inicio.tsx";
+import { Sala } from "./telas/Sala.tsx";
 
 export function App() {
-	const [versao, setVersao] = useState<number | null>(null);
-	const [falhou, setFalhou] = useState(false);
-
-	useEffect(() => {
-		fetch("/api/saude")
-			.then((resposta) => resposta.json() as Promise<Saude>)
-			.then((saude) => setVersao(saude.versaoProtocolo))
-			.catch(() => setFalhou(true));
-	}, []);
+	const rota = useRota();
 
 	return (
-		<main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-mesa p-6 font-sans text-texto">
-			<h1 className="text-4xl font-bold text-destaque">Pixel Pot</h1>
-			<p>Em construção.</p>
-			<p>
-				Versão do protocolo:{" "}
-				{falhou ? "indisponível" : (versao ?? "carregando…")}
-			</p>
-		</main>
+		<>
+			{rota.tela === "sala" ? <Sala idSala={rota.idSala} /> : <Inicio />}
+			<Toaster position="top-center" />
+		</>
 	);
 }

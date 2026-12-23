@@ -16,6 +16,7 @@ export {
 	CODIGO_FECHAMENTO,
 	type ComandoCliente,
 	esquemaComandoCliente,
+	esquemaIdSala,
 	esquemaMensagemCliente,
 	esquemaMensagemServidor,
 	esquemaVisao,
