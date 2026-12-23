@@ -1,10 +1,10 @@
+import { exports } from "cloudflare:workers";
 import { VERSAO_PROTOCOLO } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
-import worker from "./index.ts";
 
 describe("Worker", () => {
 	it("GET /api/saude responde ok com a versão do protocolo", async () => {
-		const resposta = await worker.fetch(
+		const resposta = await exports.default.fetch(
 			new Request("http://localhost/api/saude"),
 		);
 
