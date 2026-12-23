@@ -1,5 +1,5 @@
 {
-	"name": "pixel-pot",
+	"name": "@pixel-pot/app",
 	"private": true,
 	"type": "module",
 	"scripts": {
