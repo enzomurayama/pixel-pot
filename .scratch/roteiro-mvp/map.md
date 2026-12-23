@@ -32,9 +32,10 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Estratégia de testes por etapa](issues/06-estrategia-de-testes-por-etapa.md): exemplos com o ID da regra e propriedades (fast-check, a partir do Marco 2, gerador estendido a cada PR) no `engine` com 90% de cobertura, Durable Object testado no runtime real a cada PR do servidor, cliente sem testes de componente e um teste Playwright por marco (Chromium, no CI, a partir do lobby do Marco 1).
 
+- [Conteúdo da primeira PR (esqueleto do monorepo)](issues/07-conteudo-da-primeira-pr.md): esqueleto que roda sem Durable Object (`engine` só com `VERSAO_PROTOCOLO`, Worker com `/api/saude`, página com o `tema.css` provisório), TS estrito com `noUncheckedIndexedAccess`, `check` com Biome, `tsc`, Vitest e build, job `deploy` atrás de `DEPLOY_ENABLED`; depende só das ferramentas locais (Node 26 e pnpm).
+
 ## Not yet specified
 
-- **Pré-requisitos do primeiro deploy** (entram no Marco 1): conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um. Inclui atualizar o Node local para a 26 e confirmar que o `cf deploy` funciona de verdade e como recebe o token no CI (plano B: plugin 1.x com `wrangler deploy`).
 - **Ordem dos aprimoramentos e dos efeitos** dentro do Marco 4 (seções 6.6, 6.11 e 6.12); em parte, coberta por [Divisão do engine em PRs](issues/08-divisao-do-engine-em-prs.md).
 - **Etapas do Acabamento:** como dividir sprites, animações, efeitos, sons, vibração, PWA e Wake Lock.
 - **Conteúdo da etapa de documentação** (Marco 1, mesclada antes de qualquer PR do `engine`): mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
