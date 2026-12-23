@@ -65,6 +65,11 @@ export class Sala extends Server {
 				CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL,
 				"VERSAO_INCOMPATIVEL",
 			);
+			// A sala não é carregada, mas um link para uma sala que não existe
+			// também não pode deixar nada gravado.
+			if (this.persistencia.lerEstado() === null) {
+				await this.persistencia.descartar();
+			}
 			return;
 		}
 		const carga = await this.#carregar();
@@ -123,6 +128,29 @@ export class Sala extends Server {
 		});
 	}
 
+	/**
+	 * Um comando já aplicado chega de novo. De quem já tem assento, é um toque
+	 * duplo e é ignorado. De uma conexão ainda visitante, é o reenvio de quem
+	 * caiu antes de receber o token do comando que o sentou: ela volta ao
+	 * assento e recebe o token de novo (SALA-08). O idComando só é conhecido
+	 * de quem o gerou.
+	 */
+	#repetido(conexao: Conexao, estado: Estado, autor: IdJogador): void {
+		if (sentado(estado, idJogadorDe(conexao)) || !sentado(estado, autor)) {
+			return;
+		}
+		const token = this.persistencia.tokenDoJogador(autor);
+		if (token === null) {
+			return;
+		}
+		conexao.setState({ idJogador: autor });
+		this.#enviar(conexao, { tipo: "SESSAO", token });
+		this.#enviar(conexao, {
+			tipo: "VISAO",
+			visao: visaoDoJogador(estado, autor),
+		});
+	}
+
 	/** O cano genérico: valida, aplica, grava e manda a visão a cada um. */
 	#aplicar(
 		conexao: Conexao,
@@ -130,8 +158,10 @@ export class Sala extends Server {
 		mensagem: Extract<MensagemCliente, { tipo: "COMANDO" }>,
 	): void {
 		const { idComando, versao, comando: pedido } = mensagem;
-		// CONF-04: um comando repetido (toque duplo, reenvio) é ignorado.
-		if (this.persistencia.comandoJaAplicado(idComando)) {
+		// CONF-04: um comando repetido (toque duplo, reenvio) não é aplicado.
+		const autor = this.persistencia.autorDoComando(idComando);
+		if (autor !== null) {
+			this.#repetido(conexao, estado, autor);
 			return;
 		}
 		const idJogador = idJogadorDe(conexao);

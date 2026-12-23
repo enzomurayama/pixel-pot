@@ -117,6 +117,22 @@ async function sessaoDe(cliente: Cliente): Promise<string> {
 	return mensagem.token;
 }
 
+const NADA_GRAVADO = { tabelas: [], nome: undefined };
+
+/** As tabelas e o nome que o partyserver grava, num Durable Object. */
+function gravadoEm(idSala: string) {
+	// Um stub sem o setName do partyserver, para não gravar o nome aqui.
+	const stub = exports.Sala.get(exports.Sala.idFromName(idSala));
+	return runInDurableObject(stub, async (_sala: Sala, estado) => ({
+		tabelas: estado.storage.sql
+			.exec(
+				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'",
+			)
+			.toArray(),
+		nome: await estado.storage.get("__ps_name"),
+	}));
+}
+
 function contar(stub: DurableObjectStub<Sala>, tabela: string) {
 	return runInDurableObject(
 		stub,
@@ -329,6 +345,27 @@ describe("CONF-04 comando repetido", () => {
 	});
 });
 
+describe("CONF-04 e SALA-08 reenvio do ENTRAR depois de uma queda", () => {
+	it("quem caiu antes do token e reenvia o ENTRAR volta ao assento com o token", async () => {
+		const idSala = await criarSala();
+		const antes = await conectar(idSala);
+		await visaoDe(antes);
+		const idComando = antes.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(antes);
+		const { eu } = await visaoDe(antes);
+		antes.socket.close();
+
+		// O token se perdeu na queda: a conexão nova reenvia o mesmo comando.
+		const depois = await conectar(idSala);
+		await visaoDe(depois);
+		depois.comando(0, { tipo: "ENTRAR", apelido: "Enzo" }, idComando);
+
+		expect(await sessaoDe(depois)).toBe(token);
+		expect((await visaoDe(depois)).eu).toBe(eu);
+		expect(await contar(await stubDa(idSala), "eventos")).toBe(1);
+	});
+});
+
 describe("ARQ-12 versão do esquema ao carregar", () => {
 	it("uma versaoEsquema desconhecida leva a 'sala expirou' e descarta a sala", async () => {
 		const idSala = await criarSala();
@@ -394,21 +431,7 @@ describe("SALA_INEXISTENTE", () => {
 		const cliente = await conectar(idSala);
 		await cliente.proxima();
 
-		// Um stub sem o setName do partyserver, para não gravar o nome aqui.
-		const stub = exports.Sala.get(exports.Sala.idFromName(idSala));
-		const gravado = await runInDurableObject(
-			stub,
-			async (sala: Sala, estado) => ({
-				estado: sala.persistencia.lerEstado(),
-				tabelas: estado.storage.sql
-					.exec(
-						"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'",
-					)
-					.toArray(),
-				nome: await estado.storage.get("__ps_name"),
-			}),
-		);
-		expect(gravado).toEqual({ estado: null, tabelas: [], nome: undefined });
+		expect(await gravadoEm(idSala)).toEqual(NADA_GRAVADO);
 	});
 
 	it("um id fora do formato nem chega a uma sala", async () => {
@@ -439,10 +462,13 @@ describe("ARQ-10 versão do protocolo no handshake", () => {
 		);
 	});
 
-	it("a versão é conferida antes da sala: o cliente recarrega primeiro", async () => {
-		const cliente = await conectar("AAAAAAAAAAAAAAAAAAAAAA", "?v=0");
+	it("a versão é conferida antes da sala, sem deixar nada gravado", async () => {
+		const idSala = "CCCCCCCCCCCCCCCCCCCCCC";
+		const cliente = await conectar(idSala, "?v=0");
 
 		expect((await cliente.proxima()).tipo).toBe("VERSAO_INCOMPATIVEL");
+		await cliente.fechamento;
+		expect(await gravadoEm(idSala)).toEqual(NADA_GRAVADO);
 	});
 });
 
