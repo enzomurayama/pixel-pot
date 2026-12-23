@@ -266,7 +266,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Pronto quando:**
   - todos os componentes da lista estão no repositório;
   - nenhuma cor literal nos componentes (`grep`).
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-08 · Núcleo e lobby do `engine`
 
