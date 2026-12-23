@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+/*
+ * Tema do Pixel Pot (VIS-04): cores e fontes só aqui, usadas pelos nomes
+ * (bg-mesa, text-texto, text-destaque). Valores provisórios até a escolha da
+ * paleta e da fonte no protótipo visual (E-06), aplicadas na E-13.
+ */
+@theme {
+	--color-mesa: #1f3b2d;
+	--color-texto: #f4f1e8;
+	--color-destaque: #f2c14e;
+	--font-sans: system-ui, sans-serif;
+}

@@ -21,8 +21,6 @@ O app está em desenvolvimento. O [roteiro](docs/roteiro-mvp.md) lista as etapas
 
 ## Setup local
 
-O código começa na etapa E-02 do [roteiro](docs/roteiro-mvp.md). Até lá, os passos 3 a 5 ainda não funcionam.
-
 ### Pré-requisitos
 
 - Node 26. Instale pelo [nvm](https://github.com/nvm-sh/nvm):
@@ -80,4 +78,4 @@ O código começa na etapa E-02 do [roteiro](docs/roteiro-mvp.md). Até lá, os 
 
 ## Licença
 
-O projeto usa a licença MIT.
+O projeto usa a [licença MIT](LICENSE).

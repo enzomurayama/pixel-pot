@@ -1,0 +1,9 @@
+node_modules
+dist
+.cloudflare
+.wrangler
+coverage
+.env*
+.dev.vars
+.claude/worktrees/
+.claude/settings.local.json
