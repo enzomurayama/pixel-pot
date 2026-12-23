@@ -18,11 +18,14 @@ import { Moldura } from "./Moldura.tsx";
 type Props = {
 	visao: VisaoJogador;
 	reconectando: boolean;
+	/** Há um comando sem resposta. */
 	enviando: boolean;
+	/** Não dá para enviar agora (reconectando ou com um comando pendente). */
+	bloqueado: boolean;
 };
 
 /** O lobby em tempo real: o convite, os jogadores e o apelido. */
-export function Lobby({ visao, reconectando, enviando }: Props) {
+export function Lobby({ visao, reconectando, enviando, bloqueado }: Props) {
 	const eu = visao.jogadores.find((jogador) => jogador.id === visao.eu);
 	const cheia = visao.jogadores.length >= MAXIMO_JOGADORES;
 
@@ -64,7 +67,7 @@ export function Lobby({ visao, reconectando, enviando }: Props) {
 					titulo="Trocar apelido"
 					inicial={eu.apelido}
 					rotulo={enviando ? "Trocando…" : "Trocar"}
-					enviando={enviando}
+					bloqueado={bloqueado}
 					ao={(apelido) => enviarComando({ tipo: "TROCAR_APELIDO", apelido })}
 				/>
 			) : cheia ? (
@@ -74,7 +77,7 @@ export function Lobby({ visao, reconectando, enviando }: Props) {
 					titulo="Entrar na sala"
 					inicial=""
 					rotulo={enviando ? "Entrando…" : "Entrar"}
-					enviando={enviando}
+					bloqueado={bloqueado}
 					ao={(apelido) => enviarComando({ tipo: "ENTRAR", apelido })}
 				/>
 			)}
@@ -116,13 +119,13 @@ function FormularioApelido({
 	titulo,
 	inicial,
 	rotulo,
-	enviando,
+	bloqueado,
 	ao,
 }: {
 	titulo: string;
 	inicial: string;
 	rotulo: string;
-	enviando: boolean;
+	bloqueado: boolean;
 	ao: (apelido: string) => void;
 }) {
 	const [apelido, setApelido] = useState(inicial);
@@ -143,7 +146,7 @@ function FormularioApelido({
 					value={apelido}
 					onChange={(evento) => setApelido(evento.target.value)}
 				/>
-				<Button type="submit" disabled={enviando || apelido.trim() === ""}>
+				<Button type="submit" disabled={bloqueado || apelido.trim() === ""}>
 					{rotulo}
 				</Button>
 			</div>

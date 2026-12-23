@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { conectarSala } from "../sala/conexao.ts";
-import { telaDaSala } from "../sala/estado.ts";
+import { podeEnviar, telaDaSala } from "../sala/estado.ts";
 import { useSala } from "../sala/loja.ts";
 import {
 	Conectando,
@@ -36,6 +36,7 @@ export function Sala({ idSala }: { idSala: string }) {
 					visao={estado.visao}
 					reconectando={estado.conexao === "reconectando"}
 					enviando={estado.pendente !== null}
+					bloqueado={!podeEnviar(estado)}
 				/>
 			) : (
 				<Conectando />

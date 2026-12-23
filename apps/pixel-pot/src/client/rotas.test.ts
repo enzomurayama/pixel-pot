@@ -18,4 +18,8 @@ describe("roteador mínimo", () => {
 			idSala: "Zx9_-a",
 		});
 	});
+
+	it("um escape cortado no link não quebra: vira um id inválido", () => {
+		expect(lerRota("/s/abc%E0")).toEqual({ tela: "sala", idSala: "abc%E0" });
+	});
 });

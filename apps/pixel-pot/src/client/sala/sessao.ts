@@ -5,26 +5,35 @@
 
 const chave = (idSala: string) => `pixel-pot:sessao:${idSala}`;
 
+/** Sem localStorage (bloqueado ou cheio), o token dura só esta aba. */
+const emMemoria = new Map<string, string>();
+
 export function lerToken(idSala: string): string | null {
 	try {
-		return localStorage.getItem(chave(idSala));
+		const guardado = localStorage.getItem(chave(idSala));
+		if (guardado !== null) {
+			return guardado;
+		}
 	} catch {
-		return null;
+		// Cai para a memória.
 	}
+	return emMemoria.get(idSala) ?? null;
 }
 
 export function guardarToken(idSala: string, token: string): void {
+	emMemoria.set(idSala, token);
 	try {
 		localStorage.setItem(chave(idSala), token);
 	} catch {
-		// Sem armazenamento (aba anônima cheia): o assento dura só esta aba.
+		// Fica só na memória.
 	}
 }
 
 export function apagarToken(idSala: string): void {
+	emMemoria.delete(idSala);
 	try {
 		localStorage.removeItem(chave(idSala));
 	} catch {
-		// Nada guardado.
+		// Nada guardado no aparelho.
 	}
 }

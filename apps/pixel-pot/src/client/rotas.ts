@@ -7,7 +7,16 @@ export function lerRota(caminho: string): Rota {
 	const sala = /^\/s\/([^/]+)\/?$/.exec(caminho)?.[1];
 	return sala === undefined
 		? { tela: "inicio" }
-		: { tela: "sala", idSala: decodeURIComponent(sala) };
+		: { tela: "sala", idSala: decodificar(sala) };
+}
+
+/** Um link cortado (`/s/%E0`) vira um id inválido, não um erro na tela. */
+function decodificar(trecho: string): string {
+	try {
+		return decodeURIComponent(trecho);
+	} catch {
+		return trecho;
+	}
 }
 
 export function caminhoDaSala(idSala: string): string {

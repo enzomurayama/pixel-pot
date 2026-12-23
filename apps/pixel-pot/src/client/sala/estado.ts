@@ -1,4 +1,5 @@
 import {
+	CODIGO_FECHAMENTO,
 	type ComandoCliente,
 	esquemaIdSala,
 	type MensagemCliente,
@@ -20,6 +21,12 @@ export type EstadoSala = {
 	versaoIncompativel: boolean;
 	/** No máximo um comando por vez, reenviado com o mesmo idComando se a conexão cair. */
 	pendente: ComandoPendente | null;
+	/**
+	 * Mandou o RECONECTAR e espera a resposta (SALA-08). Até lá, a visão de
+	 * visitante que o servidor manda ao conectar fica guardada, sem aparecer.
+	 */
+	aguardandoAssento: boolean;
+	visaoDeVisitante: VisaoJogador | null;
 };
 
 export type Tela =
@@ -40,7 +47,38 @@ export function estadoInicialSala(idSala: string): EstadoSala {
 			: "SALA_INEXISTENTE",
 		versaoIncompativel: false,
 		pendente: null,
+		aguardandoAssento: false,
+		visaoDeVisitante: null,
 	};
+}
+
+/** A conexão abriu; com um token, o RECONECTAR vai em seguida. */
+export function abriu(estado: EstadoSala, temToken: boolean): EstadoSala {
+	return {
+		...estado,
+		conexao: "aberta",
+		aguardandoAssento: temToken,
+		visaoDeVisitante: null,
+	};
+}
+
+/**
+ * A conexão fechou. Os códigos próprios do protocolo encerram a sala mesmo
+ * que a mensagem antes deles não tenha sido entendida; os outros reconectam.
+ */
+export function fechou(estado: EstadoSala, codigo: number): EstadoSala {
+	switch (codigo) {
+		case CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL:
+			return { ...estado, versaoIncompativel: true, pendente: null };
+		case CODIGO_FECHAMENTO.SALA_INDISPONIVEL:
+			return {
+				...estado,
+				indisponivel: estado.indisponivel ?? "SALA_EXPIRADA",
+				pendente: null,
+			};
+		default:
+			return { ...estado, conexao: "reconectando" };
+	}
 }
 
 /** Aplica uma mensagem do servidor ao estado do cliente. */
@@ -50,6 +88,9 @@ export function receber(
 ): EstadoSala {
 	switch (mensagem.tipo) {
 		case "VISAO": {
+			if (estado.aguardandoAssento && mensagem.visao.eu === null) {
+				return { ...estado, visaoDeVisitante: mensagem.visao };
+			}
 			// Uma visão mais nova que a do comando pendente o resolve: ou ele foi
 			// aplicado, ou outro comando passou na frente e o dele será recusado.
 			const resolvido =
@@ -59,9 +100,20 @@ export function receber(
 				...estado,
 				visao: mensagem.visao,
 				pendente: resolvido ? null : estado.pendente,
+				aguardandoAssento: false,
+				visaoDeVisitante: null,
 			};
 		}
 		case "ERRO":
+			// O token não vale mais: a pessoa segue como visitante.
+			if (mensagem.erro === "SESSAO_INVALIDA" && estado.aguardandoAssento) {
+				return {
+					...estado,
+					visao: estado.visaoDeVisitante ?? estado.visao,
+					aguardandoAssento: false,
+					visaoDeVisitante: null,
+				};
+			}
 			return mensagem.idComando !== null &&
 				mensagem.idComando === estado.pendente?.idComando
 				? { ...estado, pendente: null }
@@ -75,9 +127,14 @@ export function receber(
 	}
 }
 
-/** Pode enviar um comando agora? Só com a visão e sem outro pendente. */
+/**
+ * Pode enviar um comando agora? Só com a conexão aberta, o assento já
+ * recuperado, a visão e nenhum outro pendente.
+ */
 export function podeEnviar(estado: EstadoSala): boolean {
 	return (
+		estado.conexao === "aberta" &&
+		!estado.aguardandoAssento &&
 		estado.visao !== null &&
 		estado.pendente === null &&
 		estado.indisponivel === null &&

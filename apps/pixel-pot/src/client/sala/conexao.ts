@@ -1,4 +1,5 @@
 import {
+	CODIGO_FECHAMENTO,
 	type ComandoCliente,
 	esquemaMensagemServidor,
 	type MensagemCliente,
@@ -9,11 +10,19 @@ import {
 import PartySocket from "partysocket";
 import { toast } from "@/components/ui/8bit/toast.tsx";
 import { mensagensDeErro } from "../erros.ts";
-import { estadoInicialSala, montarComando, receber } from "./estado.ts";
+import {
+	abriu,
+	estadoInicialSala,
+	fechou,
+	montarComando,
+	receber,
+} from "./estado.ts";
 import { useSala } from "./loja.ts";
 import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
 
 let atual: PartySocket | null = null;
+
+const codigosFinais = new Set<number>(Object.values(CODIGO_FECHAMENTO));
 
 /**
  * Abre a conexão com a sala e devolve a função que a fecha. O PartySocket
@@ -32,14 +41,16 @@ export function conectarSala(idSala: string): () => void {
 		room: idSala,
 		// ARQ-10: a versão do protocolo vai na URL; o token, nunca.
 		query: { [PARAMETRO_VERSAO]: String(VERSAO_PROTOCOLO) },
+		// Os códigos próprios do protocolo encerram a sala: não há o que reconectar.
+		shouldReconnectOnClose: (evento) => !codigosFinais.has(evento.code),
 	});
 	atual = socket;
 	const enviar = (mensagem: MensagemCliente) =>
 		socket.send(JSON.stringify(mensagem));
 
 	socket.addEventListener("open", () => {
-		useSala.setState({ conexao: "aberta" });
 		const token = lerToken(idSala);
+		useSala.setState((estado) => abriu(estado, token !== null));
 		if (token !== null) {
 			enviar({ tipo: "RECONECTAR", token });
 		}
@@ -48,10 +59,17 @@ export function conectarSala(idSala: string): () => void {
 			enviar(pendente);
 		}
 	});
-	socket.addEventListener("close", () => {
-		if (atual === socket) {
-			useSala.setState({ conexao: "reconectando" });
+	socket.addEventListener("close", (evento: CloseEvent) => {
+		if (atual !== socket) {
+			return;
 		}
+		if (evento.code === CODIGO_FECHAMENTO.SALA_INDISPONIVEL) {
+			apagarToken(idSala);
+		}
+		if (evento.code === CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL) {
+			recarregarUmaVez();
+		}
+		useSala.setState((estado) => fechou(estado, evento.code));
 	});
 	socket.addEventListener("message", (evento: MessageEvent) => {
 		const lida = esquemaMensagemServidor.safeParse(lerJson(evento.data));
@@ -70,7 +88,10 @@ export function conectarSala(idSala: string): () => void {
 	};
 }
 
-/** Envia um comando com a versão da visão atual; um por vez. */
+/**
+ * Envia um comando com a versão da visão atual; um por vez, e só com a
+ * conexão aberta, para não sair antes do RECONECTAR.
+ */
 export function enviarComando(comando: ComandoCliente): void {
 	const pendente = montarComando(
 		useSala.getState(),

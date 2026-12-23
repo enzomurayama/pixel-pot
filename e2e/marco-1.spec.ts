@@ -101,10 +101,12 @@ test("SALA_INEXISTENTE: um link de sala que não existe mostra o aviso", async (
 		page.getByRole("heading", { name: "Esta sala não existe" }),
 	).toBeVisible();
 
-	await page.goto("/s/link-quebrado");
-	await expect(
-		page.getByRole("heading", { name: "Esta sala não existe" }),
-	).toBeVisible();
+	for (const link of ["/s/link-quebrado", "/s/abc%E0"]) {
+		await page.goto(link);
+		await expect(
+			page.getByRole("heading", { name: "Esta sala não existe" }),
+		).toBeVisible();
+	}
 
 	await page.getByRole("button", { name: "Criar outra sala" }).click();
 	await expect(page.getByRole("button", { name: "Criar sala" })).toBeVisible();

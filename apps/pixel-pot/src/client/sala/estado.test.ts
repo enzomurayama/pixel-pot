@@ -1,8 +1,10 @@
-import type { VisaoJogador } from "@pixel-pot/engine";
+import { CODIGO_FECHAMENTO, type VisaoJogador } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
+	abriu,
 	type EstadoSala,
 	estadoInicialSala,
+	fechou,
 	montarComando,
 	podeEnviar,
 	receber,
@@ -24,7 +26,7 @@ function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 }
 
 function comVisao(campos: Partial<VisaoJogador> = {}): EstadoSala {
-	return receber(estadoInicialSala(ID_SALA), {
+	return receber(abriu(estadoInicialSala(ID_SALA), false), {
 		tipo: "VISAO",
 		visao: visao(campos),
 	});
@@ -144,5 +146,76 @@ describe("estado da sala no cliente", () => {
 
 		expect(telaDaSala(comVisao(emPartida))).toBe("partida-em-andamento");
 		expect(telaDaSala(comVisao({ ...emPartida, eu: "j1" }))).toBe("lobby");
+	});
+
+	it("um id com escape cortado começa como sala inexistente", () => {
+		expect(estadoInicialSala("%E0").indisponivel).toBe("SALA_INEXISTENTE");
+	});
+
+	it("não envia com a conexão caída: o comando sairia antes do RECONECTAR", () => {
+		const estado = fechou(comVisao(), 1006);
+
+		expect(estado.conexao).toBe("reconectando");
+		expect(telaDaSala(estado)).toBe("lobby");
+		expect(podeEnviar(estado)).toBe(false);
+		expect(podeEnviar(abriu(estado, false))).toBe(true);
+	});
+
+	it("SALA-08: com token, a visão de visitante da conexão nova fica guardada até a resposta do RECONECTAR", () => {
+		const sentado = comVisao({
+			eu: "j1",
+			jogadores: [{ id: "j1", apelido: "Enzo" }],
+		});
+		const reaberto = abriu(fechou(sentado, 1006), true);
+
+		const comVisitante = receber(reaberto, {
+			tipo: "VISAO",
+			visao: visao({ jogadores: [{ id: "j1", apelido: "Enzo" }] }),
+		});
+		expect(comVisitante.visao?.eu).toBe("j1");
+		expect(podeEnviar(comVisitante)).toBe(false);
+
+		const devolvido = receber(comVisitante, {
+			tipo: "VISAO",
+			visao: visao({ eu: "j1", jogadores: [{ id: "j1", apelido: "Enzo" }] }),
+		});
+		expect(devolvido.visao?.eu).toBe("j1");
+		expect(devolvido.aguardandoAssento).toBe(false);
+		expect(podeEnviar(devolvido)).toBe(true);
+	});
+
+	it("SALA-08: um token recusado mostra a visão de visitante guardada", () => {
+		const reaberto = abriu(estadoInicialSala(ID_SALA), true);
+		const comVisitante = receber(reaberto, {
+			tipo: "VISAO",
+			visao: visao({ versao: 4 }),
+		});
+		expect(telaDaSala(comVisitante)).toBe("conectando");
+
+		const recusado = receber(comVisitante, {
+			tipo: "ERRO",
+			idComando: null,
+			erro: "SESSAO_INVALIDA",
+		});
+
+		expect(recusado.visao?.versao).toBe(4);
+		expect(recusado.visao?.eu).toBeNull();
+		expect(podeEnviar(recusado)).toBe(true);
+	});
+
+	it("ARQ-10 e ARQ-12: os códigos de fechamento próprios encerram a sala mesmo sem a mensagem", () => {
+		expect(
+			telaDaSala(fechou(comVisao(), CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL)),
+		).toBe("versao-incompativel");
+		expect(
+			telaDaSala(fechou(comVisao(), CODIGO_FECHAMENTO.SALA_INDISPONIVEL)),
+		).toBe("indisponivel");
+		const inexistente = receber(comVisao(), {
+			tipo: "SALA_INDISPONIVEL",
+			motivo: "SALA_INEXISTENTE",
+		});
+		expect(
+			fechou(inexistente, CODIGO_FECHAMENTO.SALA_INDISPONIVEL).indisponivel,
+		).toBe("SALA_INEXISTENTE");
 	});
 });
