@@ -144,7 +144,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - `node -v` começa com `v26`;
   - `pnpm -v` responde;
   - `gh auth status` mostra a conta.
-- **Status:** pendente
+- **Status:** concluída (conferida em 23/12/2026 num terminal novo: Node v26.15.1, pnpm 12.30.1 e `gh` autenticado)
 
 ### E-02 · Esqueleto do monorepo
 
