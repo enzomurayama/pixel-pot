@@ -13,6 +13,7 @@ export {
 } from "./estado.ts";
 export { proximoPrazo } from "./prazos.ts";
 export {
+	CODIGO_FECHAMENTO,
 	type ComandoCliente,
 	esquemaComandoCliente,
 	esquemaMensagemCliente,
@@ -20,8 +21,7 @@ export {
 	esquemaVisao,
 	type MensagemCliente,
 	type MensagemServidor,
+	PARAMETRO_VERSAO,
+	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
 export { type VisaoJogador, visaoDoJogador } from "./visao.ts";
-
-/** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 1;

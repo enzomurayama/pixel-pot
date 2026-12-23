@@ -10,4 +10,6 @@ export type CodigoErro =
 	| "JOGADOR_JA_SENTADO"
 	| "JOGADOR_INEXISTENTE"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
-	| "MENSAGEM_INVALIDA";
+	| "MENSAGEM_INVALIDA"
+	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */
+	| "SESSAO_INVALIDA";

@@ -9,7 +9,7 @@ export type Evento = {
 	versao: number;
 };
 
-/** Um token de sessão (SALA-08), preenchido a partir da E-10. */
+/** Um token de sessão (SALA-08): token → id do jogador. */
 export type Sessao = { token: string; idJogador: string };
 
 /**
@@ -65,13 +65,42 @@ export class Persistencia {
 		);
 	}
 
-	/** CONF-04: o idComando já foi aplicado? */
-	comandoJaAplicado(idComando: string): boolean {
-		return (
-			this.#storage.sql
-				.exec("SELECT 1 FROM eventos WHERE id_comando = ?", idComando)
-				.toArray().length > 0
-		);
+	/** O jogador do token da sessão (SALA-08), ou null se o token não existe. */
+	jogadorDaSessao(token: string): string | null {
+		const linha = this.#storage.sql
+			.exec<{ id_jogador: string }>(
+				"SELECT id_jogador FROM sessoes WHERE token = ?",
+				token,
+			)
+			.toArray()[0];
+		return linha?.id_jogador ?? null;
+	}
+
+	/** O token da sessão de um jogador, ou null se ele não tem sessão. */
+	tokenDoJogador(idJogador: string): string | null {
+		const linha = this.#storage.sql
+			.exec<{ token: string }>(
+				"SELECT token FROM sessoes WHERE id_jogador = ?",
+				idJogador,
+			)
+			.toArray()[0];
+		return linha?.token ?? null;
+	}
+
+	/**
+	 * CONF-04: o jogador de um idComando já aplicado, ou null se o comando
+	 * ainda não foi aplicado.
+	 */
+	autorDoComando(idComando: string): string | null {
+		const linha = this.#storage.sql
+			.exec<{ comando: string }>(
+				"SELECT comando FROM eventos WHERE id_comando = ?",
+				idComando,
+			)
+			.toArray()[0];
+		return linha === undefined
+			? null
+			: (JSON.parse(linha.comando) as Comando).idJogador;
 	}
 
 	/** Grava o estado, o evento e a sessão, se houver, numa só transação. */
