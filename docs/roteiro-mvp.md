@@ -283,7 +283,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - O `engine` vira projeto de teste no `vitest.config.ts`, com o mínimo de 90% de cobertura.
 - **Fora:** `CONFIGURAR_SALA`, `COMECAR_JOGO` e o fast-check (E-12); o protocolo e o servidor (E-09); o token e o `RECONECTAR` (E-10); as telas (E-11).
 - **Pronto quando:** os itens comuns das PRs do `engine` (seção 2.6), sem o fast-check.
-- **Status:** em andamento
+- **Status:** concluída ([PR #4](https://github.com/enzomurayama/pixel-pot/pull/4))
 
 ### E-09 · Sala no servidor
 
