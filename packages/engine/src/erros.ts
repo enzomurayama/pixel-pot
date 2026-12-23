@@ -8,4 +8,6 @@ export type CodigoErro =
 	| "APELIDO_EM_USO"
 	| "SALA_CHEIA"
 	| "JOGADOR_JA_SENTADO"
-	| "JOGADOR_INEXISTENTE";
+	| "JOGADOR_INEXISTENTE"
+	/** Do servidor: a mensagem do cliente não segue o protocolo. */
+	| "MENSAGEM_INVALIDA";

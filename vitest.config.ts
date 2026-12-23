@@ -11,14 +11,7 @@ export default defineConfig({
 					environment: "node",
 				},
 			},
-			{
-				test: {
-					name: "pixel-pot",
-					root: "apps/pixel-pot",
-					include: ["src/**/*.test.ts"],
-					environment: "node",
-				},
-			},
+			"apps/pixel-pot/vitest.config.ts",
 		],
 		coverage: {
 			provider: "istanbul",

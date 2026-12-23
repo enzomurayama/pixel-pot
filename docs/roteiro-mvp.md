@@ -305,7 +305,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Pronto quando:**
   - testes do Durable Object: `POST /api/salas` cria a sala; `estado`, `eventos` e `sessoes` gravados na mesma transação; o estado relido do SQLite depois de recriar a instância; `idComando` repetido descartado; `versaoEsquema` desconhecida leva a "sala expirou"; `SALA_INEXISTENTE` para uma sala que não existe;
   - o relatório de cobertura do servidor é gerado.
-- **Status:** em andamento
+- **Status:** concluída ([PR #5](https://github.com/enzomurayama/pixel-pot/pull/5))
 
 ### E-10 · Sessão e handshake
 

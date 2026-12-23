@@ -22,6 +22,7 @@
 		"class-variance-authority": "^0.7.1",
 		"cn": "^0.5.2",
 		"lucide-react": "^1.95.0",
+		"partyserver": "^0.5.10",
 		"radix-ui": "^1.9.1",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
@@ -29,6 +30,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^2.2.3",
+		"@cloudflare/vitest-plugin": "^1.13.2",
 		"@cloudflare/workers-types": "^5.20261217.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/react": "^19.3.4",
