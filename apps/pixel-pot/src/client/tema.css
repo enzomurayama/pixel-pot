@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 /*
+ * O jogo tem um só visual. Os componentes trazem variantes dark:, que o
+ * Tailwind ligaria pelo modo escuro do sistema; assim elas só valem dentro de
+ * .dark, classe que o app não usa, e todos os celulares veem a mesma mesa.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
  * Tema do Pixel Pot (VIS-04): cores e fontes só aqui, usadas pelos nomes
  * (bg-mesa, text-texto, text-destaque). Valores provisórios até a escolha da
  * paleta e da fonte no protótipo visual (E-06), aplicadas na E-13.
