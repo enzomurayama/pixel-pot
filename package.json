@@ -8,10 +8,11 @@
 	},
 	"scripts": {
 		"dev": "pnpm --filter @pixel-pot/app dev",
-		"check": "biome ci . && pnpm -r typecheck && vitest run && pnpm --filter @pixel-pot/app build"
+		"check": "biome ci . && pnpm -r typecheck && vitest run --coverage && pnpm --filter @pixel-pot/app build"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
+		"@vitest/coverage-istanbul": "^5.1.2",
 		"typescript": "^7.1.2",
 		"vitest": "^5.1.2"
 	}
