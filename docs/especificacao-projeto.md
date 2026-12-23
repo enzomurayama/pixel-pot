@@ -193,7 +193,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **SALA-05** Ao criar a sala, o líder define o **valor mínimo** da rodada, que é cobrado como ante (APO-11); faixa e padrão em SALA-15. **[Decidido]** O saldo inicial precisa ser maior que o valor mínimo; o formulário avisa quando for menor que 10 vezes o mínimo, porque a partida acaba rápido demais. **[Padrão]**
 - **SALA-06** Ao criar a sala, o líder define o **tempo de turno**, de 60 s por padrão (faixa em SALA-15). **[Decidido]**
 - **SALA-07** A sala é **travada** durante a partida: ninguém entra depois que o jogo começa. No lobby, antes da primeira partida ou entre partidas, o link aceita novos jogadores. **[Padrão]**
-- **SALA-08** O aparelho guarda um token da sessão. Se o app fechar ou a conexão cair, o jogador volta ao mesmo lugar. **[Padrão]**
+- **SALA-08** O aparelho guarda um token da sessão. Se o app fechar ou a conexão cair, o jogador volta ao mesmo lugar. **[Padrão]** No roteiro, entra no Marco 1, com o lobby (E-10).
 - **SALA-09** **Reatribuir assento:** o líder pode gerar um link de uso único que liga um novo aparelho a um assento existente e invalida o token antigo. Serve para quem trocou de celular, limpou o navegador ou instalou a PWA no iPhone (o Safari e a PWA instalada não compartilham o armazenamento). **[Decidido]**
 - **SALA-10** Ao criar a sala, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
 - **SALA-11** O líder só pode começar o jogo com pelo menos **2 jogadores conectados**. **[Decidido]**
@@ -441,18 +441,19 @@ Notas:
 - **ARQ-01** **Servidor autoritativo:** o cliente só envia **comandos** (`aumentar 50`, `sair`, `comprar X`). O servidor valida, aplica as regras e manda a cada jogador a **sua visão** do novo estado (ARQ-07). O cliente nunca decide regras. **[Padrão]**
 - **ARQ-02** **Regras como função pura:** `(estado, comando) → novo estado`, num pacote compartilhado entre servidor e frontend. Fica fácil testar todos os casos da seção 7. O frontend usa o pacote só para pré-visualizar (por exemplo, o saldo depois da ação, CONF-03), nunca para decidir. O `engine` nunca chama `Math.random()` nem `Date.now()`: o servidor gera a semente do sorteio e o horário e os passa dentro do comando. Assim os testes e o log de eventos reproduzem a partida. **[Decidido]**
 - **ARQ-03** **Uma sala = uma instância de servidor** (um Durable Object), com o estado da sala e da partida e os WebSockets dos jogadores. **[Padrão]**
-- **ARQ-04** **Log de eventos:** cada comando aplicado vira um evento gravado no armazenamento SQLite da sala (o Durable Object). É a fonte do histórico que o app mostra e permite reproduzir uma partida para depurar. O log é apagado junto com a sala. O Workers Logs serve só para erros operacionais. Não há desfazer. **[Decidido]**
+- **ARQ-04** **Log de eventos:** cada comando aplicado vira um evento gravado no armazenamento SQLite da sala (o Durable Object). Ele permite reproduzir uma partida para depurar. O log é apagado junto com a sala. O Workers Logs serve só para erros operacionais. Não há desfazer. **[Decidido]** O histórico que o app mostra não vem do log: o `engine` mantém no estado um `historico` público da partida atual (apostas, compras reveladas, vencedores, eliminações), filtrado pela `visaoDoJogador` (ARQ-07), porque mandar o log cru ao cliente vazaria as compras secretas (APR-09). (Ajuste do roteiro de 23/12/2026, etapa E-35.)
 - **ARQ-05** **Aprimoramentos são dados, não código:** cada um é um registro `{ id, nome, descricao, precoMultiplo, alvo, efeito: { tipo, ...parametros }, origem: "padrao" | "personalizado" }`. O `engine` só sabe executar alguns **tipos de efeito**, e cada tipo declara de onde sai e para onde vai o dinheiro (APR-12). Os pré-definidos são esses registros preenchidos de fábrica, e os personalizados são preenchidos pelo líder num formulário validado com Zod. Assim os personalizados saem quase de graça e o balanceamento fica mais fácil, porque ajustar um aprimoramento vira mudar um número. **[Padrão]**
 - **ARQ-06** O servidor é um adaptador fino sobre o `engine`. Se for preciso sair da Cloudflare, troca-se só o adaptador (por exemplo, por Node + Socket.IO). **[Padrão]**
 - **ARQ-07** **Visão por jogador:** por causa do sigilo (APR-09), o servidor não manda o mesmo estado para todos. Uma função pura do `engine`, `visaoDoJogador(estado, idJogador)`, monta o que cada um pode ver. O líder, eliminado ou não, não recebe nada além disso (APR-09). **[Padrão]**
 - **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens. Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (o Durable Object é declarado com `storage: "sqlite"` no `cloudflare.config.ts`, exigência do plano gratuito). Nenhum timer fica em memória: todos os prazos (turno, fase de compras, votação, líder offline, limpeza da sala) ficam no estado, e um **único alarme** é marcado para o prazo mais próximo. Quando dispara, o alarme vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado. **[Decidido]** Cuidados de implementação (T-09): agendar com `this.ctx.storage.setAlarm` e tratar o disparo no `onAlarm` do PartyServer, nunca sobrescrevendo `alarm`, `webSocketMessage`, `webSocketClose` ou `webSocketError`; endereçar cada sala pelo nome (`idFromName`/`getServerByName`), para o `this.name` valer também nos alarmes; usar partyserver 0.5.10 ou mais recente.
 - **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho. **[Decidido]** Cuidados de implementação (T-09): o ping é a string fixa `"ping"`, respondida com `"pong"`, e faz parte do protocolo (ARQ-10); o par é registrado no `onStart`, porque a memória some a cada hibernação; enquanto a conexão ainda não mandou ping, o timestamp é `null`, e vale o horário da conexão; o `state` da conexão guarda só o id do jogador (limite de 16 KiB), e o resto fica no SQLite. O servidor avalia a presença a cada comando e, durante a partida, numa verificação a cada 30 s que entra como mais um prazo no alarme único (ARQ-08); é ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). **[Padrão]**
 - **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre o service worker da PWA e as abas antigas depois de um deploy. **[Decidido]**
-- **ARQ-11** **Formato da persistência:** o SQLite da sala tem duas tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]**
+- **ARQ-11** **Formato da persistência:** o SQLite da sala tem três tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]** (a tabela `sessoes` entrou no roteiro de 23/12/2026)
   - `estado`: uma linha com o estado inteiro da sala em JSON, regravada a cada comando.
   - `eventos`: o log de ARQ-04, só com inserções (comando, horário, partida e versão).
+  - `sessoes`: os tokens da SALA-08 (token → id do jogador) e os códigos de uso único da SALA-09. O token nunca vai para `eventos`.
   - Não é event sourcing puro: o servidor lê o estado direto da tabela, sem reconstruí-lo a partir do log. O log serve para o histórico e para reproduzir uma partida ao depurar.
-- **ARQ-12** **Versão do esquema do estado:** o estado guarda um campo `versaoEsquema`. Ao carregar a sala, o servidor aplica as migrações em sequência até a versão atual e valida o resultado com Zod. Cada migração tem um teste com um estado antigo de exemplo. Se uma migração falhar, a sala é descartada e os jogadores veem "esta sala expirou, crie outra", em vez de uma sala quebrada. Complementa ARQ-10, que cobre o cliente desatualizado. **[Decidido]**
+- **ARQ-12** **Versão do esquema do estado:** o estado guarda um campo `versaoEsquema`. Ao carregar a sala, o servidor aplica as migrações em sequência até a versão atual e valida o resultado com Zod. Cada migração tem um teste com um estado antigo de exemplo. Se uma migração falhar, a sala é descartada e os jogadores veem "esta sala expirou, crie outra", em vez de uma sala quebrada. Complementa ARQ-10, que cobre o cliente desatualizado. **[Decidido]** Migrações obrigatórias a partir do MVP no ar: até lá, uma mudança no formato do estado só aumenta a `versaoEsquema`, e as salas antigas expiram. (Ajuste do roteiro de 23/12/2026.)
 
 ## 10. Stack (100% gratuita)
 
@@ -472,7 +473,7 @@ A stack foi sugerida e não houve objeção. **[Padrão]** A validação está n
 | Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer (0.5.10 ou mais recente) e **hibernação de WebSocket ligada**; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
 | Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin` 2.x, configurado no `cloudflare.config.ts`), domínio `pixel-pot.<conta>.workers.dev` |
 | Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `cf deploy` (o Wrangler não publica builds do plugin 2.x) |
-| Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura; Playwright (vários navegadores simulando jogadores) |
+| Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura, com mínimo de 90% de linhas e de ramos no `engine`; Playwright só com o Chromium (vários contextos simulando jogadores). A estratégia por etapa está na seção 3 do [roteiro](roteiro-mvp.md) |
 | CI | GitHub Actions, com Node lido do `.nvmrc`: roda os testes e, se passarem, faz o `cf deploy` (token da Cloudflare nos segredos do repositório) |
 | Logs | Log de eventos no Durable Object (histórico do jogo, ARQ-04) + Workers Logs (erros operacionais) |
 
@@ -489,6 +490,7 @@ pixel-pot/
 │       └── src/worker/  # Worker + Durable Object (uma instância por sala)
 ├── e2e/                 # Playwright simulando vários jogadores
 ├── docs/especificacao-projeto.md  # este documento
+├── docs/roteiro-mvp.md  # roteiro de implementação do MVP
 ├── LICENSE              # MIT
 ├── .nvmrc               # Node 26
 ├── biome.json
@@ -512,20 +514,20 @@ pixel-pot/
   - Fontes pixeladas: Pixelify Sans, Press Start 2P (para títulos) ou VT323, servidas pelo próprio app via Fontsource, sem CDN do Google. Escolher só uma fonte que tenha os acentos do português (ã, ç, é, ô). **[Decidido]** (T-08) A escolha é feita no protótipo visual (VIS-05).
   - Animar só `transform` e `opacity` (60 fps em Android intermediário), usar springs do Motion e respeitar `prefers-reduced-motion`.
   - Mesa circular com os assentos na ordem sorteada, fichas e pote visíveis. Com mais de 6 jogadores, a mesa vira oval ou uma lista compacta. **[Decidido]** (T-07)
-  - Toques que valorizam o jogo: tremor de tela na eliminação, piscar ao ganhar, partículas no pote, sons 8 bits (jsfxr, Howler.js) e vibração em "sua vez" (funciona no Android; no iPhone, o Safari não suporta).
+  - Toques que valorizam o jogo: tremor de tela na eliminação, piscar ao ganhar, partículas no pote, sons 8 bits (jsfxr, Howler.js) e vibração em "sua vez" (funciona no Android; no iPhone, o Safari não suporta). Vibração em "sua vez": depois do MVP (adiada pelo dono no roteiro de 23/12/2026).
 - **VIS-03** **Mistura de animação:** quadro a quadro em sprites para o que tem vida própria (fichas girando, cartas, explosões de efeito) e movimento suave com Motion para deslocamentos (fichas indo ao pote, banners entrando). **[Decidido]** (D-7)
 - **VIS-04** **Visual centralizado desde o primeiro componente**, para que o design possa ser ajustado durante o desenvolvimento sem retrabalho. **[Decidido]**
   - Cores, fontes e tamanhos de texto são variáveis no `@theme` do Tailwind v4, num arquivo só (`tema.css`). Os componentes usam só os nomes (`bg-mesa`, `text-destaque`), nunca valores escritos direto. Até a paleta ser escolhida, as variáveis recebem cores provisórias.
   - Os sons tocam sempre por uma única função, `tocarSom('aposta')`, com uma tabela que liga cada nome a um arquivo. A tabela pode começar vazia.
   - A grade dos sprites é de **16×16 px**, ampliada só por múltiplos inteiros (VIS-02). É a escolha mais cara de mudar depois, porque obriga a redesenhar os sprites.
   - A fonte é a primeira coisa escolhida no protótipo, antes de montar as telas: as fontes pixeladas têm larguras muito diferentes (a Press Start 2P ocupa quase o dobro da VT323), e trocá-la depois pode quebrar os layouts no celular.
-- **VIS-05** A paleta, a fonte e os sons são decididos no **protótipo visual**, testado no celular com os amigos, e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]**
-- Ferramentas: Figma (plano grátis) para a mesa; Aseprite, LibreSprite ou Piskel para os sprites.
+- **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]** A paleta e a fonte saem do **protótipo visual** (`prototype/visual`, E-06 do roteiro), a partir das candidatas da proposta de design (E-05); os sons saem do protótipo `prototype/sounds` do Acabamento (E-40), não do protótipo visual. (Ajuste do roteiro de 23/12/2026.)
+- Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`; o dono revisa e, se quiser, retoca no Piskel.
 - Recomendação de processo: fazer primeiro um **protótipo só visual** da mesa, com dados falsos, para validar o visual com os amigos antes do backend.
 
 ### 11.1 Skills públicas do Claude Code relevantes (não instaladas)
 
-Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório `~/Downloads/Projects/skills` e só depois é instalada.
+Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório de skills, em `~/Downloads/repos/skills`, e só depois é instalada.
 
 - **pixelfx** (`patch-gg/pixelfx`): cerca de 244 efeitos em pixel art feitos em código, com uma categoria de UI. É a mais útil para efeitos de vitória, aprimoramento e eliminação.
 - **codixel** (`mankidev/codixel`): sprites, avatares, ícones e efeitos.
@@ -899,7 +901,7 @@ Alternativas descartadas: plugin de Vite 1.x (adiaria uma migração certa); 8bi
 
 **Riscos e planos B:**
 
-- **`cf` CLI recém-lançado (1.x):** o `cf deploy` não foi testado num deploy real, nem a forma de receber o token no CI. A etapa do primeiro deploy confirma; se falhar, volta-se ao plugin 1.x com `wrangler.jsonc` e `wrangler deploy`.
+- **`cf` CLI recém-lançado (1.x):** o `cf deploy` não foi testado num deploy real. A forma de receber o token no CI está documentada: o `cf` autentica pelo segredo `CLOUDFLARE_API_TOKEN`, sem `CLOUDFLARE_ACCOUNT_ID`. Falta só o deploy real, feito na etapa E-03 do roteiro; se falhar por defeito do CLI, volta-se ao plugin 1.x com `wrangler.jsonc` e `wrangler deploy`.
 - **Variantes `radix/` do 8bitcn:** saem do registro no próximo lançamento. Os arquivos já copiados continuam funcionando; o que faltar vem do shadcn/ui reestilizado.
 - **vite-plugin-pwa:** o mantenedor prepara um sucessor (`unplugin-pwa`). Reavaliar se ele substituir o atual.
 - **Ritmo do partyserver:** a última versão, 0.5.10, é de 03/08/2026. Acompanhar; ARQ-06 mantém a troca do adaptador possível.
@@ -928,9 +930,4 @@ Sessão de perguntas para encontrar o que ainda precisava ser decidido antes da 
 
 ## 16. Próximos passos
 
-1. Atualizar o fluxo e a máquina de estados sempre que uma decisão mudar uma fase.
-2. Revisar as skills `pixelfx` e `codixel` antes de instalar.
-3. Criar o esqueleto do monorepo (estrutura da seção 10), com o arquivo `LICENSE` (MIT).
-4. Desenhar a mesa pixelada no Figma e fazer o protótipo visual com dados falsos, começando pela fonte (VIS-04, VIS-05).
-5. Implementar o `engine` com testes para todos os casos da seção 7 e testes de propriedade (fast-check) para os invariantes: o dinheiro só é criado pelo bônus de vitória (APR-12), saldo nunca negativo (APR-07) e sigilo das visões (APR-09).
-6. Integrar o servidor (Durable Object + PartyServer, ARQ-08, ARQ-09, ARQ-11 e ARQ-12) e testar com Playwright simulando vários jogadores.
+Os próximos passos estão no [roteiro de implementação do MVP](roteiro-mvp.md). Quando uma decisão mudar uma fase, atualize também o fluxo e a máquina de estados (seção 5).

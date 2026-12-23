@@ -44,9 +44,11 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Conteúdo da etapa de documentação](issues/12-conteudo-da-etapa-de-documentacao.md): PR `docs/glossary-and-agent-docs` depois do esqueleto e antes da E-A, que move o glossário para `GLOSSARY.md` no formato da `domain-modeling` e cria um `CLAUDE.md` curto e `docs/agents/` (`issue-tracker.md`, `domain.md`, `etapas.md`); o vocabulário já mudou na especificação (o papel Mesa virou Líder eliminado; entraram Fase, Jogador e Espectador).
 
+- [Montar o roteiro](issues/13-montar-o-roteiro.md): `docs/roteiro-mvp.md` escrito com 45 etapas (E-01 a E-45) nos seis marcos e as notas aplicadas à especificação; o Figma deu lugar à Proposta de design (E-05, guia visual feito pelo agente e aprovado pelo dono), o protótipo visual parte do esqueleto, a E-13 aplica o tema final e a PWA (E-45) é de fato a última etapa.
+
 ## Not yet specified
 
-<!-- nada: a etapa de documentação e "Montar o roteiro" viraram tickets -->
+<!-- nada: o mapa está completo; o roteiro está em docs/roteiro-mvp.md -->
 
 ## Out of scope
 

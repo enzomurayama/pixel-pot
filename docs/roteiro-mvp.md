@@ -1,0 +1,806 @@
+# Pixel Pot: roteiro de implementação do MVP
+
+| Campo | Valor |
+|---|---|
+| Projeto | Pixel Pot (`pixel-pot`) |
+| Endereço | <https://pixel-pot.enzomurayama.workers.dev> |
+| Regras | [Especificação do projeto](especificacao-projeto.md) |
+| Decisões por trás deste roteiro | [Mapa do roteiro](../.scratch/roteiro-mvp/map.md) e os tickets dele |
+| Última revisão | 23/12/2026 |
+
+Este roteiro é a lista ordenada de etapas até o MVP do Pixel Pot no ar. O MVP é a especificação inteira: todas as regras da seção 6, a arquitetura da seção 9, o visual final da seção 11 e a PWA instalável com Wake Lock. Ficam de fora só o que a própria especificação deixa para depois: potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1), domínio próprio (D-8) e vibração em "sua vez" (VIS-02).
+
+A especificação continua sendo a fonte da verdade: as regras da seção 6 prevalecem sobre este roteiro. Se uma etapa contrariar uma regra, vale a regra.
+
+---
+
+## 1. Termos
+
+Estes termos são do processo, não do jogo, e por isso não vão para o glossário.
+
+- **Roteiro:** este arquivo.
+- **Etapa:** uma unidade do roteiro, com um ID `E-xx`. Cite sempre o ID (`E-14`), para não confundir com as fases da rodada (glossário), que a especificação às vezes também chama de "etapa".
+- **Marco:** um grupo de etapas que termina com algo jogável ou visível no deploy. São seis, na seção 4.
+- **Partida de teste:** etapa Sem PR do dono no fim de um marco jogável: jogar uma partida real com os amigos no deploy e registrar o que muda.
+
+## 2. Como funcionam as etapas
+
+### 2.1 IDs e ordem
+
+- Cada etapa tem um ID estável, que nunca é renumerado, como as regras da especificação. Uma etapa removida continua no arquivo, marcada como removida; uma etapa nova ganha o próximo número livre (`E-46`, `E-47`…) e entra na posição em que deve ser feita.
+- A ordem do arquivo é a ordem sugerida de execução. Quem manda é o campo **Depende de**: uma etapa pode começar quando todas as etapas de que depende estiverem concluídas, e várias podem correr em paralelo.
+- Os marcos não são barreiras: uma etapa de um marco pode começar antes de o anterior terminar. As exceções são as partidas de teste: a E-22 bloqueia o Marco 3, e a E-36 bloqueia o Marco 5.
+- O ID aparece no título da PR e no commit (`feat(engine): bets and round cap (E-14)`).
+
+### 2.2 Tipos
+
+| Tipo | O que é | Branch | Como termina |
+|---|---|---|---|
+| **PR** | Código ou documentação versionada | `<tipo>/<descricao-curta>`, em inglês | Mesclada na `main` por squash |
+| **Protótipo** | Código descartável para tomar uma decisão | `prototype/<descricao>` | Nunca mesclada; a decisão é registrada na especificação num commit de documentação na `main` |
+| **Sem PR** | Trabalho manual (contas, configurações, partidas de teste, revisões) | — | Quem fez registra o resultado num commit de documentação na `main` |
+
+### 2.3 Modelo de etapa
+
+```markdown
+### E-07 · <título>
+
+- **Tipo:** PR | Protótipo | Sem PR
+- **Branch:** `feat/engine-betting`   (só PR e Protótipo)
+- **Responsável:** agente | dono   (só Sem PR)
+- **Depende de:** E-03, E-05   (ou "—")
+- **Regras:** APO-01 a APO-07, CONF-02   (ou "—")
+- **Escopo:** o que entra
+- **Fora:** o que fica para outra etapa, com o ID dela
+- **Pronto quando:** lista verificável
+- **Status:** pendente | em andamento | concluída (link da PR)
+```
+
+### 2.4 Status
+
+- **pendente:** ninguém começou.
+- **em andamento:** ao começar, o agente faz na `main` o commit `docs(roteiro): start E-xx`, que muda o Status, e faz o push dele. Esse commit reserva a etapa, para outra sessão não pegar a mesma.
+- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado.
+
+### 2.5 Fluxo de uma etapa PR
+
+O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04. Em resumo:
+
+1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
+2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla por squash. O título da PR vira o commit na `main`. As branches nunca são apagadas.
+4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
+
+### 2.6 Itens comuns do "Pronto quando"
+
+Cada etapa lista só o que é dela. Além disso, valem sempre:
+
+- **Toda etapa PR:** `pnpm check` passa localmente e no CI, e o Status da etapa está "concluída" neste arquivo.
+- **Toda PR do `engine`** (a partir da E-08):
+  - a cobertura do `engine` é de pelo menos 90% de linhas e de ramos;
+  - toda regra do campo Regras e toda linha da seção 7 da especificação que a etapa cobre tem teste, com o ID no nome (conferido com `grep` na revisão);
+  - se o formato do `Estado` mudou, o `VERSAO_ESQUEMA` subiu;
+  - cada código de erro novo tem mensagem em português no `Record<CodigoErro, string>` do cliente, se ele já existir (E-11);
+  - a partir da E-12, o gerador do fast-check cobre os comandos e os tipos de efeito novos, e as propriedades passam;
+  - nenhum `Math.random()`, `Date.now()` ou texto em português dentro do `engine`.
+- **Toda PR que mexe no servidor:** testes com o `@cloudflare/vitest-plugin` do que ela toca.
+- **Toda PR com tela** (a partir da E-13): nenhuma cor literal nos componentes (`grep`); o visual segue o `docs/guia-visual.md`, conferido pelo dono no celular; a seção "How to verify on the deploy" da PR diz o que olhar.
+- **Toda etapa que fecha um marco:** o teste de ponta a ponta do marco (seção 3) passa no CI.
+
+## 3. Estratégia de testes
+
+- **Camadas:** o `engine` tem testes de exemplo e de propriedade (Vitest e fast-check); o Durable Object é testado no runtime real (`@cloudflare/vitest-plugin`); o ponta a ponta usa o Playwright. O cliente não tem testes de componente: a lógica do store e dos seletores fica em funções testadas com Vitest puro, e as telas ficam com o Playwright.
+- **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
+- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total é constante, nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
+- **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium, com viewport de celular e vários contextos. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes:
+
+  | Marco | Teste | Etapa |
+  |---|---|---|
+  | 1. Esqueleto no ar | Dois contextos: criar a sala, entrar com o apelido, ver o lobby | E-11 |
+  | 2. Mesa jogável | Três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação (CONF-02) | E-21 |
+  | 3. Mesa robusta | Recarregar mantém o assento (token), e a reatribuição por link de uso único funciona (SALA-09) | E-27 |
+  | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09) | E-35 |
+  | 5. Personalizados | O líder cria um aprimoramento, e ele aparece na fase de compras | E-38 |
+  | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
+
+- **Cobertura (Istanbul):** o `engine` exige 90% de linhas e de ramos no CI a partir da E-08; o servidor e o cliente só geram o relatório, sem mínimo.
+- **Cada ferramenta entra com o primeiro teste que a usa:** Vitest e o job `check` na E-02, o `@cloudflare/vitest-plugin` na E-09, o Playwright na E-11 e o fast-check na E-12.
+- **Regressões:** toda correção de bug traz um teste que falhava antes dela. Os bugs de uma partida de teste viram etapas novas deste roteiro, com esse teste no "Pronto quando". Etapas Sem PR, Protótipo e de documentação não exigem testes.
+
+## 4. Visão geral
+
+| Marco | Ao fim dele | Etapas | Fecha com |
+|---|---|---|---|
+| 1. Esqueleto no ar | Criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev` | E-01 a E-11 | E-11 |
+| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 | E-22 (partida de teste 1) |
+| 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
+| 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
+| 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
+| 6. Acabamento | O MVP no ar | E-39 a E-45 | E-45 |
+
+As etapas do `engine` formam uma fila: cada uma depende da anterior, porque todas mexem no `Estado`, no esquema Zod e no gerador do fast-check. As etapas de servidor e de interface correm ao lado dessa fila, cada uma depois da etapa do `engine` que lhe dá os comandos.
+
+**Regras sem etapa própria:** CONF-01 (não existe desfazer) e ELI-04 (sem limite de rodadas nem de tempo) são ausências, sem código a escrever. APR-03 ("quanto mais caro, maior o efeito") e o risco de design da seção 6.6 orientam os preços do catálogo, revistos na E-36. A APO-08 foi removida. Toda outra regra das seções 6, 9 e 11 aparece no campo Regras de pelo menos uma etapa.
+
+---
+
+## Marco 1: Esqueleto no ar
+
+Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev`, passando por todas as camadas (`engine`, Durable Object, PartyServer, WebSocket e Zustand), com o tema provisório. O risco da stack está na integração, por isso ela vem antes das regras.
+
+### E-01 · Ferramentas locais
+
+- **Tipo:** Sem PR
+- **Responsável:** dono
+- **Depende de:** —
+- **Regras:** —
+- **Escopo:**
+  - `nvm install 26` e `nvm alias default 26`.
+  - `npm install -g pnpm`, porque o Node 25 em diante não traz o Corepack. O pnpm passa a seguir sozinho o `packageManager` do repositório.
+  - Instalar o `gh` e rodar `gh auth login`. O `gh` serve para abrir a PR com o título e o corpo entregues pelo agente (`gh pr create --title … --body-file …`), para conferir a etapa seguinte por comando e para o agente ler o CI (`gh run view`).
+- **Fora:** conta da Cloudflare e configurações do repositório (E-03).
+- **Pronto quando**, num terminal novo:
+  - `node -v` começa com `v26`;
+  - `pnpm -v` responde;
+  - `gh auth status` mostra a conta.
+- **Status:** pendente
+
+### E-02 · Esqueleto do monorepo
+
+- **Tipo:** PR
+- **Branch:** `chore/monorepo-skeleton` (PR `chore: monorepo skeleton (E-02)`)
+- **Depende de:** E-01
+- **Regras:** —
+- **Escopo:** um esqueleto que roda, sem Durable Object.
+  - **Raiz:** `pnpm-workspace.yaml` com `engineStrict: true` (o `pnpm install` falha com Node < 26), `packageManager` travado, `engines: ">=26"`, `.nvmrc`, `biome.json` com os padrões do Biome 2 sem ajustes, `LICENSE` MIT ("Copyright (c) 2026 Enzo Murayama"), `README.md` curto em português (o jogo, `pnpm install` e `pnpm dev`, links para a especificação e para este roteiro, e a URL do deploy), `.github/pull_request_template.md` e `.gitignore` (`node_modules`, `dist`, `.wrangler`, `coverage`, `.env*`, `.dev.vars`, `.claude/worktrees/` e `.claude/settings.local.json`). O `.scratch/` continua versionado. Sem Dependabot nem Renovate.
+  - **Modelo de PR:** o ID e o título da etapa, com link para este roteiro; as regras cobertas; o "Pronto quando" da etapa como checklist; uma seção "How to verify on the deploy". Em inglês.
+  - **TypeScript:** `tsconfig.base.json` herdado pelos pacotes, com `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `"module": "preserve"` e `"moduleResolution": "bundler"`.
+  - **`packages/engine`** como código-fonte (`"exports": { ".": "./src/index.ts" }`, sem build próprio), exportando só `VERSAO_PROTOCOLO = 1` (ARQ-10).
+  - **`apps/pixel-pot`** com o `@cloudflare/vite-plugin` 2.x e o `cloudflare.config.ts` (nome `pixel-pot`, `compatibility_date` do dia, assets do cliente, `observability` ligado). Um Worker serve os assets e responde `GET /api/saude` com `{ ok: true, versaoProtocolo }`. Uma página React mostra "Pixel Pot", a versão do protocolo vinda da API e um texto de "em construção", já com o `tema.css` (`@theme` do Tailwind 4 com as variáveis provisórias `mesa`, `texto`, `destaque` e a fonte do sistema, usadas só pelos nomes, VIS-04). Sem roteador e sem fallback de SPA.
+  - **Testes:** um `vitest.config.ts` na raiz com `projects` e um único teste em Vitest puro, que chama o `fetch` do Worker com `new Request(".../api/saude")`.
+  - **`pnpm check`:** `biome ci .`, `tsc --noEmit` em cada pacote, `vitest run` e o `vite build` do app.
+  - **CI (`.github/workflows/ci.yml`):** job `check` (setup do pnpm, Node lido do `.nvmrc`, `pnpm install --frozen-lockfile`, `pnpm check`) em toda PR e em todo push na `main`. Job `deploy` depois do `check`, só em push na `main` e só com `if: vars.DEPLOY_ENABLED == 'true'`: roda `pnpm exec cf deploy` (que faz o build), com `CF_SEND_TELEMETRY=false` e o segredo `CLOUDFLARE_API_TOKEN` só no `env` desse passo, sem `--force`, `--prebuilt` nem `--dry-run`.
+- **Fora:** Durable Object e `@cloudflare/vitest-plugin` (E-09); Zustand, roteador e Playwright (E-11); componentes 8bitcn (E-07); paleta, fonte final e Fontsource (E-13); Motion (E-42); PWA (E-45); projeto de teste do `engine` com cobertura de 90% (E-08); fast-check (E-12); glossário e `docs/agents/` (E-04).
+- **Pronto quando:**
+  - `pnpm check` passa localmente e no CI;
+  - `pnpm dev` mostra a página com a versão do protocolo vinda de `/api/saude`;
+  - o teste do Worker passa;
+  - com o `DEPLOY_ENABLED` ligado, o merge publica a página no `workers.dev`; se a E-03 ainda não terminou, é ela que confere este item.
+- **Status:** pendente
+
+### E-03 · Cloudflare e GitHub
+
+- **Tipo:** Sem PR
+- **Responsável:** dono
+- **Depende de:** E-01 (as fases B e C acontecem com a PR da E-02 aberta)
+- **Regras:** —
+- **Escopo:** três fases; cada item traz a tela ou o comando e uma forma de conferir.
+  - **Fase A, a qualquer momento, em paralelo à E-02:**
+    - conta pessoal da Cloudflare no plano Free;
+    - subdomínio `enzomurayama.workers.dev` registrado no painel (sem ele, o deploy do CI falha);
+    - token pelo modelo "Edit Cloudflare Workers", limitado à conta, sem filtro de IP e sem expiração, salvo só como o segredo de repositório `CLOUDFLARE_API_TOKEN` (sem `CLOUDFLARE_ACCOUNT_ID` e sem GitHub Environment). O token nunca vai para um `.env`;
+    - merge só por squash, com "Default commit message: Pull request title"; merge commit, rebase e auto-merge desligados; "Automatically delete head branches" desligado, porque as branches nunca são apagadas.
+  - **Fase B, com a branch da E-02 pronta, antes do merge:**
+    1. abrir a PR da E-02 e esperar o primeiro `check`;
+    2. criar o ruleset da `main`: alvo na branch padrão, bloqueia force push e exclusão, exige PR com 0 aprovações e o status `check`, sem exigir branch atualizada, com bypass "Always" para o papel Repository admin (cobre os commits de documentação e o push do `start E-xx`);
+    3. `cf auth login` (OAuth) e `pnpm exec cf deploy` na branch;
+    4. abrir `https://pixel-pot.enzomurayama.workers.dev/api/saude`;
+    5. ligar a variável: `gh variable set DEPLOY_ENABLED --body true`.
+  - **Fase C:** mesclar a PR da E-02. O job `deploy` publica.
+  - **Plano B** (plugin de Vite 1.x com `wrangler.jsonc` e `wrangler deploy`): só quando o `cf deploy` falha na fase B ou C por defeito do CLI, e não da configuração; conta como defeito do CLI quando o erro se repete na versão mais recente do `cf` e há uma issue aberta em `cloudflare/cf`, ou quando não há saída em uma sessão. Antes do merge, a troca se faz na própria branch da E-02; depois, numa PR `fix/deploy-plugin-v1`. A troca é registrada em T-09 e na seção 10 da especificação, e o `DEPLOY_ENABLED` fica desligado enquanto isso.
+- **Fora:** o conteúdo do `ci.yml` (E-02).
+- **Pronto quando:**
+  - `gh api repos/enzomurayama/pixel-pot` mostra só o squash ligado, com o título da PR como mensagem, e o apagar automático de branches desligado;
+  - `gh api repos/enzomurayama/pixel-pot/rulesets` mostra o ruleset da `main` como descrito;
+  - `gh secret list` mostra o `CLOUDFLARE_API_TOKEN`;
+  - `gh variable list` mostra `DEPLOY_ENABLED` igual a `true`;
+  - depois do merge da E-02, o job `deploy` passou e `https://pixel-pot.enzomurayama.workers.dev` mostra a página.
+- **Status:** pendente
+
+### E-04 · Glossário e documentos dos agentes
+
+- **Tipo:** PR
+- **Branch:** `docs/glossary-and-agent-docs` (PR `docs: glossary and agent docs (E-04)`)
+- **Depende de:** E-02 (sem o `ci.yml` na `main`, o `check` obrigatório não roda, e o `CLAUDE.md` cita comandos que só existem depois do esqueleto)
+- **Regras:** —
+- **Escopo:**
+  - **`GLOSSARY.md`** na raiz, no formato da skill `domain-modeling` traduzido: `# Pixel Pot`, uma frase sobre o contexto e `## Linguagem`, com cada termo como `**Termo**:`, uma ou duas frases e, quando houver, a linha `_Evite_: ...`. Os termos ficam agrupados em subtítulos (Sala e pessoas, Partida e rodada, Apostas, Aprimoramentos), e os IDs de regra continuam nas definições. A seção 3 da especificação vira só um link, e as citações do glossário na seção 0 (item 5), na APR-13 e em P-15 passam a apontar para o `GLOSSARY.md`. A etapa só move e converte; o vocabulário já foi decidido.
+  - **`CLAUDE.md`** na raiz (sem `AGENTS.md`), em português, com umas 50 linhas, só regras e links: o projeto em duas frases, com links para a especificação, este roteiro e o `GLOSSARY.md`; a precedência (regras da seção 6, depois o resto da especificação, depois o roteiro e por último o código; código que contraria uma regra é bug; mudar uma regra [Decidido] exige o aval do dono; o que não está coberto vira pergunta); os comandos (Node 26 pelo `.nvmrc`, `pnpm install`, `pnpm dev`, `pnpm check`); os idiomas (documentos e nomes de teste em português; no código, os termos do glossário; branches, commits e PRs em inglês); o bloco `## Agent skills` da `setup-matt-pocock-skills` (Issue tracker, Domain docs) com mais um item, "Etapas do roteiro", que aponta para `docs/agents/etapas.md`. Nada sobre o formato dos commits, que fica com a skill `commit` do dono.
+  - **`docs/agents/`:** `issue-tracker.md` (Markdown local em `.scratch/`, tirado do modelo da skill, com "Wayfinding operations"; os bugs das partidas de teste viram etapas do roteiro, não issues do GitHub); `domain.md` (tirado do modelo da skill); `etapas.md` (o fluxo da seção 2.5 deste roteiro, sempre com links, sem copiar o texto: do commit `start E-xx` e da branch a partir de `origin/main` até `pnpm check`, `/code-review`, o Status na própria PR e a mensagem de entrega com o título da PR com o ID da etapa; os testes ficam num link para a seção 3 deste roteiro).
+  - **Especificação:** o Estado do cabeçalho passa a ser "Em implementação: ver `docs/roteiro-mvp.md`", e a seção 0 deixa de dizer "enquanto não houver código", mantendo a especificação como fonte da verdade das regras, com a mesma precedência do `CLAUDE.md`.
+  - **`README.md`:** um link para o `GLOSSARY.md`.
+- **Fora:** `docs/adr/` (criado com o primeiro ADR); `triage-labels.md`; mudanças de vocabulário (já feitas na especificação); a estratégia de testes (seção 3 deste roteiro); o formato dos commits (skill `commit` do dono).
+- **Pronto quando:**
+  - o `GLOSSARY.md` está na raiz, no formato descrito, com todos os termos da seção 3; a seção 3 é só um link, e a seção 0, a APR-13 e P-15 apontam para ele;
+  - o `CLAUDE.md` e os três arquivos de `docs/agents/` existem com o conteúdo descrito;
+  - o Estado e a seção 0 da especificação estão atualizados;
+  - conferência à mão: uma sessão nova do Claude Code, perguntada "como começo a próxima etapa do roteiro?", descreve o fluxo de `etapas.md` sem abrir os tickets do mapa.
+- **Status:** pendente
+
+### E-05 · Proposta de design
+
+- **Tipo:** Sem PR
+- **Responsável:** agente, com o aval do dono
+- **Depende de:** —
+- **Regras:** VIS-01, VIS-02, VIS-03, VIS-04
+- **Escopo:** o agente busca referências profissionais de pixel art (jogos e interfaces de jogo, paletas do Lospec) e monta uma proposta de design em `docs/guia-visual.md`, para que toda a arte e todas as telas sigam um só padrão e estilo:
+  - as referências, com links e o que se tira de cada uma;
+  - de duas a três paletas candidatas do Lospec;
+  - as fontes candidatas da VIS-02 (Pixelify Sans, Press Start 2P, VT323), conferidas nos acentos do português;
+  - a grade de 16×16 px e a escala só por números inteiros (VIS-02, VIS-04);
+  - o layout da mesa: circular até 6 assentos, oval ou lista compacta acima disso (VIS-02);
+  - as regras de estilo de toda a arte: contorno, sombreamento, dithering, direção da luz, densidade de pixels e o uso da paleta em ícones, sprites, efeitos e telas.
+
+  O dono aprova, pede ajustes e aponta o que não gostou; o agente revisa até o aval. O guia vai para a `main` num commit de documentação, que também acrescenta à VIS-05 um link para ele e marca o Status. Não há Figma.
+- **Fora:** a escolha final da paleta e da fonte, testadas no celular (E-06); a arte final (E-41 a E-43); os sons (E-40).
+- **Pronto quando:**
+  - o `docs/guia-visual.md` está na `main`, com as partes acima;
+  - o dono aprovou a proposta;
+  - a VIS-05 tem o link para o guia.
+- **Status:** pendente
+
+### E-06 · Protótipo visual
+
+- **Tipo:** Protótipo
+- **Branch:** `prototype/visual`
+- **Depende de:** E-02, E-05
+- **Regras:** VIS-02, VIS-04, VIS-05
+- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, num commit de documentação na `main` que também marca o Status. A branch nunca é mesclada.
+- **Fora:** aplicar a paleta e a fonte no código de verdade (E-13); os sons (E-40); sprites, ícones e animações finais (E-41 a E-43).
+- **Pronto quando:**
+  - a paleta (nome e link do Lospec) e a fonte estão na seção 11 da especificação e no `docs/guia-visual.md`;
+  - a fonte escolhida mostra ã, ç, é e ô;
+  - o dono testou a página no celular com os amigos;
+  - a branch `prototype/visual` está no GitHub, sem PR.
+- **Status:** pendente
+
+### E-07 · Componentes 8bitcn
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-components`
+- **Depende de:** E-02
+- **Regras:** VIS-04
+- **Escopo:** instala de uma vez os componentes 8bitcn nas variantes `radix/` que o MVP usa, antes que o registro os remova: `button`, `input`, `label`, `dialog`, `alert-dialog`, `card`, `badge`, `switch`, `select`, `radio-group`, `checkbox`, `progress`, `toast`/`sonner`, `tooltip`, `sheet` ou `drawer`, `separator` e `tabs` (a lista pode ser ajustada na PR). O que faltar vem do shadcn/ui (Radix). Os tokens do shadcn (`--primary`, `--background`…) viram apelidos, no `tema.css`, para os nomes do jogo. Não há página de vitrine.
+- **Fora:** as telas (E-11 em diante); a paleta e a fonte finais (E-13).
+- **Pronto quando:**
+  - todos os componentes da lista estão no repositório;
+  - nenhuma cor literal nos componentes (`grep`).
+- **Status:** pendente
+
+### E-08 · Núcleo e lobby do `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-core-lobby`
+- **Depende de:** E-04
+- **Regras:** SALA-01, SALA-02, SALA-03, CONF-04 (versão), ARQ-02, ARQ-07, ARQ-12 (esquema)
+- **Escopo:** a primeira PR do `engine` com regras.
+  - A interface do núcleo, fixada aqui e estendida pelas etapas seguintes: `estadoInicial(idSala)`; `aplicar(estado, comando, contexto)`, que devolve `{ ok: true, estado }` ou `{ ok: false, erro }`; `visaoDoJogador(estado, idJogador)`; `proximoPrazo(estado)`; `esquemaEstado` (Zod) e `VERSAO_ESQUEMA`. O evento do ARQ-04 é o próprio comando aplicado: `aplicar` não devolve eventos separados.
+  - O `contexto { agora, conectados, semente? }` vem do servidor em todo comando; o `engine` nunca descobre a hora, a sorte nem a presença sozinho (ARQ-02).
+  - Os erros são códigos estáveis, reunidos na união exportada `CodigoErro` (`"APELIDO_EM_USO"`, `"VERSAO_ANTIGA"`…), sem texto em português.
+  - Os comandos `ENTRAR` (o primeiro vira o líder, SALA-01; apelido de 1 a 16 caracteres, sem espaços nas pontas e único sem diferenciar maiúsculas, SALA-02; até 10 jogadores, SALA-03) e `TROCAR_APELIDO`, e a checagem da `versao` do estado (CONF-04).
+  - A visão do lobby. Não há comando "criar sala": o servidor chama `estadoInicial` (E-09).
+  - O `engine` vira projeto de teste no `vitest.config.ts`, com o mínimo de 90% de cobertura.
+- **Fora:** `CONFIGURAR_SALA`, `COMECAR_JOGO` e o fast-check (E-12); o protocolo e o servidor (E-09); o token e o `RECONECTAR` (E-10); as telas (E-11).
+- **Pronto quando:** os itens comuns das PRs do `engine` (seção 2.6), sem o fast-check.
+- **Status:** pendente
+
+### E-09 · Sala no servidor
+
+- **Tipo:** PR
+- **Branch:** `feat/server-room`
+- **Depende de:** E-08
+- **Regras:** ARQ-01, ARQ-03, ARQ-04 (log), ARQ-06, ARQ-08 (persistência), ARQ-11, ARQ-12, CONF-04 (`idComando`), SALA-12
+- **Escopo:**
+  - `POST /api/salas`: o Worker gera o ID longo e aleatório (SALA-12) e inicializa o Durable Object com `estadoInicial` e a configuração padrão.
+  - O Durable Object com PartyServer (0.5.10 ou mais recente) e hibernação de WebSocket, declarado com `storage: "sqlite"` no `cloudflare.config.ts` e endereçado pelo nome (`idFromName`/`getServerByName`), sem sobrescrever `alarm`, `webSocketMessage`, `webSocketClose` nem `webSocketError` (ARQ-08).
+  - As tabelas `estado`, `eventos` e `sessoes`, gravadas na mesma transação a cada comando (ARQ-11).
+  - O **cano genérico**: o servidor não conhece nenhum comando. Ele recebe a mensagem, valida com Zod, chama `aplicar(estado, comando, contexto)` com `agora` e uma `semente` nova a cada comando (gravada no evento), grava e manda a cada conexão a visão inteira dela (`visaoDoJogador`), sem diffs. O erro de um comando recusado vai só para quem o enviou.
+  - O protocolo em `packages/engine/src/protocolo/`, separado das regras: os esquemas Zod das mensagens do cliente (comando com `idComando` e `versao`) e do servidor (visão, erro, sala expirada). Uma mudança incompatível sobe a `VERSAO_PROTOCOLO`, não a `VERSAO_ESQUEMA`.
+  - O descarte de `idComando` repetido, procurado na tabela `eventos` (CONF-04).
+  - A validação da `versaoEsquema` ao carregar: uma versão desconhecida leva a "esta sala expirou, crie outra" (ARQ-12). Até o MVP, não há migrações: uma mudança no formato só sobe a versão.
+  - Conectar a um Durable Object sem `estado` (nunca criado ou já limpo) é recusado com `SALA_INEXISTENTE`, para um link antigo não recriar uma sala vazia.
+  - O `@cloudflare/vitest-plugin` entra aqui.
+- **Fora:** handshake, token e visitante (E-10); alarme e limpeza de 1 h (E-19); presença por ping (E-26); reatribuição de assento (E-27); telas (E-11).
+- **Pronto quando:**
+  - testes do Durable Object: `POST /api/salas` cria a sala; `estado`, `eventos` e `sessoes` gravados na mesma transação; o estado relido do SQLite depois de recriar a instância; `idComando` repetido descartado; `versaoEsquema` desconhecida leva a "sala expirou"; `SALA_INEXISTENTE` para uma sala que não existe;
+  - o relatório de cobertura do servidor é gerado.
+- **Status:** pendente
+
+### E-10 · Sessão e handshake
+
+- **Tipo:** PR
+- **Branch:** `feat/server-session`
+- **Depende de:** E-09
+- **Regras:** ARQ-10, SALA-08
+- **Escopo:**
+  - **Handshake:** a versão do protocolo vai na query do WebSocket (`?v=1`), e o servidor recusa no `onConnect`, com um código de fechamento próprio, a versão incompatível, o que faz o cliente recarregar (ARQ-10).
+  - **Token:** a resposta do `ENTRAR` traz o token, gravado em `sessoes` (token → id do jogador). O token nunca vai para `eventos` nem para a URL, que pode aparecer no Workers Logs: vai na primeira mensagem, o `RECONECTAR(token)` (SALA-08).
+  - **Visitante:** sem token, no lobby, a pessoa vê a lista de apelidos e o campo para entrar; durante a partida, vê só "partida em andamento; o link volta a aceitar jogadores no lobby", sem a mesa.
+  - `conectados` do `contexto` são os WebSockets abertos (`getWebSockets`), até a presença por ping (E-26).
+  - O protocolo ganha as mensagens de versão incompatível e de `RECONECTAR`.
+- **Fora:** as telas (E-11); a reatribuição de assento (E-27); a presença por ping (E-26).
+- **Pronto quando:**
+  - testes do Durable Object: o handshake recusa uma versão incompatível com o código próprio; o `RECONECTAR` com o token volta ao mesmo assento; o token não aparece em `eventos`; o visitante recebe só a visão de visitante.
+- **Status:** pendente
+
+### E-11 · Lobby no cliente
+
+- **Tipo:** PR
+- **Branch:** `feat/client-lobby`
+- **Depende de:** E-10, E-07
+- **Regras:** SALA-01, SALA-02, SALA-08, ARQ-10, ARQ-12
+- **Escopo:**
+  - O store Zustand, guardando a visão que chega do servidor, e o roteador mínimo (`/` e `/s/:id`).
+  - A conexão por PartySocket, com o token guardado no aparelho e mandado no `RECONECTAR`.
+  - A tela inicial (criar sala), entrar com o apelido, o lobby em tempo real e trocar o apelido.
+  - As telas de sala expirada (ARQ-12 e `SALA_INEXISTENTE`), de recarga por versão incompatível (ARQ-10) e de partida em andamento (visitante).
+  - O `Record<CodigoErro, string>` com as mensagens em português de todos os códigos existentes; um código sem tradução quebra o `tsc`. O erro aparece num toast, só para quem enviou o comando.
+  - O Playwright entra aqui (pasta `e2e/`), no job `check`, só com Chromium, viewport de celular e vários contextos, com o teste do Marco 1.
+- **Fora:** configuração da sala e mesa, paleta e fonte finais (E-13).
+- **Pronto quando:**
+  - o teste do Marco 1 passa no CI: dois contextos, criar a sala, entrar com o apelido, ver o lobby;
+  - no deploy: criar a sala num celular, abrir o link em outro, entrar com o apelido e ver os dois no lobby em tempo real; recarregar mantém o assento.
+- **Status:** pendente
+
+---
+
+## Marco 2: Mesa jogável
+
+Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com eliminação e vencedor manuais e o prazo do turno. As telas usam a paleta e a fonte finais, com transições simples.
+
+### E-12 · Começo do jogo no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-game-start`
+- **Depende de:** E-08
+- **Regras:** SALA-04, SALA-05, SALA-06, SALA-07, SALA-11, SALA-15 (sem o custo da votação), ORD-01, APO-11, APR-07
+- **Escopo:**
+  - `CONFIGURAR_SALA`, com o esquema Zod da configuração (faixas e padrões da SALA-15), compartilhado com o formulário.
+  - `COMECAR_JOGO` com pelo menos 2 jogadores conectados, pelo `contexto` (SALA-11); a sala travada durante a partida (SALA-07); o sorteio da ordem com a semente do `contexto` (ORD-01); o ante (APO-11). Sem aprimoramentos, o sorteio vai direto às apostas (PERS-08).
+  - O fast-check entra aqui: o gerador de sequências de comandos válidos e as três propriedades da seção 3 (dinheiro total constante, saldo ≥ 0 e determinismo).
+- **Fora:** apostas (E-14); custo da votação (E-23); catálogo e fase de compras (E-28, E-30); formulário (E-13).
+- **Pronto quando:** os itens comuns das PRs do `engine`, com as três propriedades passando.
+- **Status:** pendente
+
+### E-13 · Configuração da sala e mesa na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-room-setup`
+- **Depende de:** E-12, E-11, E-06
+- **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15, ORD-01, CONF-02, CONF-03, VIS-02, VIS-04
+- **Escopo:**
+  - O tema final: a paleta e a fonte escolhidas na E-06 entram no `tema.css`, e a fonte é servida pelo Fontsource.
+  - O formulário do `CONFIGURAR_SALA` no lobby, com o esquema Zod compartilhado e o aviso da SALA-05 (saldo inicial abaixo de 10 vezes o mínimo).
+  - "Começar jogo" com o modal e o resumo da configuração.
+  - A mesa com a ordem sorteada (circular, oval ou lista compacta, VIS-02), os saldos, o pote e o ante.
+- **Fora:** ações de aposta (E-15); custo da votação no formulário (E-24); catálogo no lobby (E-29); animações (E-42).
+- **Pronto quando:**
+  - o `tema.css` tem a paleta e a fonte da seção 11 da especificação, sem valores provisórios;
+  - no deploy: o líder configura a sala, vê o aviso da SALA-05, começa o jogo pelo modal, e todos veem a ordem sorteada, os saldos e o pote com o ante.
+- **Status:** pendente
+
+### E-14 · Apostas no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-betting`
+- **Depende de:** E-12
+- **Regras:** APO-01, APO-02, APO-03, APO-04, APO-05, APO-06, APO-07, APO-10, APO-12, ORD-03
+- **Escopo:** `PASSAR`, `COBRIR`, `AUMENTAR`, `MAXIMO` e `SAIR`; os turnos na ordem da mesa, começando pelo primeiro da ordem (ORD-03); o teto fixo da menor pilha (APO-07); o aumento mínimo (APO-12); o fechamento da fase (APO-06, APO-10).
+- **Fora:** rodada real, vencedor e liquidação (E-16); prazo do turno (E-18); votação (E-23); `BLOQUEAR_AUMENTO` (E-32).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-15 · Apostas na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-betting`
+- **Depende de:** E-14, E-13
+- **Regras:** APO-03, APO-07, APO-10, APO-12, VEN-05, CONF-02, CONF-03
+- **Escopo:** as ações na sua vez (passar ou cobrir, aumentar, máximo ou all-in, sair), o teto, de quem é a vez e os modais com o resumo e o saldo depois da ação, pré-visualizado pelo `engine` (CONF-02, CONF-03). O botão máximo se chama all-in quando o teto é o saldo inteiro (APO-03). O lembrete de distribuir as cartas antes da rodada aparece no início de cada rodada (VEN-05).
+- **Fora:** rodada real e liquidação (E-17); contador do prazo (E-19).
+- **Pronto quando:**
+  - no deploy, com dois celulares: cada ação passa pelo modal com o valor e o saldo depois; o all-in aparece só quando o teto é o saldo inteiro; aumentar abaixo do mínimo não é possível.
+- **Status:** pendente
+
+### E-16 · Liquidação no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-settlement`
+- **Depende de:** E-14
+- **Regras:** APO-09, VEN-01, VEN-02, VEN-03, VEN-04, VEN-06, VEN-07, ORD-02, ORD-04, ELI-01, ELI-02, ELI-08, APR-13 (passos 2, 4 e 5), SALA-14
+- **Escopo:** a vitória automática (APO-09); `INICIAR_RODADA_REAL`, `DECLARAR_VENCEDORES` (com empate, VEN-04) e `ANULAR_RODADA` (VEN-06); a liquidação sem efeitos; a função única de arredondamento (VEN-07); a eliminação por saldo abaixo do mínimo (ELI-01, ELI-02); o `FIM`, inclusive quando ninguém sobra (ELI-08); o avanço da ordem (ORD-02, ORD-04); `NOVA_PARTIDA` (SALA-14).
+- **Fora:** seguros e bônus na liquidação (E-33); eliminação e vencedor manuais (E-20); histórico (E-35).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-17 · Liquidação na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-settlement`
+- **Depende de:** E-16, E-15
+- **Regras:** VEN-01, VEN-02, VEN-03, VEN-04, VEN-06, ELI-08, SALA-14, CONF-02
+- **Escopo:** aguardando a rodada real, iniciar a rodada real, declarar os vencedores (vários, no empate), anular a rodada, o resultado da liquidação, a tela do `FIM` (com a vitória compartilhada da ELI-08) e a nova partida, todos com modal.
+- **Fora:** prazo do turno (E-19); menu do líder (E-21); efeitos (E-34).
+- **Pronto quando:**
+  - no deploy: uma rodada vai das apostas à liquidação, com vencedor, empate e anulação; a partida chega ao `FIM` por saldo, e a nova partida volta ao lobby com a mesma configuração.
+- **Status:** pendente
+
+### E-18 · Prazo do turno no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-turn-deadline`
+- **Depende de:** E-16
+- **Regras:** INA-01 (apostas), INA-03, ARQ-08 (parte do `engine`)
+- **Escopo:** os prazos guardados no estado, `proximoPrazo` devolvendo o mais próximo e o comando do sistema `TEMPO_ESGOTADO` nas apostas, que tira o jogador da vez da rodada (INA-01). Um comando feito sobre o estado anterior ao prazo é recusado pela `versao` (INA-03, CONF-04).
+- **Fora:** alarme, limpeza de 1 h e contador na tela (E-19); prazo da fase de compras (E-30); prazo da votação (E-23); turno de 10 s para quem caiu (E-25).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-19 · Prazo do turno e alarme
+
+- **Tipo:** PR (vertical)
+- **Branch:** `feat/turn-deadline`
+- **Depende de:** E-18, E-17
+- **Regras:** ARQ-08, INA-01, INA-03, SALA-13
+- **Escopo:** o alarme único (`this.ctx.storage.setAlarm` com o `proximoPrazo`, disparo tratado no `onAlarm`), que vira `TEMPO_ESGOTADO` e agenda o próximo prazo; a limpeza da sala depois de 1 h sem atividade (SALA-13), um prazo só do servidor; na tela, o contador do prazo, que fecha o modal aberto quando o tempo acaba (INA-03).
+- **Fora:** prazos da votação, da presença e da fase de compras (E-23, E-26, E-30).
+- **Pronto quando:**
+  - testes do Durable Object com `runDurableObjectAlarm()`: o prazo do turno tira o jogador da rodada; o próximo prazo é agendado; a sala sem atividade por 1 h é apagada, e uma sala com jogadores conectados não;
+  - no deploy: deixar o tempo acabar com o modal aberto tira o jogador da rodada e fecha o modal.
+- **Status:** pendente
+
+### E-20 · Controles do líder no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-leader-controls`
+- **Depende de:** E-18
+- **Regras:** ELI-03, ELI-05, ELI-06, ELI-07, INA-04, LID-01, LID-03
+- **Escopo:** `ELIMINAR_JOGADOR` (ELI-06), `DECLARAR_VENCEDOR_PARTIDA` (ELI-07, anulando a rodada em andamento), `REMOVER_JOGADOR` (INA-04), `PASSAR_LIDERANCA` só para um jogador conectado (LID-03), espectadores (ELI-05) e líder eliminado (LID-01).
+- **Fora:** assumir a liderança (E-25); telas (E-21).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-21 · Controles do líder na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-leader-controls`
+- **Depende de:** E-20, E-19
+- **Regras:** ELI-05, ELI-06, ELI-07, INA-04, LID-01, LID-03, CONF-02
+- **Escopo:** o menu do líder (eliminar, declarar o vencedor da partida, remover, passar a liderança), com modais; as telas de espectador e de líder eliminado. Fecha o Marco 2.
+- **Fora:** votação (E-24); presença e assumir a liderança (E-26); reatribuir assento (E-27).
+- **Pronto quando:**
+  - o teste do Marco 2 passa no CI: três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação;
+  - no deploy: o líder elimina um jogador, que vira espectador, e passa a liderança a outro conectado.
+- **Status:** pendente
+
+### E-22 · Partida de teste 1
+
+- **Tipo:** Sem PR
+- **Responsável:** dono
+- **Depende de:** E-21
+- **Regras:** —
+- **Escopo:** jogar uma partida real com os amigos no `workers.dev`, sem aprimoramentos, até o `FIM`, e registrar o que muda. Bugs e ajustes viram etapas novas deste roteiro (próximo ID livre), cada correção com um teste que falhava antes dela; uma mudança de regra [Decidido] vai para a especificação com o aval do dono. O resultado pode reordenar os marcos que ainda não começaram. Bloqueia o Marco 3.
+- **Fora:** aprimoramentos (Marco 4).
+- **Pronto quando:**
+  - a partida chegou ao `FIM` no deploy;
+  - o que muda está no roteiro como etapas novas, ou o Status registra que nada muda.
+- **Status:** pendente
+
+---
+
+## Marco 3: Mesa robusta
+
+Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho trocado. Vem antes dos aprimoramentos porque o `VOTO_DUPLO` depende da votação e porque a partida de teste que calibra os preços rende mais numa mesa que não trava.
+
+### E-23 · Votação no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-vote`
+- **Depende de:** E-20, E-22
+- **Regras:** INA-02, SALA-10, SALA-15 (custo da votação)
+- **Escopo:** o custo da votação na configuração (SALA-10, faixa da SALA-15); `ABRIR_VOTACAO` (só quem, depois de pagar, ainda cobre o teto; uma por turno do alvo), `VOTAR`, o prazo de 20 s com `TEMPO_ESGOTADO`, o turno do alvo pausado e o resultado com a maioria dos eleitores.
+- **Fora:** voto duplo (E-32); telas (E-24).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-24 · Votação na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-vote`
+- **Depende de:** E-23, E-21
+- **Regras:** INA-02, SALA-10, CONF-02
+- **Escopo:** o campo do custo da votação no formulário da sala; abrir a votação (modal com o custo), votar (modal), o turno pausado e o resultado, sem mostrar os votos.
+- **Fora:** voto duplo na votação (E-34).
+- **Pronto quando:**
+  - no deploy, com três celulares: uma votação aberta pausa o turno, passa com a maioria e tira o alvo da rodada com as apostas de volta; uma votação que falha devolve o turno com o tempo que restava.
+- **Status:** pendente
+
+### E-25 · Presença e liderança no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-presence-leadership`
+- **Depende de:** E-23
+- **Regras:** INA-05 (apostas), LID-02, ARQ-09 (parte do `engine`)
+- **Escopo:** o turno de 10 s para o jogador da vez desconectado (INA-05); o comando do sistema `LIDER_OFFLINE` depois de 2 min com o líder offline e o `ASSUMIR_LIDERANCA` (LID-02); a verificação de presença a cada 30 s durante a partida, como mais um prazo do `proximoPrazo` (ARQ-09). A presença vem do `contexto`.
+- **Fora:** o ping e o indicador de offline (E-26); a fase de compras sem esperar os desconectados (E-30).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-26 · Presença por ping
+
+- **Tipo:** PR (vertical)
+- **Branch:** `feat/presence`
+- **Depende de:** E-25, E-19
+- **Regras:** ARQ-09, INA-05, LID-02
+- **Escopo:** o ping `"ping"` do cliente a cada 10 a 15 s, respondido com `"pong"` pelo `setWebSocketAutoResponse` registrado no `onStart`; `conectados` pelo `getWebSocketAutoResponseTimestamp` (offline depois de 30 s sem ping; `null` vale o horário da conexão); o `state` da conexão só com o id do jogador; a verificação de 30 s como prazo do alarme. Na tela: o indicador de offline no assento, o botão "assumir liderança" com modal e o turno de 10 s.
+- **Fora:** reatribuição de assento (E-27).
+- **Pronto quando:**
+  - testes do Durable Object: o jogador sem ping há mais de 30 s fica offline; a verificação de 30 s dispara pelo alarme; o `LIDER_OFFLINE` sai depois de 2 min;
+  - no deploy: bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança.
+- **Status:** pendente
+
+### E-27 · Reatribuir assento
+
+- **Tipo:** PR (vertical)
+- **Branch:** `feat/seat-reassign`
+- **Depende de:** E-21, E-22
+- **Regras:** SALA-09
+- **Escopo:** o `REATRIBUIR_ASSENTO`, só do servidor: um código de uso único em `sessoes` que invalida o token antigo; o link `/s/<id>#r=<codigo>`, com o código no fragmento (fora do servidor e dos logs), consumido pelo `RECONECTAR`; o modal do líder com o link e o botão de compartilhar. Fecha o Marco 3.
+- **Fora:** o convite para instalar a PWA no iPhone (E-45).
+- **Pronto quando:**
+  - testes do Durable Object: o código vale uma vez só e invalida o token antigo;
+  - o teste do Marco 3 passa no CI: recarregar mantém o assento, e a reatribuição por link de uso único funciona.
+- **Status:** pendente
+
+---
+
+## Marco 4: Aprimoramentos do catálogo
+
+Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca o servidor: o sigilo já sai pela visão de cada conexão. Os ícones ainda são provisórios.
+
+### E-28 · Catálogo no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-catalog`
+- **Depende de:** E-25
+- **Regras:** ARQ-05, APR-06, APR-08, CAT-01 a CAT-13, PERS-01, PERS-05, PERS-06, PERS-08, PERS-12, VEN-07 (preços)
+- **Escopo:** o aprimoramento como dado (ARQ-05), com efeitos financeiros e físicos (APR-06); o catálogo de fábrica com os 13 itens da seção 6.12; liga e desliga na configuração (PERS-01, PERS-05); a lista congelada durante a partida (PERS-06); o preço em múltiplos do mínimo, arredondado (PERS-12, VEN-07); sem nada ativo, a partida pula a fase de compras (PERS-08).
+- **Fora:** fase de compras (E-30); personalizados (E-37); telas (E-29).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-29 · Catálogo no lobby
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-catalog-toggle`
+- **Depende de:** E-28, E-21
+- **Regras:** PERS-01, PERS-05, PERS-06, PERS-12, CONF-02
+- **Escopo:** o catálogo no lobby com liga e desliga, o preço como "2x = 20", a moldura dos oficiais, os ícones provisórios e o resumo dos aprimoramentos ativos no modal de começar o jogo.
+- **Fora:** ícones e molduras finais (E-41); personalizados (E-38).
+- **Pronto quando:**
+  - no deploy: o líder liga e desliga aprimoramentos, os preços acompanham a mudança do valor mínimo, e o modal de começar mostra os ativos.
+- **Status:** pendente
+
+### E-30 · Fase de compras no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-shop-phase`
+- **Depende de:** E-28
+- **Regras:** APR-01, APR-04, APR-05, APR-09, APR-11, APR-15, APR-16 (alvo na compra), APR-18, INA-01 (compras), INA-05 (compras)
+- **Escopo:** a fase de compras simultânea, com `COMPRAR` e `NAO_COMPRAR`, no máximo uma compra por rodada (APR-04) e saldo suficiente (APR-18); o prazo da fase (INA-01), que fecha assim que os conectados escolheram (INA-05); o sigilo nas visões (APR-09); a revelação (APR-11); a lista de efeitos físicos a cumprir (APR-15). A propriedade do sigilo entra aqui.
+- **Fora:** a resolução dos efeitos (E-32); a liquidação com efeitos (E-33); telas (E-31).
+- **Pronto quando:** os itens comuns das PRs do `engine`, com a propriedade do sigilo passando.
+- **Status:** pendente
+
+### E-31 · Fase de compras na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-shop-phase`
+- **Depende de:** E-30, E-29
+- **Regras:** APR-04, APR-09, APR-11, APR-15, CONF-02, CONF-03
+- **Escopo:** a fase de compras (lista, alvo, modal com o custo, o alvo e o efeito, "não comprar", prazo); o saldo dos outros como antes das compras; a revelação com os banners dos efeitos físicos (APR-15); a lista "efeitos a cumprir" e o modal do líder ao iniciar a rodada real com essa lista.
+- **Fora:** o visual dos efeitos financeiros (E-34).
+- **Pronto quando:**
+  - no deploy, com dois celulares: as compras ficam secretas até a revelação, os banners aparecem para todos, e o modal do líder repete os efeitos a cumprir.
+- **Status:** pendente
+
+### E-32 · Resolução das compras no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-shop-resolution`
+- **Depende de:** E-30
+- **Regras:** EFE-03, EFE-04, EFE-05, EFE-06, EFE-07, EFE-08, EFE-09, EFE-11, EFE-12, APR-02, APR-10, APR-14, APR-16, APR-17
+- **Escopo:** a resolução ao fechar a fase de compras, na ordem da EFE-08: escudo, reflexo, sabotagem, bloquear aumento e voto duplo (EFE-11 na contagem da votação); os quatro tipos de alvo (APR-02); o aviso privado ao alvo (APR-10); as compras repetidas (APR-14); o alvo e o comprador que saem da rodada (APR-16, APR-17).
+- **Fora:** bônus e seguro (E-33); telas (E-34).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-33 · Efeitos na liquidação no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-settlement-effects`
+- **Depende de:** E-32
+- **Regras:** EFE-01, EFE-02, EFE-10, APR-12, APR-13, VEN-07 (efeitos)
+- **Escopo:** o seguro e o bônus de vitória na liquidação, na ordem completa da APR-13, com os valores arredondados para baixo (VEN-07). A propriedade do dinheiro vira "só o `BONUS_VITORIA` cria dinheiro" (APR-12).
+- **Fora:** telas (E-34); histórico (E-35).
+- **Pronto quando:** os itens comuns das PRs do `engine`, com a nova propriedade do dinheiro passando.
+- **Status:** pendente
+
+### E-34 · Efeitos na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-effects`
+- **Depende de:** E-33, E-31, E-24
+- **Regras:** APR-10, EFE-01, EFE-02, EFE-03, EFE-04, EFE-05, EFE-06, EFE-07, EFE-11
+- **Escopo:** o visual da E-32 e da E-33: o aviso privado ao alvo (APR-10), o "aumentar" bloqueado, o voto duplo na votação, escudo, sabotagem ("sabotada") e reflexo na revelação, bônus e seguro na liquidação.
+- **Fora:** animações e efeitos finais (E-42, E-43).
+- **Pronto quando:**
+  - no deploy: cada tipo de efeito aparece para quem deve, no momento certo.
+- **Status:** pendente
+
+### E-35 · Histórico da partida
+
+- **Tipo:** PR (vertical)
+- **Branch:** `feat/match-history`
+- **Depende de:** E-33, E-34
+- **Regras:** ARQ-04, ARQ-07, APR-09, APR-15
+- **Escopo:** o `engine` mantém no `Estado` um `historico` público da partida atual (apostas, compras reveladas, efeitos físicos, vencedores, eliminações), filtrado pela `visaoDoJogador`; a tabela `eventos` fica só para depurar e reproduzir partidas, porque o log cru vazaria os `COMPRAR` secretos. Na tela, a gaveta do histórico. Fecha o Marco 4.
+- **Fora:** —
+- **Pronto quando:**
+  - os itens comuns das PRs do `engine`;
+  - o teste do Marco 4 passa no CI: rodada com compra secreta, e o outro contexto só a vê na revelação.
+- **Status:** pendente
+
+### E-36 · Partida de teste 2
+
+- **Tipo:** Sem PR
+- **Responsável:** dono
+- **Depende de:** E-35
+- **Regras:** CAT-01 a CAT-13
+- **Escopo:** jogar uma partida real com os amigos no `workers.dev`, com aprimoramentos, e registrar o que muda, como na E-22. Inclui a revisão dos preços do catálogo (seção 6.12): os preços novos vão para a especificação com o aval do dono, e a troca dos dados no `engine` vira uma etapa nova. Bloqueia o Marco 5. O protótipo dos sons (E-40) pode correr junto.
+- **Fora:** personalizados (Marco 5).
+- **Pronto quando:**
+  - a partida chegou ao `FIM` no deploy;
+  - os preços foram revistos e, se mudaram, estão na seção 6.12;
+  - o que muda está no roteiro como etapas novas, ou o Status registra que nada muda.
+- **Status:** pendente
+
+---
+
+## Marco 5: Personalizados
+
+Ao fim dele: o líder cria os próprios aprimoramentos.
+
+### E-37 · Personalizados no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-custom-upgrades`
+- **Depende de:** E-35, E-36
+- **Regras:** PERS-02, PERS-03, PERS-04, PERS-07, PERS-09, PERS-10, PERS-11
+- **Escopo:** os personalizados dentro do `CONFIGURAR_SALA`, físicos e financeiros (só com os tipos de efeito existentes, PERS-04), com o esquema Zod compartilhado: preço inicial de 1x (PERS-07), os limites da PERS-09, a origem `"personalizado"` (moldura genérica, PERS-10) e o ícone e a cor escolhidos (PERS-11).
+- **Fora:** formulário (E-38).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-38 · Personalizados na tela
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-custom-upgrades`
+- **Depende de:** E-37, E-29
+- **Regras:** PERS-02, PERS-03, PERS-05, PERS-07, PERS-09, PERS-10, PERS-11, PERS-12
+- **Escopo:** o formulário do personalizado (físico ou financeiro, tipo e parâmetro, alvo, preço em passos de 0,5x com o aviso, nome até 30 caracteres, descrição até 140, no máximo 20 por sala); o ícone entre os genéricos (provisórios até a E-41) e a cor da paleta (PERS-11); a moldura genérica (PERS-10); editar e desligar; o texto sempre exibido como texto, nunca como HTML. Fecha o Marco 5.
+- **Fora:** ícones e molduras finais (E-41).
+- **Pronto quando:**
+  - o teste do Marco 5 passa no CI: o líder cria um aprimoramento, e ele aparece na fase de compras.
+- **Status:** pendente
+
+---
+
+## Marco 6: Acabamento
+
+Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguindo o `docs/guia-visual.md` (spritesheets PNG na grade de 16×16, no repositório; efeitos em código); o dono revisa no celular e pede ajustes na própria PR. Cada "Pronto quando" é conferido à mão num Android e num iPhone, além do `check`. Não há partida de teste 3, porque o Acabamento não muda regra.
+
+### E-39 · Revisão das skills `pixelfx` e `codixel`
+
+- **Tipo:** Sem PR
+- **Responsável:** agente, com o aval do dono
+- **Depende de:** —
+- **Regras:** —
+- **Escopo:** o agente lê o `SKILL.md` e os scripts de `pixelfx` e `codixel` e aponta o que é arriscado. Com o aval do dono, faz o commit no repositório de skills (`~/Downloads/repos/skills`) e as instala. A seção 11.1 da especificação passa a dizer que as duas estão instaladas.
+- **Fora:** `pixel-art-animator` e `css-animation-skill`, que ficam de fora.
+- **Pronto quando:**
+  - o dono aprovou a revisão;
+  - as duas skills estão no repositório de skills e instaladas;
+  - a seção 11.1 está atualizada.
+- **Status:** pendente
+
+### E-40 · Protótipo dos sons
+
+- **Tipo:** Protótipo
+- **Branch:** `prototype/sounds`
+- **Depende de:** —
+- **Regras:** VIS-04, VIS-05
+- **Escopo:** uma página com 3 a 4 candidatos do jsfxr para cada um dos 13 sons do `tocarSom`: `aposta` (cobrir ou aumentar), `passar`, `sair`, `sua-vez`, `compra`, `revelacao`, `efeito`, `votacao`, `prazo-acabando`, `vitoria-rodada`, `eliminacao`, `vitoria-partida` e `erro`. O dono escolhe com os amigos no celular. A tabela escolhida vai para a VIS-05 num commit de documentação na `main`, que também marca o Status. Pode correr a qualquer momento, até junto da E-36.
+- **Fora:** tocar os sons no app (E-44).
+- **Pronto quando:**
+  - a VIS-05 tem a tabela dos 13 nomes com o som escolhido para cada um;
+  - os 13 arquivos `.wav` escolhidos estão guardados para a E-44;
+  - a branch `prototype/sounds` está no GitHub, sem PR.
+- **Status:** pendente
+
+### E-41 · Ícones e molduras
+
+- **Tipo:** PR
+- **Branch:** `feat/art-icons`
+- **Depende de:** E-39, E-38
+- **Regras:** VIS-01, VIS-02, VIS-04, PERS-10, PERS-11
+- **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (raio, escudo, caveira, moeda, olho, coração, estrela, bomba, chave, fogo), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
+- **Fora:** sprites animados (E-42); ícone do app (E-45).
+- **Pronto quando:**
+  - o catálogo, a fase de compras e o formulário do personalizado mostram os ícones finais em escala inteira, sem borrar;
+  - `grep` não acha ícone provisório.
+- **Status:** pendente
+
+### E-42 · Animações da mesa
+
+- **Tipo:** PR
+- **Branch:** `feat/table-animations`
+- **Depende de:** E-39, E-35
+- **Regras:** VIS-01, VIS-02, VIS-03
+- **Escopo:** os sprites animados quadro a quadro (ficha girando, pote, explosão de efeito) e os deslocamentos com o Motion (fichas indo ao pote, banners entrando), com springs e `prefers-reduced-motion`. O Motion entra aqui.
+- **Fora:** tremor, piscar e partículas (E-43).
+- **Pronto quando:**
+  - num Android intermediário, sem engasgo visível numa rodada;
+  - com "reduzir movimento" ligado no sistema, só fade;
+  - só `transform` e `opacity` animados (conferido na revisão).
+- **Status:** pendente
+
+### E-43 · Efeitos do jogo
+
+- **Tipo:** PR
+- **Branch:** `feat/game-effects`
+- **Depende de:** E-42
+- **Regras:** VIS-02
+- **Escopo:** com `pixelfx`, os efeitos de vitória (piscar), de eliminação (tremor de tela) e de aprimoramento (explosão na revelação) e as partículas no pote.
+- **Fora:** sons (E-44).
+- **Pronto quando:**
+  - num Android intermediário, sem engasgo visível numa rodada;
+  - com "reduzir movimento" ligado no sistema, sem tremor nem partículas, só fade;
+  - só `transform` e `opacity` animados (conferido na revisão).
+- **Status:** pendente
+
+### E-44 · Sons
+
+- **Tipo:** PR
+- **Branch:** `feat/sounds`
+- **Depende de:** E-40, E-35
+- **Regras:** VIS-02, VIS-04, VIS-05
+- **Escopo:** o Howler e a tabela do `tocarSom` com os 13 arquivos da E-40. Quem ouve cada som: a ação de alguém (`aposta`, `passar`, `sair`, `compra`, `erro`) toca só no celular de quem agiu; o que é só para você (`sua-vez`, `prazo-acabando`) toca só no do jogador da vez; os eventos da mesa (`revelacao`, `efeito`, `votacao`, `vitoria-rodada`, `eliminacao`, `vitoria-partida`) tocam em todos. Espectadores e o líder eliminado ouvem só os eventos da mesa. O botão de som liga e desliga no cabeçalho da sala, por aparelho (`localStorage`), começando ligado; o áudio destrava no primeiro toque.
+- **Fora:** vibração em "sua vez" (depois do MVP).
+- **Pronto quando:**
+  - com dois aparelhos, cada som toca no evento certo e só nos celulares certos;
+  - o botão desliga o som e lembra a escolha depois de recarregar;
+  - no iPhone, o som toca depois do primeiro toque.
+- **Status:** pendente
+
+### E-45 · PWA e Wake Lock
+
+- **Tipo:** PR
+- **Branch:** `feat/pwa`
+- **Depende de:** E-39, E-27, E-41, E-43, E-44
+- **Regras:** ARQ-10, SALA-09
+- **Escopo:**
+  - O `vite-plugin-pwa` com `registerType: 'autoUpdate'` e `navigateFallbackDenylist` para `/api` e `/parties`; o manifesto; o ícone do app (192, 512 e maskable), gerado com `codixel`.
+  - O convite para instalar, só na tela inicial, nunca dentro da sala: no Android, o botão "instalar" (`beforeinstallprompt`); no iPhone, o texto "Compartilhar → Adicionar à Tela de Início, antes de entrar numa sala", porque instalar depois perde o token. Quem instalar mesmo assim usa a reatribuição (SALA-09).
+  - O Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange`, sem botão; a tela inicial não o pede.
+
+  É a última etapa: o MVP está no ar quando ela é mesclada.
+- **Fora:** vibração em "sua vez" (depois do MVP).
+- **Pronto quando:**
+  - no Android, o app instala pelo botão e abre em tela cheia com o ícone;
+  - no iPhone, o app instala seguindo o texto do Safari;
+  - nos dois, a tela não apaga em 5 min com a sala aberta;
+  - depois de um deploy novo, o app instalado se atualiza;
+  - sem rede, `/api` não responde do cache.
+- **Status:** pendente
