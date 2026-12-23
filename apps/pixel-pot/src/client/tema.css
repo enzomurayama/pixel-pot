@@ -9,5 +9,56 @@
 	--color-mesa: #1f3b2d;
 	--color-texto: #f4f1e8;
 	--color-destaque: #f2c14e;
+	--color-superficie: #2b4d3b;
+	--color-perigo: #c8553d;
 	--font-sans: system-ui, sans-serif;
+}
+
+/*
+ * Apelidos dos tokens do shadcn/ui e do 8bitcn para os nomes do jogo. Os
+ * componentes de components/ui usam estes nomes; para mudar o visual, mude as
+ * variáveis do @theme acima, não os apelidos.
+ */
+:root {
+	--background: var(--color-mesa);
+	--foreground: var(--color-texto);
+	--card: var(--color-superficie);
+	--card-foreground: var(--color-texto);
+	--popover: var(--color-superficie);
+	--popover-foreground: var(--color-texto);
+	--primary: var(--color-destaque);
+	--primary-foreground: var(--color-mesa);
+	--secondary: var(--color-superficie);
+	--secondary-foreground: var(--color-texto);
+	--muted: var(--color-superficie);
+	--muted-foreground: color-mix(in oklab, var(--color-texto) 65%, transparent);
+	--accent: var(--color-destaque);
+	--accent-foreground: var(--color-mesa);
+	--destructive: var(--color-perigo);
+	--border: var(--color-texto);
+	--input: var(--color-texto);
+	--ring: var(--color-destaque);
+	/* A fonte "retro" do 8bitcn segue a fonte do jogo. */
+	--font-press-start-2p: var(--font-sans);
+}
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
 }
