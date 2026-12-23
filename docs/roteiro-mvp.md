@@ -341,7 +341,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Pronto quando:**
   - o teste do Marco 1 passa no CI: dois contextos, criar a sala, entrar com o apelido, ver o lobby;
   - no deploy: criar a sala num celular, abrir o link em outro, entrar com o apelido e ver os dois no lobby em tempo real; recarregar mantém o assento.
-- **Status:** em andamento
+- **Status:** concluída ([PR #7](https://github.com/enzomurayama/pixel-pot/pull/7))
 
 ---
 
