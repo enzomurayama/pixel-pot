@@ -15,14 +15,14 @@ export type Sessao = { token: string; idJogador: string };
 /**
  * As três tabelas do SQLite da sala (ARQ-11). O estado inteiro fica numa
  * linha só, regravada a cada comando; o log só recebe inserções; o token
- * nunca vai para o log.
+ * nunca vai para o log. As tabelas só nascem em `criar`: um link para uma
+ * sala que não existe não deixa nada gravado.
  */
 export class Persistencia {
 	readonly #storage: DurableObjectStorage;
 
 	constructor(storage: DurableObjectStorage) {
 		this.#storage = storage;
-		this.#criarTabelas();
 	}
 
 	#criarTabelas(): void {
@@ -41,6 +41,15 @@ export class Persistencia {
 
 	/** O estado gravado, ainda sem validar, ou null se a sala não existe. */
 	lerEstado(): unknown {
+		const existe =
+			this.#storage.sql
+				.exec(
+					"SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'estado'",
+				)
+				.toArray().length > 0;
+		if (!existe) {
+			return null;
+		}
 		const linha = this.#storage.sql
 			.exec<{ json: string }>("SELECT json FROM estado WHERE id = 1")
 			.toArray()[0];
@@ -49,6 +58,7 @@ export class Persistencia {
 
 	/** Grava o estado de uma sala nova; falha se a sala já existe. */
 	criar(estado: Estado): void {
+		this.#criarTabelas();
 		this.#storage.sql.exec(
 			"INSERT INTO estado (id, json) VALUES (1, ?)",
 			JSON.stringify(estado),
@@ -90,9 +100,8 @@ export class Persistencia {
 		});
 	}
 
-	/** Apaga a sala inteira (ARQ-12) e deixa as tabelas vazias de novo. */
+	/** Apaga tudo o que o Durable Object guardou, tabelas incluídas (ARQ-12). */
 	async descartar(): Promise<void> {
 		await this.#storage.deleteAll();
-		this.#criarTabelas();
 	}
 }

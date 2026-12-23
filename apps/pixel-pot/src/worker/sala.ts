@@ -111,6 +111,9 @@ export class Sala extends Server {
 	async #carregar(): Promise<Carga> {
 		const bruto = this.persistencia.lerEstado();
 		if (bruto === null) {
+			// O partyserver grava o nome da sala em todo acesso; apagar evita que
+			// um link para uma sala que não existe deixe lixo para sempre.
+			await this.persistencia.descartar();
 			return { tipo: "indisponivel", motivo: "SALA_INEXISTENTE" };
 		}
 		const lido = esquemaEstado.safeParse(bruto);

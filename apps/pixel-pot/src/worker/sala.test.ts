@@ -356,8 +356,11 @@ describe("ARQ-12 versão do esquema ao carregar", () => {
 });
 
 describe("SALA_INEXISTENTE", () => {
+	/** Um id no formato certo, mas de uma sala que nunca foi criada. */
+	const ID_SEM_SALA = "AAAAAAAAAAAAAAAAAAAAAA";
+
 	it("conectar a uma sala que não existe é recusado", async () => {
-		const cliente = await conectar("sala-que-nunca-existiu");
+		const cliente = await conectar(ID_SEM_SALA);
 
 		expect(await cliente.proxima()).toEqual({
 			tipo: "SALA_INDISPONIVEL",
@@ -365,14 +368,35 @@ describe("SALA_INEXISTENTE", () => {
 		});
 	});
 
-	it("o link antigo não recria uma sala vazia", async () => {
-		await conectar("sala-velha");
+	it("o link antigo não recria a sala nem deixa nada gravado", async () => {
+		const idSala = "BBBBBBBBBBBBBBBBBBBBBB";
+		const cliente = await conectar(idSala);
+		await cliente.proxima();
 
-		const stub = await stubDa("sala-velha");
-		expect(
-			await runInDurableObject(stub, (sala: Sala) =>
-				sala.persistencia.lerEstado(),
-			),
-		).toBeNull();
+		// Um stub sem o setName do partyserver, para não gravar o nome aqui.
+		const stub = exports.Sala.get(exports.Sala.idFromName(idSala));
+		const gravado = await runInDurableObject(
+			stub,
+			async (sala: Sala, estado) => ({
+				estado: sala.persistencia.lerEstado(),
+				tabelas: estado.storage.sql
+					.exec(
+						"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'",
+					)
+					.toArray(),
+				nome: await estado.storage.get("__ps_name"),
+			}),
+		);
+		expect(gravado).toEqual({ estado: null, tabelas: [], nome: undefined });
+	});
+
+	it("um id fora do formato nem chega a uma sala", async () => {
+		const resposta = await exports.default.fetch(
+			new Request(`${BASE}/parties/sala/sala-velha`, {
+				headers: { Upgrade: "websocket" },
+			}),
+		);
+
+		expect(resposta.status).toBe(404);
 	});
 });

@@ -28,8 +28,11 @@ export default {
 			await sala.criar();
 			return Response.json({ idSala }, { status: 201 });
 		}
-		// As salas ficam em /parties/sala/:id, endereçadas pelo nome (ARQ-08).
-		const sala = /^\/parties\/sala\/([^/]+)$/.exec(url.pathname)?.[1];
+		// As salas ficam em /parties/sala/:id, endereçadas pelo nome (ARQ-08). Um
+		// id fora do formato de gerarIdSala nem chega a um Durable Object.
+		const sala = /^\/parties\/sala\/([A-Za-z0-9_-]{22})$/.exec(
+			url.pathname,
+		)?.[1];
 		if (sala !== undefined) {
 			const salas = ctx.exports.Sala;
 			return salas.get(salas.idFromName(sala)).fetch(request);
