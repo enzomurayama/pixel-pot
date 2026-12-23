@@ -87,6 +87,7 @@ O dinheiro é **sempre virtual**: não existe compra de fichas nem prêmio real.
 | **Removido** | Jogador tirado da sala pelo líder (INA-04). O saldo dele sai do jogo. |
 | **Votação para tirar da rodada** | Votação paga, aberta por qualquer jogador contra o jogador da vez, que pode tirá-lo da rodada (INA-02). |
 | **Assento** | O lugar de um jogador na sala: apelido, saldo e posição na ordem. Fica ligado a um aparelho pelo token. |
+| **Visitante** | Quem abriu o link da sala e ainda não tem assento. Não envia comandos além de `ENTRAR`; durante a partida, não vê a mesa. Diferente do espectador, que é um jogador eliminado (ELI-05). |
 | **Aprimoramento** | Efeito comprado com dinheiro virtual. O dinheiro gasto sai do jogo. |
 | **Efeito financeiro** | Efeito que o app executa sozinho: mexe em dinheiro, restringe apostas ou protege (seção 6.11). Também chamado de efeito executado pelo app. |
 | **Efeito físico** | Efeito sobre as cartas reais. O app só anuncia. |

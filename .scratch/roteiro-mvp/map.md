@@ -36,12 +36,13 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Divisão do engine em PRs](issues/08-divisao-do-engine-em-prs.md): 13 etapas do `engine` em fila (núcleo e lobby no Marco 1, com SALA-01 a 03 trazidas do Marco 2; seis no Marco 2; votação e presença no Marco 3; catálogo, compras, resolução e efeitos da liquidação no Marco 4; personalizados no Marco 5), com `contexto` injetado pelo servidor, erros como códigos e `VERSAO_ESQUEMA` subindo a cada mudança do `Estado`.
 
+- [Divisão do servidor e da interface em etapas](issues/09-divisao-do-servidor-e-da-interface-em-etapas.md): servidor como cano genérico (só alarme, presença e reatribuição voltam a ele), sala criada por `POST /api/salas`, token (SALA-08) no Marco 1 com a tabela `sessoes`, 8bitcn instalado logo após o esqueleto, interface intercalada com a fila do `engine` (5 etapas no Marco 2, 3 no 3, 3 mais a E-N do histórico no 4, 1 no 5) e o termo Visitante no glossário.
+
 ## Not yet specified
 
-- **Etapas do Acabamento:** como dividir sprites, animações, efeitos, sons, vibração, PWA e Wake Lock.
 - **Conteúdo da etapa de documentação** (Marco 1, mesclada antes de qualquer PR do `engine`): mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
 
-- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. Acrescenta também ao ARQ-12 a nota "migrações obrigatórias a partir do MVP no ar" (de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md)). Resume no cabeçalho a estratégia de [Estratégia de testes por etapa](issues/06-estrategia-de-testes-por-etapa.md) e acerta a linha "Testes" da seção 10. É o último ticket e depende de todo o resto.
+- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. Acrescenta também ao ARQ-12 a nota "migrações obrigatórias a partir do MVP no ar" (de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md)). Resume no cabeçalho a estratégia de [Estratégia de testes por etapa](issues/06-estrategia-de-testes-por-etapa.md) e acerta a linha "Testes" da seção 10. Registra os ajustes de [Divisão do servidor e da interface em etapas](issues/09-divisao-do-servidor-e-da-interface-em-etapas.md): ARQ-11 com a tabela `sessoes`, ARQ-04 com o histórico vindo do `Estado`, SALA-08 no Marco 1. É o último ticket e depende de todo o resto.
 
 ## Out of scope
 
