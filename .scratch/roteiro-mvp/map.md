@@ -20,6 +20,8 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 <!-- uma linha por ticket resolvido: [título](link): resumo de uma linha -->
 
+- [Formato do roteiro](issues/01-formato-do-roteiro.md): o roteiro fica em `docs/roteiro-mvp.md`, com etapas `E-xx` (tipos PR, Protótipo e Sem PR) agrupadas por marco, um modelo fixo de campos e Status atualizado pela PR da própria etapa.
+
 - [Versões e compatibilidade da stack](issues/03-versoes-e-compatibilidade-da-stack.md): a stack se mantém, mas o Node passa a 26, o pool de testes virou `@cloudflare/vitest-plugin`, o 8bitcn depreciou a base Radix e o plugin de Vite 2.x troca o deploy para `cf deploy`.
 
 ## Not yet specified
@@ -30,6 +32,8 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 - **Ordem dos aprimoramentos e dos efeitos** (seções 6.6, 6.11 e 6.12).
 - **O que vem depois do MVP jogável:** PWA instalável, sons, animações, Wake Lock.
 - **Etapa de documentação:** mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
+
+- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. É o último ticket e depende de todo o resto.
 
 ## Out of scope
 
