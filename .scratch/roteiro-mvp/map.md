@@ -34,9 +34,10 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Conteúdo da primeira PR (esqueleto do monorepo)](issues/07-conteudo-da-primeira-pr.md): esqueleto que roda sem Durable Object (`engine` só com `VERSAO_PROTOCOLO`, Worker com `/api/saude`, página com o `tema.css` provisório), TS estrito com `noUncheckedIndexedAccess`, `check` com Biome, `tsc`, Vitest e build, job `deploy` atrás de `DEPLOY_ENABLED`; depende só das ferramentas locais (Node 26 e pnpm).
 
+- [Divisão do engine em PRs](issues/08-divisao-do-engine-em-prs.md): 13 etapas do `engine` em fila (núcleo e lobby no Marco 1, com SALA-01 a 03 trazidas do Marco 2; seis no Marco 2; votação e presença no Marco 3; catálogo, compras, resolução e efeitos da liquidação no Marco 4; personalizados no Marco 5), com `contexto` injetado pelo servidor, erros como códigos e `VERSAO_ESQUEMA` subindo a cada mudança do `Estado`.
+
 ## Not yet specified
 
-- **Ordem dos aprimoramentos e dos efeitos** dentro do Marco 4 (seções 6.6, 6.11 e 6.12); em parte, coberta por [Divisão do engine em PRs](issues/08-divisao-do-engine-em-prs.md).
 - **Etapas do Acabamento:** como dividir sprites, animações, efeitos, sons, vibração, PWA e Wake Lock.
 - **Conteúdo da etapa de documentação** (Marco 1, mesclada antes de qualquer PR do `engine`): mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
 
