@@ -1,0 +1,98 @@
+import type { Comando, Estado } from "@pixel-pot/engine";
+
+/** Um comando aplicado, como fica no log de eventos (ARQ-04). */
+export type Evento = {
+	idComando: string;
+	comando: Comando;
+	agora: number;
+	semente: number;
+	versao: number;
+};
+
+/** Um token de sessão (SALA-08), preenchido a partir da E-10. */
+export type Sessao = { token: string; idJogador: string };
+
+/**
+ * As três tabelas do SQLite da sala (ARQ-11). O estado inteiro fica numa
+ * linha só, regravada a cada comando; o log só recebe inserções; o token
+ * nunca vai para o log.
+ */
+export class Persistencia {
+	readonly #storage: DurableObjectStorage;
+
+	constructor(storage: DurableObjectStorage) {
+		this.#storage = storage;
+		this.#criarTabelas();
+	}
+
+	#criarTabelas(): void {
+		const sql = this.#storage.sql;
+		sql.exec(
+			"CREATE TABLE IF NOT EXISTS estado (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
+		);
+		// A partida entra no log quando houver partidas (E-12); 0 é o lobby.
+		sql.exec(
+			"CREATE TABLE IF NOT EXISTS eventos (seq INTEGER PRIMARY KEY AUTOINCREMENT, id_comando TEXT NOT NULL UNIQUE, comando TEXT NOT NULL, agora INTEGER NOT NULL, semente INTEGER NOT NULL, partida INTEGER NOT NULL, versao INTEGER NOT NULL)",
+		);
+		sql.exec(
+			"CREATE TABLE IF NOT EXISTS sessoes (token TEXT PRIMARY KEY, id_jogador TEXT NOT NULL)",
+		);
+	}
+
+	/** O estado gravado, ainda sem validar, ou null se a sala não existe. */
+	lerEstado(): unknown {
+		const linha = this.#storage.sql
+			.exec<{ json: string }>("SELECT json FROM estado WHERE id = 1")
+			.toArray()[0];
+		return linha === undefined ? null : JSON.parse(linha.json);
+	}
+
+	/** Grava o estado de uma sala nova; falha se a sala já existe. */
+	criar(estado: Estado): void {
+		this.#storage.sql.exec(
+			"INSERT INTO estado (id, json) VALUES (1, ?)",
+			JSON.stringify(estado),
+		);
+	}
+
+	/** CONF-04: o idComando já foi aplicado? */
+	comandoJaAplicado(idComando: string): boolean {
+		return (
+			this.#storage.sql
+				.exec("SELECT 1 FROM eventos WHERE id_comando = ?", idComando)
+				.toArray().length > 0
+		);
+	}
+
+	/** Grava o estado, o evento e a sessão, se houver, numa só transação. */
+	gravar(estado: Estado, evento: Evento, sessao?: Sessao): void {
+		this.#storage.transactionSync(() => {
+			const sql = this.#storage.sql;
+			sql.exec(
+				"INSERT OR REPLACE INTO estado (id, json) VALUES (1, ?)",
+				JSON.stringify(estado),
+			);
+			sql.exec(
+				"INSERT INTO eventos (id_comando, comando, agora, semente, partida, versao) VALUES (?, ?, ?, ?, 0, ?)",
+				evento.idComando,
+				JSON.stringify(evento.comando),
+				evento.agora,
+				evento.semente,
+				evento.versao,
+			);
+			if (sessao !== undefined) {
+				sql.exec(
+					"INSERT INTO sessoes (token, id_jogador) VALUES (?, ?)",
+					sessao.token,
+					sessao.idJogador,
+				);
+			}
+		});
+	}
+
+	/** Apaga a sala inteira (ARQ-12) e deixa as tabelas vazias de novo. */
+	async descartar(): Promise<void> {
+		await this.#storage.deleteAll();
+		this.#criarTabelas();
+	}
+}
