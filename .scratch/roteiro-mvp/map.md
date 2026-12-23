@@ -28,18 +28,19 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Debate da pesquisa da stack](issues/04-debate-da-pesquisa-da-stack.md): Node 26, plugin de Vite 2.x com `cloudflare.config.ts` e `cf deploy`, 8bitcn `radix/` com shadcn/ui onde faltar, Vitest 5 com `@cloudflare/vitest-plugin`; cuidados do PartyServer em ARQ-08 e ARQ-09 e riscos em T-09 da especificação.
 
+- [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md): o MVP é a especificação inteira, em seis marcos (Esqueleto no ar, Mesa jogável sem aprimoramentos, Mesa robusta, Aprimoramentos do catálogo, Personalizados, Acabamento), com PRs que podem ser por camada dentro de cada marco, visual em paralelo no Marco 1, partidas de teste que bloqueiam o marco seguinte e migrações do ARQ-12 só depois do MVP.
+
 ## Not yet specified
 
-- **Divisão do servidor e da interface em etapas:** Durable Object, presença, alarmes, telas. Depende dos marcos do MVP. A primeira etapa de interface instala de uma vez os componentes 8bitcn `radix/` que o MVP usa.
-- **Posição das etapas visuais:** protótipo visual (fonte, paleta e sons, VIS-04 e VIS-05), desenho da mesa no Figma e revisão das skills `pixelfx` e `codixel`.
-- **Pré-requisitos do primeiro deploy:** conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um. Inclui atualizar o Node local para a 26 e confirmar que o `cf deploy` funciona de verdade e como recebe o token no CI (plano B: plugin 1.x com `wrangler deploy`).
-- **Ordem dos aprimoramentos e dos efeitos** (seções 6.6, 6.11 e 6.12).
-- **O que vem depois do MVP jogável:** PWA instalável, sons, animações, Wake Lock.
-- **Etapa de documentação:** mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
+- **Pré-requisitos do primeiro deploy** (entram no Marco 1): conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um. Inclui atualizar o Node local para a 26 e confirmar que o `cf deploy` funciona de verdade e como recebe o token no CI (plano B: plugin 1.x com `wrangler deploy`).
+- **Ordem dos aprimoramentos e dos efeitos** dentro do Marco 4 (seções 6.6, 6.11 e 6.12); em parte, coberta por [Divisão do engine em PRs](issues/08-divisao-do-engine-em-prs.md).
+- **Etapas do Acabamento:** como dividir sprites, animações, efeitos, sons, vibração, PWA e Wake Lock.
+- **Conteúdo da etapa de documentação** (Marco 1, mesclada antes de qualquer PR do `engine`): mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
 
-- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. É o último ticket e depende de todo o resto.
+- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. Acrescenta também ao ARQ-12 a nota "migrações obrigatórias a partir do MVP no ar" (de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md)). É o último ticket e depende de todo o resto.
 
 ## Out of scope
 
 - **Executar as etapas do roteiro:** o destino é o roteiro, não a implementação.
+- **O que a especificação deixa para depois do MVP:** potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1) e domínio próprio (D-8). Fora pela decisão de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md).
 - **O que a seção 8 da especificação já exclui:** dinheiro real, lojas de app, validar o jogo de cartas, desfazer, contas e login, jogos em dupla.
