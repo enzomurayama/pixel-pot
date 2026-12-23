@@ -93,6 +93,23 @@ describe("SALA-02 entrar só com um apelido", () => {
 		expect(estado.jogadores).toHaveLength(1);
 	});
 
+	it("recusa o mesmo apelido escrito com outra forma Unicode", () => {
+		const nfc = "Jos\u00e9";
+		const nfd = "Jose\u0301";
+
+		const resultado = entrar(salaCom(nfc), "j2", nfd);
+
+		expect(resultado).toEqual({ ok: false, erro: "APELIDO_EM_USO" });
+	});
+
+	it("guarda o apelido na forma NFC e conta o acento junto da letra", () => {
+		const resultado = entrar(salaCom(), "j1", "a\u0303".repeat(16));
+
+		expect(resultado.ok && resultado.estado.jogadores[0]?.apelido).toBe(
+			"\u00e3".repeat(16),
+		);
+	});
+
 	it("recusa um segundo ENTRAR de quem já está sentado", () => {
 		const resultado = entrar(salaCom("Enzo"), "j1", "Outro");
 

@@ -9,6 +9,14 @@ import {
 
 type ResultadoLobby = Estado | CodigoErro;
 
+/**
+ * O apelido é guardado e comparado na forma NFC do Unicode, para que o mesmo
+ * texto digitado em teclados diferentes conte como o mesmo apelido.
+ */
+function normalizar(apelido: string): string {
+	return apelido.normalize("NFC");
+}
+
 /** SALA-02: de 1 a 16 caracteres, sem espaços no começo nem no fim. */
 export function apelidoValido(apelido: string): boolean {
 	const tamanho = Array.from(apelido).length;
@@ -25,10 +33,11 @@ function apelidoEmUso(
 	apelido: string,
 	ignorar?: IdJogador,
 ): boolean {
-	const procurado = apelido.toLowerCase();
+	const procurado = normalizar(apelido).toLowerCase();
 	return estado.jogadores.some(
 		(jogador) =>
-			jogador.id !== ignorar && jogador.apelido.toLowerCase() === procurado,
+			jogador.id !== ignorar &&
+			normalizar(jogador.apelido).toLowerCase() === procurado,
 	);
 }
 
@@ -42,18 +51,16 @@ export function entrar(
 	if (estado.jogadores.length >= MAXIMO_JOGADORES) {
 		return "SALA_CHEIA";
 	}
-	if (!apelidoValido(comando.apelido)) {
+	const apelido = normalizar(comando.apelido);
+	if (!apelidoValido(apelido)) {
 		return "APELIDO_INVALIDO";
 	}
-	if (apelidoEmUso(estado, comando.apelido)) {
+	if (apelidoEmUso(estado, apelido)) {
 		return "APELIDO_EM_USO";
 	}
 	return {
 		...estado,
-		jogadores: [
-			...estado.jogadores,
-			{ id: comando.idJogador, apelido: comando.apelido },
-		],
+		jogadores: [...estado.jogadores, { id: comando.idJogador, apelido }],
 		// SALA-01: o primeiro a entrar é quem criou a sala e vira o líder.
 		idLider: estado.idLider ?? comando.idJogador,
 	};
@@ -66,18 +73,17 @@ export function trocarApelido(
 	if (!estado.jogadores.some((jogador) => jogador.id === comando.idJogador)) {
 		return "JOGADOR_INEXISTENTE";
 	}
-	if (!apelidoValido(comando.apelido)) {
+	const apelido = normalizar(comando.apelido);
+	if (!apelidoValido(apelido)) {
 		return "APELIDO_INVALIDO";
 	}
-	if (apelidoEmUso(estado, comando.apelido, comando.idJogador)) {
+	if (apelidoEmUso(estado, apelido, comando.idJogador)) {
 		return "APELIDO_EM_USO";
 	}
 	return {
 		...estado,
 		jogadores: estado.jogadores.map((jogador) =>
-			jogador.id === comando.idJogador
-				? { ...jogador, apelido: comando.apelido }
-				: jogador,
+			jogador.id === comando.idJogador ? { ...jogador, apelido } : jogador,
 		),
 	};
 }
