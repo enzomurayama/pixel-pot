@@ -30,6 +30,8 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md): o MVP é a especificação inteira, em seis marcos (Esqueleto no ar, Mesa jogável sem aprimoramentos, Mesa robusta, Aprimoramentos do catálogo, Personalizados, Acabamento), com PRs que podem ser por camada dentro de cada marco, visual em paralelo no Marco 1, partidas de teste que bloqueiam o marco seguinte e migrações do ARQ-12 só depois do MVP.
 
+- [Estratégia de testes por etapa](issues/06-estrategia-de-testes-por-etapa.md): exemplos com o ID da regra e propriedades (fast-check, a partir do Marco 2, gerador estendido a cada PR) no `engine` com 90% de cobertura, Durable Object testado no runtime real a cada PR do servidor, cliente sem testes de componente e um teste Playwright por marco (Chromium, no CI, a partir do lobby do Marco 1).
+
 ## Not yet specified
 
 - **Pré-requisitos do primeiro deploy** (entram no Marco 1): conta da Cloudflare, token da API nos segredos do GitHub, configuração do repositório (só squash, ruleset da `main`) e quem cria cada um. Inclui atualizar o Node local para a 26 e confirmar que o `cf deploy` funciona de verdade e como recebe o token no CI (plano B: plugin 1.x com `wrangler deploy`).
@@ -37,7 +39,7 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 - **Etapas do Acabamento:** como dividir sprites, animações, efeitos, sons, vibração, PWA e Wake Lock.
 - **Conteúdo da etapa de documentação** (Marco 1, mesclada antes de qualquer PR do `engine`): mover o glossário para `GLOSSARY.md` (deixando um link na seção 3) e criar `docs/agents/`.
 
-- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. Acrescenta também ao ARQ-12 a nota "migrações obrigatórias a partir do MVP no ar" (de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md)). É o último ticket e depende de todo o resto.
+- **Montar o roteiro:** escrever `docs/roteiro-mvp.md` no formato decidido em [Formato do roteiro](issues/01-formato-do-roteiro.md) e trocar a seção 16 da especificação por um link. Acrescenta também ao ARQ-12 a nota "migrações obrigatórias a partir do MVP no ar" (de [Marcos do MVP e ordem macro](issues/05-marcos-do-mvp-e-ordem-macro.md)). Resume no cabeçalho a estratégia de [Estratégia de testes por etapa](issues/06-estrategia-de-testes-por-etapa.md) e acerta a linha "Testes" da seção 10. É o último ticket e depende de todo o resto.
 
 ## Out of scope
 
