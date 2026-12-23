@@ -52,12 +52,10 @@ interface BitSelectValueProps
 	asChild?: boolean;
 }
 
-function SelectValue({ ...props }: BitSelectValueProps) {
-	const { font } = props;
-
+function SelectValue({ className, font, ...props }: BitSelectValueProps) {
 	return (
 		<ShadcnSelectValue
-			className={cn(font !== "normal" && "retro")}
+			className={cn(font !== "normal" && "retro", className)}
 			{...props}
 		/>
 	);
@@ -69,9 +67,12 @@ interface BitSelectTriggerProps
 	asChild?: boolean;
 }
 
-function SelectTrigger({ children, ...props }: BitSelectTriggerProps) {
-	const { className, font } = props;
-
+function SelectTrigger({
+	children,
+	className,
+	font,
+	...props
+}: BitSelectTriggerProps) {
 	return (
 		<div
 			className={cn(
@@ -104,10 +105,9 @@ export interface BitSelectContentProps
 function SelectContent({
 	className,
 	children,
+	font,
 	...props
 }: BitSelectContentProps) {
-	const { font } = props;
-
 	return (
 		<ShadcnSelectContent
 			className={cn(
