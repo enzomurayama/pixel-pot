@@ -4,7 +4,7 @@
 |---|---|
 | Projeto | Pixel Pot (`pixel-pot`) |
 | Tipo | Web app (PWA) que funciona como mesa de apostas virtual para jogos de cartas presenciais |
-| Estado | Concepção. Ainda não há código. |
+| Estado | Em implementação: ver [`docs/roteiro-mvp.md`](roteiro-mvp.md) |
 | Última revisão | 23/12/2026 |
 | Idioma do produto | Português do Brasil |
 | Público deste documento | Quem for continuar o projeto, pessoa ou assistente de IA |
@@ -13,7 +13,7 @@
 
 ## 0. Como usar este documento
 
-Este documento é a **fonte da verdade** do projeto enquanto não houver código. Ele reúne a proposta, as regras, a arquitetura, as decisões tomadas e as que ainda faltam.
+Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a proposta, as regras, a arquitetura, as decisões tomadas e as que ainda faltam. A precedência é esta: as regras da seção 6, depois o resto deste documento, depois o [roteiro](roteiro-mvp.md) e por último o código. Código que contraria uma regra é bug.
 
 **Etiquetas de origem** (toda regra tem uma):
 
@@ -32,7 +32,7 @@ Este documento é a **fonte da verdade** do projeto enquanto não houver código
 2. Não implemente regras marcadas com ⚠ até o problema citado ser decidido. Pergunte ao dono do projeto.
 3. Se algo não estiver coberto pelas regras, pergunte em vez de inventar. Ao sugerir algo, diga se muda uma regra [Decidido].
 4. O app **não conhece o jogo de cartas**. Nenhuma regra pode depender de qual jogo está sendo jogado.
-5. Use os termos do glossário (seção 3) no código e na interface.
+5. Use os termos do [glossário](../GLOSSARY.md) no código e na interface.
 
 ---
 
@@ -57,46 +57,7 @@ O dinheiro é **sempre virtual**: não existe compra de fichas nem prêmio real.
 
 ## 3. Glossário
 
-| Termo | Definição |
-|---|---|
-| **Sala** | O lugar onde o grupo joga, com um link de convite próprio. Pode receber várias partidas seguidas (SALA-14). |
-| **Partida** | Um jogo completo dentro da sala, do sorteio até haver um vencedor (ou mais de um, só no caso de ELI-08). |
-| **Jogador** | Quem tem um assento na sala. O líder também é jogador. |
-| **Líder** | Quem criou a sala, ou quem recebeu a liderança. Joga e também controla a mesa. |
-| **Líder eliminado** | O líder depois de eliminado: não aposta, mas mantém os controles da mesa (LID-01). Evite: mesa. |
-| **Mesa** | A mesa virtual da sala: os assentos na ordem da mesa, os saldos, o pote e a vez de quem joga. |
-| **Saldo** | Dinheiro virtual de um jogador. Também chamado de **pilha**. Evite: fichas. |
-| **Saldo inicial** | Saldo de cada jogador no começo da partida. Definido pelo líder. |
-| **Valor mínimo** | Valor fixo, definido na criação da sala. É o valor do ante. |
-| **Ante** | Entrada obrigatória: no início de cada rodada, todos os jogadores não eliminados pagam o valor mínimo para o pote. |
-| **Rodada** | Um ciclo completo, em seis fases: ante, fase de compras, fase de apostas, revelação, rodada real e liquidação. |
-| **Fase** | Cada uma das seis partes da rodada. Evite: etapa (termo do roteiro de implementação). |
-| **Fase de compras** | Fase da rodada, depois do ante e antes das apostas, em que todos escolhem ao mesmo tempo, em segredo, se compram um aprimoramento. |
-| **Fase de apostas** | Fase da rodada em que os jogadores apostam, em turnos. |
-| **Revelação** | Fase, logo depois da fase de apostas, em que o app mostra a todos as compras da rodada. |
-| **Rodada real** | Fase em que se joga a rodada do jogo de cartas, com o baralho físico, fora do app. |
-| **Liquidação** | Fase automática depois da declaração do vencedor: paga os seguros, divide o pote, paga os bônus, elimina jogadores e avança a ordem, nessa ordem fixa (APR-13). |
-| **Pote** | Soma dos antes e das apostas da rodada. |
-| **Ordem da mesa** | Sequência dos jogadores, sorteada no início e usada para os turnos e para sentar na vida real. |
-| **Ativo na rodada** | Jogador que não saiu da rodada atual. |
-| **Passar** | Seguir na rodada sem pagar nada. Só é possível quando ninguém aumentou na rodada. |
-| **Sair** | Desistir da rodada atual (equivale a "fold" no poker). Não é sair da partida. |
-| **Cobrir** | Igualar a maior aposta da rodada. Só existe quando alguém aumentou. |
-| **Aumentar** | Apostar acima da maior aposta da rodada. |
-| **Teto** | O máximo que cada jogador pode apostar na fase de apostas, além do ante. Fixo durante a fase (APO-07). |
-| **Máximo** | Apostar até o teto. Quando o teto é o saldo inteiro do jogador, o botão se chama **all-in**. |
-| **Eliminado** | Jogador que saiu da partida por saldo (ELI-01) ou pelo líder (ELI-06). Não aposta mais e fica como espectador (ELI-05) ou, se for o líder, como líder eliminado (LID-01). |
-| **Espectador** | Jogador eliminado que não é o líder: continua na sala, vê a mesa e não tem comandos (ELI-05). |
-| **Perdedores** | Nos efeitos, os ativos que chegaram à rodada real e não venceram. Quem saiu antes não conta. |
-| **Removido** | Jogador tirado da sala pelo líder (INA-04). O saldo dele sai do jogo. |
-| **Votação para tirar da rodada** | Votação paga, aberta por qualquer jogador contra o jogador da vez, que pode tirá-lo da rodada (INA-02). |
-| **Assento** | O lugar de um jogador na sala: apelido, saldo e posição na ordem. Fica ligado a um aparelho. |
-| **Visitante** | Quem abriu o link da sala e ainda não tem assento. Não faz nada além de entrar na sala; durante a partida, não vê a mesa. Diferente do espectador, que é um jogador eliminado (ELI-05). |
-| **Aprimoramento** | Efeito comprado com dinheiro virtual. O dinheiro gasto sai do jogo. |
-| **Efeito financeiro** | Efeito que o app executa sozinho: mexe em dinheiro, restringe apostas ou protege (seção 6.11). Também chamado de efeito executado pelo app. |
-| **Efeito físico** | Efeito sobre as cartas reais. O app só anuncia. |
-| **Alvo** | Quem o efeito atinge: o comprador, um jogador, todos os outros ou todos (APR-02). |
-| **Personalizado** | Aprimoramento criado pelo líder, válido só naquela sala. |
+O glossário fica no [`GLOSSARY.md`](../GLOSSARY.md), na raiz do repositório.
 
 ## 4. Papéis
 
@@ -283,7 +244,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **APR-10** Efeitos que agem durante as apostas (como "X não pode aumentar") passam a valer quando a fase de compras fecha. O alvo é avisado **em privado**, sem saber quem comprou; o resto da mesa só descobre na revelação. **[Decidido]**
 - **APR-11** **Revelação:** quando a fase de apostas fecha (inclusive na vitória automática de APO-09), o app mostra a todos as compras da rodada: comprador, aprimoramento e alvo. **[Decidido]**
 - **APR-12** **Nenhum efeito cria dinheiro:** todo pagamento sai do pote ou do saldo de algum jogador, e cada tipo de efeito declara a origem e o destino do dinheiro. Exemplo: o seguro sai do pote, não do banco. **[Decidido]** **Única exceção:** o bônus de vitória (EFE-01) é criado pelo banco. **[Decidido]** (D-1)
-- **APR-13** **Ordem fixa da liquidação:** (1) os seguros dos perdedores (glossário) saem do pote; (2) o resto do pote é dividido entre os vencedores (VEN-04); (3) os bônus dos vencedores são pagos pelo banco (EFE-01); (4) eliminações (ELI-01); (5) a ordem avança (ORD-02). **[Decidido]**
+- **APR-13** **Ordem fixa da liquidação:** (1) os seguros dos perdedores ([glossário](../GLOSSARY.md)) saem do pote; (2) o resto do pote é dividido entre os vencedores (VEN-04); (3) os bônus dos vencedores são pagos pelo banco (EFE-01); (4) eliminações (ELI-01); (5) a ordem avança (ORD-02). **[Decidido]**
 - **APR-14** **Compras repetidas:** se mais de um jogador compra o mesmo efeito contra o mesmo alvo na mesma rodada, o efeito vale uma vez e todos os compradores pagam. Como as compras são secretas (APR-09), isso faz parte do risco de comprar. **[Decidido]** Se forem o mesmo tipo com parâmetros diferentes, vale o de maior parâmetro. **[Decidido]**
 - **APR-15** **Efeitos físicos:** são cumpridos **depois da revelação**, antes de o líder iniciar a rodada real. A tela mostra a lista "efeitos a cumprir", e o modal do líder ao iniciar a rodada real repete essa lista. A informação ganha com um efeito físico vale para a rodada real, não para as apostas. **[Decidido]** Na revelação, cada efeito físico aparece num **banner** para todos, com o texto do efeito, o comprador e o alvo, e fica registrado no histórico da rodada. Ninguém confirma o cumprimento; o líder só confere a lista ao iniciar a rodada real. **[Decidido]** (D-2)
 - **APR-16** **Alvo de efeito:** na compra, o alvo é um jogador não eliminado. Quando o efeito age, o alvo precisa **continuar na rodada**; se já saiu (por "sair", tempo esgotado ou votação), o efeito não se aplica a ele, e o dinheiro da compra não volta (APR-05). "Todos os outros" são os outros que continuam na rodada no momento em que o efeito age. **[Decidido]** Exceção: o alvo "todos" (APR-02) inclui também quem já saiu da rodada, e o efeito continua mesmo se o comprador sair. **[Decidido]**
@@ -812,7 +773,7 @@ Aceitas em 23/12/2026 e aplicadas:
 
 - **Jogadores eliminados (não líderes):** espectadores, sem comandos (ELI-05).
 - **Sobra do empate:** vai para o primeiro, entre os vencedores, na ordem de ação da rodada (VEN-04).
-- **"Perdedores" nos efeitos:** os ativos que chegaram à rodada real e não venceram (glossário).
+- **"Perdedores" nos efeitos:** os ativos que chegaram à rodada real e não venceram ([glossário](../GLOSSARY.md)).
 - **Passar a liderança:** só para um jogador conectado, ativo ou eliminado (LID-03).
 - **Começar o jogo:** exige pelo menos 2 jogadores conectados (SALA-11).
 - **Link da sala:** ID aleatório e impossível de adivinhar (SALA-12).
