@@ -167,7 +167,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - `pnpm dev` mostra a página com a versão do protocolo vinda de `/api/saude`;
   - o teste do Worker passa;
   - com o `DEPLOY_ENABLED` ligado, o merge publica a página no `workers.dev`; se a E-03 ainda não terminou, é ela que confere este item.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-03 · Cloudflare e GitHub
 
