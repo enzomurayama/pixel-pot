@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "pnpm --filter @pixel-pot/app dev",
-		"check": "biome ci . && pnpm -r typecheck && vitest run --coverage && pnpm --filter @pixel-pot/app build"
+		"check": "biome ci . && pnpm -r typecheck && vitest run --coverage && pnpm --filter @pixel-pot/app build && pnpm --filter @pixel-pot/e2e test"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",
