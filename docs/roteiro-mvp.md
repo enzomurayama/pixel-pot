@@ -612,7 +612,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o teste do Marco 2 passa no CI: três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação;
   - o mesmo teste cobre eliminar um jogador, que vira espectador, e passar a liderança;
   - no deploy: o líder elimina um jogador, que vira espectador, e passa a liderança a outro conectado.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-22 · Partida de teste 1
 
