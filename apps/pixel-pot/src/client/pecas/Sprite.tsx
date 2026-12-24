@@ -43,7 +43,8 @@ type Props<N extends NomeSprite> = {
 
 /**
  * Um sprite do atlas, com o pixel da arte do tamanho --u e encaixado na grade
- * do aparelho. O tamanho é fixo, sem salto enquanto o atlas carrega.
+ * do aparelho. O tamanho é fixo, sem salto enquanto o atlas carrega, e a sobra
+ * da peça, com o `contain`, não conta como conteúdo que transborda.
  */
 export function Sprite<N extends NomeSprite>({
 	nome,
@@ -66,7 +67,7 @@ export function Sprite<N extends NomeSprite>({
 			{...(rotulo === undefined
 				? { "aria-hidden": true }
 				: { role: "img", "aria-label": rotulo })}
-			className={`relative block shrink-0 ${className}`}
+			className={`relative block shrink-0 contain-layout ${className}`}
 			style={{ width: u(naTela), height: u(naTela) }}
 		>
 			<span

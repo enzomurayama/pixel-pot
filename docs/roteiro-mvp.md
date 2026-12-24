@@ -559,7 +559,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o `e2e/marco-2.spec.ts` confere, nos três viewports, que todos veem a mesma ordem, os saldos e o pote com o ante;
   - um teste do Playwright com 10 jogadores de apelidos de 12 caracteres confere que a página não rola em 360×640, em 640×360, no tablet e no notebook;
   - no deploy: todos veem a ordem sorteada, os saldos e o pote com o ante.
-- **Status:** em andamento
+- **Status:** concluída ([PR #18](https://github.com/enzomurayama/pixel-pot/pull/18); conferência do dono pendente: no deploy, todos veem a ordem sorteada, os saldos e o pote com o ante)
 
 ### E-15 · Apostas na tela
 

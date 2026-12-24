@@ -2,6 +2,7 @@
 /* A Jersey 10, a fonte do tema final (guia visual, seção 3). */
 @import "@fontsource/jersey-10/latin-400.css";
 @import "./pecas/pecas.css";
+@import "./mesa/mesa.css";
 
 /*
  * O jogo tem um só visual. Os componentes trazem variantes dark:, que o

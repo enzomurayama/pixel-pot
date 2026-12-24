@@ -56,3 +56,17 @@ export async function semRolagemLateral(pagina: Page): Promise<void> {
 	});
 	expect(sobra).toBeLessThanOrEqual(0);
 }
+
+/** A tela da mesa cabe inteira: nem a página nem o que está nela transborda. */
+export async function semRolagem(pagina: Page): Promise<void> {
+	await semRolagemLateral(pagina);
+	const sobra = await pagina.evaluate(() => {
+		const tela = document.querySelector("main") as HTMLElement;
+		const { scrollHeight, clientHeight } = document.documentElement;
+		return {
+			daPagina: scrollHeight - clientHeight,
+			daTela: tela.scrollHeight - tela.clientHeight,
+		};
+	});
+	expect(sobra).toEqual({ daPagina: 0, daTela: 0 });
+}
