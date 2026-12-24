@@ -106,6 +106,22 @@ describe("VIS-04 contrato do PNG", () => {
 		).toEqual([]);
 	});
 
+	it("recusa uma cor-chave que o jeito de recolorir não troca", () => {
+		const letras = desenho(16, 16, [
+			[1, 1, CHAVES.listra],
+			[2, 1, CHAVES.base],
+		]);
+		expect(
+			validar(
+				{ sprites: { letras: { recolorido: "letra" } } },
+				"letras.png",
+				letras,
+			),
+		).toEqual([
+			'letras.png: pixel (2, 1): a cor-chave #990099 não é trocada num "letra"',
+		]);
+	});
+
 	it("aceita 8 cores mais o contorno, e recusa a nona, fora as exceções", () => {
 		const cores = (quantas: number) =>
 			desenho(16, 16, [

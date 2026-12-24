@@ -37,6 +37,7 @@ export function sprites({
 	arte: readonly Arte[];
 }): Plugin {
 	let saida = "";
+	let noDev = false;
 	let codigo: string | null = null;
 	const eDaArte = (arquivo: string) =>
 		resolve(arquivo) === resolve(tema) ||
@@ -51,9 +52,14 @@ export function sprites({
 		configResolved({ root, command, mode }) {
 			// Uma pasta por modo: o dev e os dois builds podem rodar juntos.
 			saida = join(root, "node_modules/.sprites", `${command}-${mode}`);
+			noDev = command === "serve";
 		},
 		buildStart() {
-			gerarUmaVez();
+			// No dev, o erro espera a página pedir a arte: aparece na tela, e
+			// consertar o PNG basta. Aqui, ele derrubaria o servidor.
+			if (!noDev) {
+				gerarUmaVez();
+			}
 		},
 		resolveId(id) {
 			return id === MODULO ? RESOLVIDO : null;

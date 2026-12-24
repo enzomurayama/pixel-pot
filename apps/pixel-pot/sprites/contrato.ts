@@ -1,5 +1,5 @@
 import type { Catalogo, Recolorido } from "../src/client/arte/catalogo.ts";
-import { CHAVES, type Tema } from "./cores.ts";
+import { CHAVES, type Tema, VARIACOES } from "./cores.ts";
 import { corEm, type Imagem } from "./imagem.ts";
 
 /*
@@ -103,9 +103,20 @@ function tamanhoDaMoldura(
 			];
 }
 
+/** As cores-chave que todas as variações de um jeito de recolorir trocam. */
+function chavesTrocadas(recolorido?: Recolorido): Set<string> {
+	const trocas = recolorido ? Object.values(VARIACOES[recolorido]) : [];
+	return new Set(
+		Object.entries(CHAVES)
+			.filter(([chave]) => trocas.every((troca) => chave in troca))
+			.map(([, cor]) => cor),
+	);
+}
+
 /** A transparência, a paleta e as cores-chave; só o primeiro pixel errado. */
 function pixels(imagem: Imagem, tema: Tema, recolorido?: Recolorido): string[] {
 	const paleta = new Set(tema.values());
+	const trocadas = chavesTrocadas(recolorido);
 	let temChave = false;
 	for (let y = 0; y < imagem.altura; y++) {
 		for (let x = 0; x < imagem.largura; x++) {
@@ -120,6 +131,11 @@ function pixels(imagem: Imagem, tema: Tema, recolorido?: Recolorido): string[] {
 				if (recolorido === undefined) {
 					return [
 						`${pixel}: cor-chave ${cor} num desenho sem "recolorido" no catalogo.ts`,
+					];
+				}
+				if (!trocadas.has(cor)) {
+					return [
+						`${pixel}: a cor-chave ${cor} não é trocada num "${recolorido}"`,
 					];
 				}
 			} else if (cor !== null && !paleta.has(cor)) {
