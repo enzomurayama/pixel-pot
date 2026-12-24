@@ -455,7 +455,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - **Para as telas:** a visão traz o prazo do turno.
 - **Fora:** alarme, limpeza de 1 h e contador na tela (E-19); prazo da fase de compras (E-30); prazo da votação (E-23); turno de 10 s para quem caiu (E-25).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-20 · Controles do líder no `engine`
 
