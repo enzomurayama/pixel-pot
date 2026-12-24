@@ -33,10 +33,15 @@ export function formularioDe(configuracao: Configuracao): Formulario {
 	};
 }
 
-/** Um inteiro digitado, com ou sem os pontos de milhar; null se não for um. */
+/**
+ * Um inteiro digitado, com ou sem os pontos de milhar; null se não for um.
+ * O ponto só vale separando milhares: "2.5" não é 25.
+ */
 function inteiro(texto: string): number | null {
-	const limpo = texto.replace(/[.\s]/g, "");
-	return /^\d+$/.test(limpo) ? Number(limpo) : null;
+	const limpo = texto.trim();
+	return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(limpo)
+		? Number(limpo.replaceAll(".", ""))
+		: null;
 }
 
 /**
@@ -71,6 +76,14 @@ export function faixaDo(campo: Campo, campos: Campos): string {
 		case "tempoTurno":
 			return `De ${tempoTurno.minimo} a ${tempoTurno.maximo} segundos`;
 	}
+}
+
+export function mesmaConfiguracao(a: Configuracao, b: Configuracao): boolean {
+	return (
+		a.valorMinimo === b.valorMinimo &&
+		a.saldoInicial === b.saldoInicial &&
+		a.tempoTurno === b.tempoTurno
+	);
 }
 
 export type Leitura = {

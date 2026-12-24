@@ -101,6 +101,33 @@ test("CONF-04: confirmar um modal aberto antes de outra ação é recusado", asy
 	await expect(ordemDaMesa(beto)).toHaveCount(3);
 });
 
+test("CONF-02: Voltar e Esc fecham sem fazer nada, e devolvem o foco a quem abriu", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
+	const [enzo] = paginas as [Page, Page];
+	const comecar = enzo.getByRole("button", { name: "Começar jogo" });
+	const configurar = enzo.getByRole("button", { name: "Configurar" });
+
+	await comecar.focus();
+	await enzo.keyboard.press("Enter");
+	await enzo
+		.getByRole("alertdialog")
+		.getByRole("button", { name: "Voltar" })
+		.click();
+	await expect(enzo.getByRole("alertdialog")).toHaveCount(0);
+	await expect(comecar).toBeFocused();
+
+	await configurar.focus();
+	await enzo.keyboard.press("Enter");
+	await enzo.getByLabel("Valor mínimo").fill("20");
+	await enzo.keyboard.press("Escape");
+	await expect(enzo.getByRole("dialog")).toHaveCount(0);
+	await expect(configurar).toBeFocused();
+	await expect(jogadores(enzo)).toHaveCount(2);
+	await expect(enzo.getByText("500")).toBeVisible();
+});
+
 test("SALA-11: com um jogador só, o jogo não começa", async ({ browser }) => {
 	const { paginas } = await salaCom(browser, ["Enzo"]);
 	const [enzo] = paginas as [Page];

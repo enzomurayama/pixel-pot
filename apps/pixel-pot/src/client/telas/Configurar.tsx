@@ -1,5 +1,5 @@
 import type { Configuracao } from "@pixel-pot/engine";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import type { NomeSprite } from "../arte/catalogo.ts";
 import { dinheiro } from "../dinheiro.ts";
@@ -12,6 +12,7 @@ import {
 	faixaDo,
 	formularioDe,
 	lerCampos,
+	mesmaConfiguracao,
 	mudarCampo,
 } from "./configuracao.ts";
 
@@ -21,7 +22,11 @@ const CAMPOS = [
 	{ campo: "tempoTurno", rotulo: "Tempo de turno", icone: "ampulheta" },
 ] as const satisfies { campo: Campo; rotulo: string; icone: NomeSprite }[];
 
-/** O líder muda a configuração da sala (SALA-04 a SALA-06, SALA-15). */
+/**
+ * O líder muda a configuração da sala (SALA-04 a SALA-06, SALA-15). O modal só
+ * fecha quando a sala tem a configuração pedida: se o servidor recusar, o que
+ * o líder digitou continua ali.
+ */
 export function Configurar({
 	configuracao,
 	bloqueado,
@@ -37,15 +42,25 @@ export function Configurar({
 	);
 	const { campos } = formulario;
 	const lida = lerCampos(campos);
+	const [pedida, setPedida] = useState<Configuracao | null>(null);
+
+	useEffect(() => {
+		if (pedida !== null && mesmaConfiguracao(pedida, configuracao)) {
+			aoFechar();
+		}
+	}, [pedida, configuracao, aoFechar]);
 
 	function salvar(evento: FormEvent) {
 		evento.preventDefault();
-		if (lida.configuracao !== null) {
+		if (lida.configuracao === null) {
+			return;
+		}
+		setPedida(lida.configuracao);
+		if (!mesmaConfiguracao(lida.configuracao, configuracao)) {
 			enviarComando({
 				tipo: "CONFIGURAR_SALA",
 				configuracao: lida.configuracao,
 			});
-			aoFechar();
 		}
 	}
 

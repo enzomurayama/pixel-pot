@@ -7,10 +7,8 @@ import {
 	semRolagemLateral,
 } from "./ajuda.ts";
 
-/** Abre o modal do próprio apelido, no lobby. */
-async function trocarApelido(pagina: Page, apelido: string) {
-	await pagina.getByRole("button", { name: /: trocar apelido$/ }).click();
-	const modal = pagina.getByRole("dialog", { name: "Trocar apelido" });
+/** Pede outro apelido no modal, que já está aberto. */
+async function trocarApelido(modal: Locator, apelido: string) {
 	await modal.getByLabel("Seu apelido").fill(apelido);
 	await modal.getByRole("button", { name: "Trocar" }).click();
 }
@@ -74,13 +72,18 @@ test("SALA-02: trocar o apelido aparece para todos, e um apelido em uso é recus
 	await entrar(ana, "Ana");
 	await expect(jogadores(enzo)).toHaveCount(2);
 
-	await trocarApelido(ana, "enzo");
+	await ana.getByRole("button", { name: "Ana: trocar apelido" }).click();
+	const modal = ana.getByRole("dialog", { name: "Trocar apelido" });
+	await trocarApelido(modal, "enzo");
 	await expect(
 		ana.getByText("Já tem alguém com esse apelido na sala."),
 	).toBeVisible();
 	await expect(enzo.getByText("Já tem alguém com esse apelido")).toHaveCount(0);
 
-	await trocarApelido(ana, "Aninha");
+	// Recusado, o modal continua aberto, com o que ela digitou.
+	await expect(modal.getByLabel("Seu apelido")).toHaveValue("enzo");
+	await trocarApelido(modal, "Aninha");
+	await expect(modal).toHaveCount(0);
 	await expect(jogadores(enzo)).toHaveText([/Enzo/, /Aninha/]);
 });
 

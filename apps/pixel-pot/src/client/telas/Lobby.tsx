@@ -6,7 +6,7 @@ import {
 	TAMANHO_MAXIMO_APELIDO,
 	type VisaoJogador,
 } from "@pixel-pot/engine";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
 import { avisar } from "../avisar.tsx";
 import { dinheiro } from "../dinheiro.ts";
 import { Botao } from "../pecas/Botao.tsx";
@@ -41,7 +41,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	const lider = jogadores.find((jogador) => jogador.id === idLider);
 	const [aberto, setAberto] = useState<"apelido" | "configurar" | null>(null);
 	const [pedido, setPedido] = useState<Pedido | null>(null);
-	const fechar = () => setAberto(null);
+	const fechar = useCallback(() => setAberto(null), []);
 
 	return (
 		<Fundo>
@@ -168,21 +168,13 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 			</div>
 
 			{aberto === "apelido" && eu !== undefined && (
-				<Dialogo titulo="Trocar apelido" aoFechar={fechar}>
-					<FormularioApelido
-						rotulo="Seu apelido"
-						inicial={eu.apelido}
-						botao="Trocar"
-						bloqueado={bloqueado}
-						ao={(apelido) => {
-							enviarComando({ tipo: "TROCAR_APELIDO", apelido });
-							fechar();
-						}}
-						aoVoltar={fechar}
-					/>
-				</Dialogo>
+				<TrocarApelido
+					apelido={eu.apelido}
+					bloqueado={bloqueado}
+					aoFechar={fechar}
+				/>
 			)}
-			{aberto === "configurar" && (
+			{aberto === "configurar" && visao.eu === idLider && (
 				<Configurar
 					configuracao={configuracao}
 					bloqueado={bloqueado}
@@ -252,6 +244,46 @@ function Convite({ idSala }: { idSala: string }) {
 			</Moldura>
 			<Botao onClick={copiar}>Copiar link</Botao>
 		</div>
+	);
+}
+
+/**
+ * O modal só fecha quando o apelido novo aparece na sala: se o servidor
+ * recusar, o que a pessoa digitou continua ali.
+ */
+function TrocarApelido({
+	apelido,
+	bloqueado,
+	aoFechar,
+}: {
+	apelido: string;
+	bloqueado: boolean;
+	aoFechar: () => void;
+}) {
+	const [pedido, setPedido] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (pedido === apelido) {
+			aoFechar();
+		}
+	}, [pedido, apelido, aoFechar]);
+
+	return (
+		<Dialogo titulo="Trocar apelido" aoFechar={aoFechar}>
+			<FormularioApelido
+				rotulo="Seu apelido"
+				inicial={apelido}
+				botao="Trocar"
+				bloqueado={bloqueado}
+				ao={(novo) => {
+					setPedido(novo);
+					if (novo !== apelido) {
+						enviarComando({ tipo: "TROCAR_APELIDO", apelido: novo });
+					}
+				}}
+				aoVoltar={aoFechar}
+			/>
+		</Dialogo>
 	);
 }
 
