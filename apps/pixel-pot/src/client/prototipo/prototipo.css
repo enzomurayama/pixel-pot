@@ -418,8 +418,7 @@
 
 	/*
 	 * Ao redor em oval: os assentos e o pote ficam onde posicionarOval
-	 * (VersaoFeltro) mediu, em pixels inteiros. Se não coube (data-cheio),
-	 * vira fileiras com o pote embaixo.
+	 * (VersaoFeltro) mediu, em pixels inteiros.
 	 */
 	.pp-oval {
 		position: relative;
@@ -443,37 +442,33 @@
 		flex-direction: column;
 	}
 
+	/*
+	 * O oval que não coube some, e no lugar entram as laterais altas
+	 * (OvalOuLaterais). Sem classes de display do Tailwind nas duas caixas,
+	 * para estas regras valerem.
+	 */
 	.pp-oval[data-cheio] {
+		display: none;
+	}
+
+	/*
+	 * Laterais altas no último aperto: as colunas se encostam. O assento já
+	 * tem folga dos lados (o conteúdo é centrado), e assim três cabem num
+	 * celular deitado de 640 px.
+	 */
+	.pp-minima .pp-laterais {
+		--e-item: 0px;
+	}
+
+	.pp-oval-reserva {
 		display: flex;
-		flex-direction: column;
-		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
-	}
-
-	.pp-oval[data-cheio] .pp-oval-assentos {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: center;
-		column-gap: var(--e-item);
-		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
-	}
-
-	.pp-oval[data-cheio] .pp-oval-assentos > li,
-	.pp-oval[data-cheio] .pp-oval-centro {
-		position: relative;
-		left: auto;
-		top: auto;
-		width: auto;
-		height: auto;
-	}
-
-	.pp-oval[data-cheio] .pp-oval-assentos > li {
-		width: var(--assento);
-	}
-
-	.pp-oval[data-cheio] .pp-oval-centro {
 		flex: 1 1 0;
-		min-height: var(--altura-pote);
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.pp-oval:not([data-cheio]) + .pp-oval-reserva {
+		display: none;
 	}
 
 	/*

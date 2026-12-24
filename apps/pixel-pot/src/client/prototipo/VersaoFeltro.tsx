@@ -31,8 +31,8 @@ export type Disposicao = (typeof DISPOSICOES)[number]["id"];
  * - fileiras: em linha (assento mais baixo, valores numa linha), placas
  *   (cada assento num tampo escuro, mais juntos) e acima e abaixo (metade
  *   em cima do pote, metade embaixo);
- * - ao redor: oval (na borda de uma elipse, como numa mesa de verdade),
- *   laterais altas (os lados vão do alto ao seu cartão) e ferradura justa
+ * - ao redor: oval e laterais (na borda de uma elipse, como numa mesa de
+ *   verdade; se o oval não cabe, as laterais altas), laterais altas (os lados vão do alto ao seu cartão) e ferradura justa
  *   (os lados encostam no pote, com o mesmo espaço entre todos);
  * - placar: listrado (uma faixa escura a cada duas linhas), ícones (a
  *   bolsa e a pilha em cada linha, sem cabeçalho) e pote ao lado.
@@ -46,7 +46,7 @@ export const AJUSTES = {
 	],
 	redor: [
 		{ id: "atual", nome: "Atual" },
-		{ id: "a", nome: "Oval" },
+		{ id: "a", nome: "Oval e laterais" },
 		{ id: "b", nome: "Laterais altas" },
 		{ id: "c", nome: "Ferradura justa" },
 	],
@@ -128,7 +128,8 @@ function rolavel(caixa: HTMLElement) {
  *   o pote fica sempre no feltro.
  * - Se a mesa não cabe, aperta em degraus (NIVEIS): primeiro os espaços,
  *   depois as letras. O confortável vem sempre primeiro. O oval que não
- *   cabe nem no último degrau vira fileiras, antes de rolar.
+ *   cabe nem no último degrau dá lugar às laterais altas, que recomeçam
+ *   os degraus.
  */
 export function VersaoFeltro({
 	lista,
@@ -175,7 +176,9 @@ export function VersaoFeltro({
 					el.classList.add(nivel);
 				}
 			};
-			subir(() => !transborda() && ovalCabe());
+			// O oval se reposiciona antes de medir: as posições do degrau
+			// anterior ficariam fora da caixa e parecem transbordar.
+			subir(() => ovalCabe() && !transborda());
 			if (!ovalCabe()) {
 				for (const oval of ovais) oval.dataset.cheio = "";
 				el.classList.remove(...NIVEIS);
@@ -212,7 +215,7 @@ export function VersaoFeltro({
 	if (disposicao === "redor")
 		mesa =
 			ajuste === "a" ? (
-				<Oval outros={outros} centro={areaPote} />
+				<OvalOuLaterais outros={outros} centro={areaPote} />
 			) : (
 				<AoRedor outros={outros} centro={areaPote} ajuste={ajuste} />
 			);
@@ -412,7 +415,7 @@ function AoRedor({
 	);
 	if (altas)
 		return (
-			<div className="pp-outros pp-fileiras grid min-h-0 flex-1 grid-cols-[auto_minmax(var(--assento),1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-x-(--e-item)">
+			<div className="pp-outros pp-fileiras pp-laterais grid min-h-0 flex-1 grid-cols-[auto_minmax(var(--assento),1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-x-(--e-item)">
 				{coluna(esquerda, "Jogadores da esquerda", "col-start-1 row-span-2")}
 				{alto}
 				<div className="col-start-2 row-start-2 flex min-h-0 flex-col">
@@ -438,10 +441,32 @@ function AoRedor({
 }
 
 /**
- * Ao redor, ajuste "oval": cada um sentado na borda de uma elipse, como
- * numa mesa de verdade, com você embaixo, na abertura. A posição é medida
- * (posicionarOval), em pixels inteiros; se os assentos se encostam nem no
- * último degrau, o oval vira fileiras (data-cheio, no prototipo.css).
+ * Ao redor, ajuste "oval e laterais": o oval quando cabe e, quando não
+ * cabe (os assentos se encostam até no último degrau, como no celular com
+ * muitos jogadores), as laterais altas, que aproveitam a altura da tela em
+ * pé. As duas ficam na página; a medição mostra uma e esconde a outra
+ * (data-cheio no oval, no prototipo.css).
+ */
+function OvalOuLaterais({
+	outros,
+	centro,
+}: {
+	outros: Assento[];
+	centro: ReactNode;
+}) {
+	return (
+		<>
+			<Oval outros={outros} centro={centro} />
+			<div className="pp-oval-reserva">
+				<AoRedor outros={outros} centro={centro} ajuste="b" />
+			</div>
+		</>
+	);
+}
+
+/**
+ * O oval: cada um sentado na borda de uma elipse, com você embaixo, na
+ * abertura. A posição é medida (posicionarOval), em pixels inteiros.
  */
 function Oval({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 	return (
@@ -484,9 +509,9 @@ function posicionarOval(caixa: HTMLElement): boolean {
 	if (!lista || !centro || "cheio" in caixa.dataset) return true;
 	const estilo = getComputedStyle(caixa);
 	const u = Number.parseFloat(estilo.getPropertyValue("--u"));
-	const minimoPote = Number.parseFloat(
-		estilo.getPropertyValue("--altura-pote"),
-	);
+	// --altura-pote é um calc(), que getPropertyValue devolve como texto.
+	const minimoPote =
+		Number.parseFloat(estilo.getPropertyValue("--text-titulo")) + u * 6;
 	const seta = u * 7;
 	const folga = u * 2;
 	const largura = caixa.clientWidth;
