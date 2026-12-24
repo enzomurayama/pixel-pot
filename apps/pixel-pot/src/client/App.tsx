@@ -9,7 +9,7 @@ export function App() {
 	return (
 		<>
 			{rota.tela === "sala" ? <Sala idSala={rota.idSala} /> : <Inicio />}
-			<Toaster position="top-center" />
+			<Toaster position="top-center" theme="dark" />
 		</>
 	);
 }

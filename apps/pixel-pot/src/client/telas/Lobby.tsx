@@ -1,110 +1,229 @@
 import {
 	apelidoValido,
 	MAXIMO_JOGADORES,
+	MINIMO_CONECTADOS,
+	previaComecarJogo,
 	TAMANHO_MAXIMO_APELIDO,
 	type VisaoJogador,
 } from "@pixel-pot/engine";
-import { type FormEvent, useState } from "react";
-import { Badge } from "@/components/ui/8bit/badge.tsx";
-import { Button } from "@/components/ui/8bit/button.tsx";
-import {
-	Card,
-	CardContent,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/8bit/card.tsx";
-import { Input } from "@/components/ui/8bit/input.tsx";
-import { Label } from "@/components/ui/8bit/label.tsx";
-import { toast } from "@/components/ui/8bit/toast.tsx";
-import { fundoDaFicha } from "../cores.ts";
+import { type FormEvent, useId, useState } from "react";
+import { avisar } from "../avisar.tsx";
+import { dinheiro } from "../dinheiro.ts";
+import { Botao } from "../pecas/Botao.tsx";
+import { Dialogo } from "../pecas/Dialogo.tsx";
+import { Medalhao } from "../pecas/Medalhao.tsx";
+import { Moldura } from "../pecas/Moldura.tsx";
+import { Painel } from "../pecas/Painel.tsx";
+import { Placa } from "../pecas/Placa.tsx";
+import { Sprite } from "../pecas/Sprite.tsx";
 import { caminhoDaSala } from "../rotas.ts";
 import { enviarComando } from "../sala/conexao.ts";
-import { Moldura } from "./Moldura.tsx";
+import { Configurar } from "./Configurar.tsx";
+import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
+import { Fundo } from "./Fundo.tsx";
+import { Regras } from "./Regras.tsx";
 
 type Props = {
 	visao: VisaoJogador;
 	reconectando: boolean;
-	/** Há um comando sem resposta. */
-	enviando: boolean;
 	/** Não dá para enviar agora (reconectando ou com um comando pendente). */
 	bloqueado: boolean;
 };
 
-/** O lobby em tempo real: o convite, os jogadores e o apelido. */
-export function Lobby({ visao, reconectando, enviando, bloqueado }: Props) {
-	const eu = visao.jogadores.find((jogador) => jogador.id === visao.eu);
-	const cheia = visao.jogadores.length >= MAXIMO_JOGADORES;
+/**
+ * O lobby em tempo real, feito das mesmas peças da mesa: a sala, com o convite
+ * e as regras, e os jogadores. Uma coluna no celular em pé; duas deitado, no
+ * tablet e no notebook. Pode rolar; só a mesa do jogo nunca rola.
+ */
+export function Lobby({ visao, reconectando, bloqueado }: Props) {
+	const { jogadores, configuracao, idLider } = visao;
+	const eu = jogadores.find((jogador) => jogador.id === visao.eu);
+	const lider = jogadores.find((jogador) => jogador.id === idLider);
+	const [aberto, setAberto] = useState<"apelido" | "configurar" | null>(null);
+	const [pedido, setPedido] = useState<Pedido | null>(null);
+	const fechar = () => setAberto(null);
 
 	return (
-		<Moldura>
-			<header className="flex items-center justify-between gap-2">
-				<h1 className="text-2xl text-destaque md:text-4xl">Lobby</h1>
-				{reconectando && <Badge>Reconectando…</Badge>}
-			</header>
+		<Fundo>
+			<div className="flex flex-col gap-3 md:my-auto md:gap-6">
+				<header className="flex flex-wrap items-center justify-center gap-3">
+					<h1 className="texto-contorno text-ouro-claro text-titulo leading-none md:text-numero">
+						Pixel Pot
+					</h1>
+					<span role="status">
+						{reconectando && (
+							<Placa cor="cinza" pequena>
+								Reconectando…
+							</Placa>
+						)}
+					</span>
+				</header>
 
-			{/* Uma coluna no celular em pé; duas deitado, no tablet e no notebook,
-			    com os jogadores à direita. */}
-			<div className="grid grid-cols-1 content-start gap-6 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-10 deitado:grid-cols-2 deitado:grid-rows-[auto_1fr] deitado:gap-x-8">
-				<Convite idSala={visao.idSala} />
+				<div className="grid grid-cols-1 items-start gap-x-6 gap-y-3 md:grid-cols-2 deitado:grid-cols-2 deitado:gap-x-3">
+					<div className="flex min-w-0 flex-col gap-3">
+						{eu === undefined && (
+							<Painel titulo="Entrar na sala">
+								{jogadores.length >= MAXIMO_JOGADORES ? (
+									<p>
+										A sala está cheia: são no máximo {MAXIMO_JOGADORES}{" "}
+										jogadores.
+									</p>
+								) : (
+									<FormularioApelido
+										rotulo="Seu apelido"
+										inicial=""
+										botao="Entrar"
+										bloqueado={bloqueado}
+										ao={(apelido) => enviarComando({ tipo: "ENTRAR", apelido })}
+									/>
+								)}
+							</Painel>
+						)}
+						<Painel titulo="Sala">
+							<Convite idSala={visao.idSala} />
+							<Regras configuracao={configuracao} />
+						</Painel>
+					</div>
 
-				<Card className="md:col-start-2 md:row-span-2 deitado:col-start-2 deitado:row-span-2">
-					<CardHeader>
-						<CardTitle>
-							Jogadores ({visao.jogadores.length} de {MAXIMO_JOGADORES})
-						</CardTitle>
-					</CardHeader>
-					<CardContent>
-						{visao.jogadores.length === 0 ? (
-							<p>Ninguém sentou ainda.</p>
+					<Painel
+						titulo={`Jogadores · ${jogadores.length} de ${MAXIMO_JOGADORES}`}
+					>
+						{jogadores.length === 0 ? (
+							<p className="text-center">Ninguém sentou ainda.</p>
 						) : (
-							<ul aria-label="Jogadores" className="flex flex-col gap-3">
-								{visao.jogadores.map((jogador) => (
-									<li key={jogador.id} className="flex items-center gap-2">
-										{/* A cor de ficha (VIS-07); o nome ao lado diz quem é. */}
-										<span
-											aria-hidden
-											data-cor={jogador.cor}
-											className={`size-5 shrink-0 border-2 border-texto ${fundoDaFicha[jogador.cor]}`}
-										/>
-										<span className="flex-1 break-all">{jogador.apelido}</span>
-										{jogador.id === visao.idLider && <Badge>líder</Badge>}
-										{jogador.id === visao.eu && <Badge>você</Badge>}
+							<ul
+								aria-label="Jogadores"
+								className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-1 lg:grid-cols-2 deitado:grid-cols-1"
+							>
+								{jogadores.map(({ id, apelido, cor }) => (
+									<li key={id} className="flex min-w-0 items-center gap-2">
+										<Medalhao apelido={apelido} cor={cor} className="sombra" />
+										<span className="flex min-w-0 flex-col items-start gap-1 text-legenda leading-none">
+											{id === eu?.id ? (
+												<button
+													type="button"
+													aria-label={`${apelido}: trocar apelido`}
+													onClick={() => setAberto("apelido")}
+													className="contorno-de-foco relative max-w-full cursor-pointer break-words text-left text-ouro-claro underline before:absolute before:-inset-3 md:text-corpo"
+												>
+													{apelido}
+												</button>
+											) : (
+												<span className="max-w-full break-words md:text-corpo">
+													{apelido}
+												</span>
+											)}
+											{(id === idLider || id === eu?.id) && (
+												<span className="flex items-center gap-1 whitespace-nowrap text-marfim-sombra">
+													{id === idLider && (
+														<>
+															<Sprite
+																nome="chave-lider"
+																caixa={10}
+																className="sombra"
+															/>
+															líder
+														</>
+													)}
+													{id === idLider && id === eu?.id && " · "}
+													{id === eu?.id && "você"}
+												</span>
+											)}
+										</span>
 									</li>
 								))}
 							</ul>
 						)}
-					</CardContent>
-				</Card>
-
-				<div>
-					{eu ? (
-						<FormularioApelido
-							key={eu.apelido}
-							titulo="Trocar apelido"
-							inicial={eu.apelido}
-							rotulo={enviando ? "Trocando…" : "Trocar"}
-							bloqueado={bloqueado}
-							ao={(apelido) =>
-								enviarComando({ tipo: "TROCAR_APELIDO", apelido })
-							}
-						/>
-					) : cheia ? (
-						<p>
-							A sala está cheia: são no máximo {MAXIMO_JOGADORES} jogadores.
-						</p>
-					) : (
-						<FormularioApelido
-							titulo="Entrar na sala"
-							inicial=""
-							rotulo={enviando ? "Entrando…" : "Entrar"}
-							bloqueado={bloqueado}
-							ao={(apelido) => enviarComando({ tipo: "ENTRAR", apelido })}
-						/>
-					)}
+					</Painel>
 				</div>
+
+				<footer className="flex flex-wrap justify-center gap-3">
+					{eu !== undefined && eu.id === idLider ? (
+						<>
+							<Botao cor="cinza" onClick={() => setAberto("configurar")}>
+								Configurar
+							</Botao>
+							{/* SALA-11: quem está conectado, só o servidor sabe. */}
+							<Botao
+								cor="verde"
+								disabled={jogadores.length < MINIMO_CONECTADOS}
+								onClick={() => setPedido(comecarJogo(visao))}
+							>
+								Começar jogo
+							</Botao>
+							{jogadores.length < MINIMO_CONECTADOS && (
+								<p className="w-full text-center text-legenda text-marfim-sombra">
+									O jogo começa com pelo menos {MINIMO_CONECTADOS} jogadores.
+								</p>
+							)}
+						</>
+					) : (
+						lider !== undefined && (
+							<Placa cor="cinza" pequena>
+								Esperando {lider.apelido} começar
+							</Placa>
+						)
+					)}
+				</footer>
 			</div>
-		</Moldura>
+
+			{aberto === "apelido" && eu !== undefined && (
+				<Dialogo titulo="Trocar apelido" aoFechar={fechar}>
+					<FormularioApelido
+						rotulo="Seu apelido"
+						inicial={eu.apelido}
+						botao="Trocar"
+						bloqueado={bloqueado}
+						ao={(apelido) => {
+							enviarComando({ tipo: "TROCAR_APELIDO", apelido });
+							fechar();
+						}}
+						aoVoltar={fechar}
+					/>
+				</Dialogo>
+			)}
+			{aberto === "configurar" && (
+				<Configurar
+					configuracao={configuracao}
+					bloqueado={bloqueado}
+					aoFechar={fechar}
+				/>
+			)}
+			{pedido !== null && (
+				<Confirmacao
+					pedido={pedido}
+					bloqueado={bloqueado}
+					aoFechar={() => setPedido(null)}
+				/>
+			)}
+		</Fundo>
 	);
+}
+
+/** CONF-03: as regras da partida, e quanto cada um tem depois do ante. */
+function comecarJogo(visao: VisaoJogador): Pedido {
+	const { configuracao, jogadores } = visao;
+	const saldo = previaComecarJogo(visao, configuracao)[0]?.saldo ?? 0;
+	return {
+		titulo: `Começar com ${jogadores.length} jogadores?`,
+		resumo: (
+			<>
+				<Regras configuracao={configuracao} />
+				<p>
+					A ordem da mesa é sorteada. Cada um paga{" "}
+					{dinheiro(configuracao.valorMinimo)} de ante e fica com{" "}
+					<strong className="font-normal text-ouro-claro">
+						{dinheiro(saldo)}
+					</strong>
+					.
+				</p>
+			</>
+		),
+		rotulo: "Começar",
+		cor: "verde",
+		comando: { tipo: "COMECAR_JOGO" },
+		versao: visao.versao,
+	};
 }
 
 /** SALA-01: o link de convite, para copiar e mandar ao grupo. */
@@ -114,24 +233,24 @@ function Convite({ idSala }: { idSala: string }) {
 	async function copiar() {
 		try {
 			await navigator.clipboard.writeText(link);
-			toast("Link copiado.");
+			avisar("Link copiado.");
 		} catch {
-			toast("Não deu para copiar. Selecione o link e copie à mão.");
+			avisar("Não deu para copiar. Selecione o link e copie à mão.");
 		}
 	}
 
 	return (
-		<div className="flex flex-col gap-2">
-			<Label htmlFor="convite">Link de convite</Label>
-			<div className="flex gap-2">
-				<Input
-					id="convite"
+		<div className="flex items-center gap-3">
+			<Moldura nome="carta" espaco={null} className="min-w-0 flex-1 px-2">
+				<input
+					aria-label="Link de convite"
 					readOnly
 					value={link}
-					onFocus={(evento) => evento.currentTarget.select()}
+					onFocus={({ currentTarget }) => currentTarget.select()}
+					className="contorno-de-foco block min-h-11 w-full min-w-0 truncate bg-transparent text-contorno text-legenda"
 				/>
-				<Button onClick={copiar}>Copiar</Button>
-			</div>
+			</Moldura>
+			<Botao onClick={copiar}>Copiar link</Botao>
 		</div>
 	);
 }
@@ -141,18 +260,22 @@ function Convite({ idSala }: { idSala: string }) {
  * apelido longo demais, em vez de cortá-lo; o servidor é quem valida.
  */
 function FormularioApelido({
-	titulo,
-	inicial,
 	rotulo,
+	inicial,
+	botao,
 	bloqueado,
 	ao,
+	aoVoltar,
 }: {
-	titulo: string;
-	inicial: string;
 	rotulo: string;
+	inicial: string;
+	botao: string;
 	bloqueado: boolean;
 	ao: (apelido: string) => void;
+	/** Num modal, o botão de fechar sem trocar. */
+	aoVoltar?: () => void;
 }) {
+	const id = useId();
 	const [apelido, setApelido] = useState(inicial);
 	const pronto = apelido.trim().normalize("NFC");
 	const longo = pronto !== "" && !apelidoValido(pronto);
@@ -164,26 +287,43 @@ function FormularioApelido({
 
 	return (
 		<form onSubmit={enviar} className="flex flex-col gap-2">
-			<Label htmlFor="apelido">{titulo}</Label>
-			<div className="flex gap-2">
-				<Input
-					id="apelido"
-					autoComplete="nickname"
-					placeholder="Seu apelido"
-					aria-invalid={longo}
-					aria-describedby="apelido-ajuda"
-					value={apelido}
-					onChange={(evento) => setApelido(evento.target.value)}
-				/>
-				<Button type="submit" disabled={bloqueado || pronto === "" || longo}>
-					{rotulo}
-				</Button>
-			</div>
-			<p id="apelido-ajuda" aria-live="polite" className="text-sm">
+			<label htmlFor={id}>{rotulo}</label>
+			<input
+				id={id}
+				className="campo"
+				autoComplete="nickname"
+				aria-invalid={longo}
+				aria-describedby={`${id}-ajuda`}
+				value={apelido}
+				onChange={({ target }) => setApelido(target.value)}
+			/>
+			<p
+				id={`${id}-ajuda`}
+				aria-live="polite"
+				className={
+					longo
+						? "text-legenda text-ouro-claro"
+						: "text-legenda text-marfim-sombra"
+				}
+			>
 				{longo
 					? `Longo demais: use até ${TAMANHO_MAXIMO_APELIDO} caracteres.`
-					: `Até ${TAMANHO_MAXIMO_APELIDO} caracteres.`}
+					: `Até ${TAMANHO_MAXIMO_APELIDO} caracteres`}
 			</p>
+			<div className={aoVoltar ? "grid grid-cols-2 gap-3" : "flex flex-col"}>
+				{aoVoltar && (
+					<Botao cor="cinza" onClick={aoVoltar}>
+						Voltar
+					</Botao>
+				)}
+				<Botao
+					type="submit"
+					cor="azul"
+					disabled={bloqueado || pronto === "" || longo}
+				>
+					{botao}
+				</Botao>
+			</div>
 		</form>
 	);
 }

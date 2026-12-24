@@ -41,7 +41,7 @@ function Quebradas() {
 						</span>
 					</div>
 				))}
-				<p className="flex items-center font-titulo text-corpo">
+				<p className="flex items-center text-corpo">
 					Depois do texto
 					<span data-xadrez>
 						<Sprite nome={xadrez} />
@@ -57,7 +57,7 @@ function Quebradas() {
 					>
 						<div data-moldura style={{ width: largura + 60 }}>
 							<Moldura nome={molduraXadrez}>
-								<span className="font-titulo text-corpo">oi</span>
+								<span className="text-corpo">oi</span>
 							</Moldura>
 						</div>
 					</div>
@@ -70,7 +70,7 @@ function Quebradas() {
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-2">
-			<h2 className="font-titulo text-corpo">{titulo}</h2>
+			<h2 className="text-corpo">{titulo}</h2>
 			<div className="flex flex-wrap items-end gap-2">{children}</div>
 		</section>
 	);
@@ -118,7 +118,7 @@ function Mostruario() {
 			<Grupo titulo="Molduras">
 				{(Object.keys(molduras) as NomeMoldura[]).map((nome) => (
 					<Moldura key={nome} nome={nome} espaco={6} className="sombra-grande">
-						<span className="font-titulo text-corpo">{nome}</span>
+						<span className="text-corpo">{nome}</span>
 					</Moldura>
 				))}
 			</Grupo>

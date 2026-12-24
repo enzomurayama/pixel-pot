@@ -1,6 +1,7 @@
 @import "tailwindcss";
 /* A Jersey 10, a fonte do tema final (guia visual, seção 3). */
 @import "@fontsource/jersey-10/latin-400.css";
+@import "./pecas/pecas.css";
 
 /*
  * O jogo tem um só visual. Os componentes trazem variantes dark:, que o
@@ -20,21 +21,15 @@
 );
 
 /*
- * As cores e a fonte provisórias das telas do Marco 1 (VIS-04), usadas pelos
- * nomes (bg-mesa, text-texto, text-destaque). Saem na E-13, que passa as
- * telas para o tema final, logo abaixo.
+ * A paleta é fechada (VIS-02): as cores de fábrica do Tailwind saem, e uma
+ * classe com um nome fora deste arquivo não pinta nada.
  */
 @theme {
-	--color-mesa: #1f3b2d;
-	--color-texto: #f4f1e8;
-	--color-destaque: #f2c14e;
-	--color-superficie: #2b4d3b;
-	--color-perigo: #c8553d;
-	--font-sans: system-ui, sans-serif;
+	--color-*: initial;
 }
 
 /*
- * O tema final (VIS-04, guia visual): a paleta AAP-64 (Adigun A. Polack, 64
+ * O tema (VIS-04, guia visual): a paleta AAP-64 (Adigun A. Polack, 64
  * cores) e a Jersey 10, escolhidas no protótipo visual (E-06). Cada material
  * tem a sua rampa, do mais escuro ao mais claro, com o matiz girando: a
  * sombra puxa para o vermelho ou o roxo, a luz para o amarelo.
@@ -106,8 +101,15 @@
 	--color-papel: #dae0ea;
 	--color-papel-sombra: #b3b9d1;
 
-	--font-titulo: "Jersey 10", system-ui, sans-serif;
-	--font-numero: "Jersey 10", system-ui, sans-serif;
+	--font-sans: "Jersey 10", system-ui, sans-serif;
+
+	/*
+	 * Os espaços (gap-1, p-2...) andam de 2 em 2 pixels da arte: 4 px no
+	 * celular, e crescem com ela. 1 entre um ícone e o seu texto, 2 entre as
+	 * linhas de um item, 3 entre itens irmãos, 4 entre blocos.
+	 */
+	--spacing: calc(var(--u) * 2);
+
 	/*
 	 * Só os tamanhos nítidos da Jersey 10, em que o pixel da fonte é inteiro:
 	 * 2, 2, 3, 4 e 6 vezes 9,333 px. São os valores da densidade inteira; o
@@ -176,24 +178,24 @@
  * variáveis do @theme acima, não os apelidos.
  */
 :root {
-	--background: var(--color-mesa);
-	--foreground: var(--color-texto);
-	--card: var(--color-superficie);
-	--card-foreground: var(--color-texto);
-	--popover: var(--color-superficie);
-	--popover-foreground: var(--color-texto);
-	--primary: var(--color-destaque);
-	--primary-foreground: var(--color-mesa);
-	--secondary: var(--color-superficie);
-	--secondary-foreground: var(--color-texto);
-	--muted: var(--color-superficie);
-	--muted-foreground: color-mix(in oklab, var(--color-texto) 65%, transparent);
-	--accent: var(--color-destaque);
-	--accent-foreground: var(--color-mesa);
-	--destructive: var(--color-perigo);
-	--border: var(--color-texto);
-	--input: var(--color-texto);
-	--ring: var(--color-destaque);
+	--background: var(--color-feltro-sombra);
+	--foreground: var(--color-marfim);
+	--card: var(--color-feltro);
+	--card-foreground: var(--color-marfim);
+	--popover: var(--color-feltro-sombra);
+	--popover-foreground: var(--color-marfim);
+	--primary: var(--color-ouro);
+	--primary-foreground: var(--color-contorno);
+	--secondary: var(--color-cinza);
+	--secondary-foreground: var(--color-marfim);
+	--muted: var(--color-feltro-sombra);
+	--muted-foreground: var(--color-marfim-sombra);
+	--accent: var(--color-ouro);
+	--accent-foreground: var(--color-contorno);
+	--destructive: var(--color-vermelho-sombra);
+	--border: var(--color-contorno);
+	--input: var(--color-contorno);
+	--ring: var(--color-ouro-claro);
 	/* A fonte "retro" do 8bitcn segue a fonte do jogo. */
 	--font-press-start-2p: var(--font-sans);
 }
@@ -228,6 +230,20 @@
 @layer base {
 	:root {
 		--u: 2px;
+		/*
+		 * As cores do jogo são fixas (guia visual, seção 6): ele já é escuro, e
+		 * "only" proíbe o navegador de trocar o esquema. O index.html diz o
+		 * mesmo, para quem só lê a meta.
+		 */
+		color-scheme: only dark;
+	}
+
+	body {
+		background: var(--color-tapete);
+		color: var(--color-marfim);
+		font-size: var(--text-corpo);
+		/* A fonte só tem o peso 400, e o navegador não inventa outro. */
+		font-synthesis: none;
 	}
 
 	@media (min-width: 768px) and (min-height: 760px) {

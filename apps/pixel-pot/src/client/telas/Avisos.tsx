@@ -1,6 +1,7 @@
-import { Button } from "@/components/ui/8bit/button.tsx";
+import { Botao } from "../pecas/Botao.tsx";
+import { Painel } from "../pecas/Painel.tsx";
 import { navegar } from "../rotas.ts";
-import { Moldura } from "./Moldura.tsx";
+import { Fundo } from "./Fundo.tsx";
 
 function Aviso({
 	titulo,
@@ -12,16 +13,16 @@ function Aviso({
 	acao?: { rotulo: string; ao: () => void };
 }) {
 	return (
-		<Moldura>
-			<div className="flex flex-1 flex-col items-center justify-center gap-4 text-center md:gap-6 md:text-xl">
-				<h1 className="text-2xl text-destaque md:text-4xl">{titulo}</h1>
-				<p className="max-w-prose">{texto}</p>
-				{acao && <Button onClick={acao.ao}>{acao.rotulo}</Button>}
+		<Fundo>
+			<div className="flex flex-1 flex-col items-center justify-center">
+				<Painel titulo={titulo} className="w-full max-w-md">
+					<p className="text-center">{texto}</p>
+					{acao && <Botao onClick={acao.ao}>{acao.rotulo}</Botao>}
+				</Painel>
 			</div>
-		</Moldura>
+		</Fundo>
 	);
 }
-
 export function Conectando() {
 	return <Aviso titulo="Pixel Pot" texto="Conectando à sala…" />;
 }
