@@ -474,6 +474,10 @@ async function lerResultado(
 			name: `Fim da rodada ${rodada}`,
 		});
 		await conferir(modal, i);
+		// VEN-05: a rodada seguinte já começou.
+		await expect(modal).toContainText(
+			`Rodada ${rodada + 1}: distribuam as cartas`,
+		);
 		await modal.getByRole("button", { name: "Continuar" }).click();
 		await expect(modal).toHaveCount(0);
 	}
@@ -541,10 +545,6 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 		);
 		await expect(seuLugar(ana)).toContainText("510");
 		await expect(seuLugar(beto)).toContainText("480");
-		// O lembrete da rodada nova vem depois do resultado (VEN-05).
-		await expect(
-			beto.getByText("Rodada 2: distribuam as cartas"),
-		).toBeVisible();
 	});
 
 	await test.step("rodada 2: empate (VEN-04)", async () => {

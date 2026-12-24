@@ -68,3 +68,8 @@ export function comoAcabou(
 			return "Rodada anulada: cada um recebeu de volta o que pôs no pote.";
 	}
 }
+
+/** VEN-05: as cartas são distribuídas no começo da rodada. */
+export function lembreteDasCartas(rodada: number): string {
+	return `Rodada ${rodada}: distribuam as cartas`;
+}

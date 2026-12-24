@@ -5,6 +5,7 @@ import { Acoes } from "../mesa/Acoes.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
 import { Resultado, useResultado } from "../mesa/Resultado.tsx";
 import { Espera, RodadaReal } from "../mesa/RodadaReal.tsx";
+import { lembreteDasCartas } from "../mesa/resultado.ts";
 import { Placa } from "../pecas/Placa.tsx";
 import { Fim } from "./Fim.tsx";
 import { Fundo } from "./Fundo.tsx";
@@ -30,7 +31,7 @@ export function Partida(props: Props) {
 function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
 	const noInicio = ninguemAgiu(visao, mesa);
 	const { resultado, fechar } = useResultado(mesa, noInicio);
-	useLembreteDasCartas(mesa.rodada, noInicio && resultado === null);
+	useLembreteDasCartas(mesa, noInicio);
 	return (
 		<Fundo semRolagem>
 			<h1 className="sr-only">Rodada {mesa.rodada}</h1>
@@ -105,13 +106,18 @@ function ninguemAgiu(
 }
 
 /**
- * VEN-05: as cartas são distribuídas antes das apostas. Lembra no início de
- * cada rodada, enquanto ninguém agiu, depois de lido o resultado da anterior.
+ * VEN-05: as cartas são distribuídas antes das apostas. Lembra no início da
+ * primeira rodada, enquanto ninguém agiu; nas outras, o lembrete vem com o
+ * resultado da anterior.
  */
-function useLembreteDasCartas(rodada: number, lembrar: boolean): void {
+function useLembreteDasCartas(
+	{ rodada, ultimaRodada }: VisaoMesa,
+	noInicio: boolean,
+): void {
+	const lembrar = noInicio && ultimaRodada === null;
 	useEffect(() => {
 		if (lembrar) {
-			return avisar(`Rodada ${rodada}: distribuam as cartas`);
+			return avisar(lembreteDasCartas(rodada));
 		}
 	}, [lembrar, rodada]);
 }
