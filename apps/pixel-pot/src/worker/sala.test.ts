@@ -437,6 +437,65 @@ describe("ORD-01 e APO-11 a mesma partida para todos", () => {
 	});
 });
 
+describe("INA-04 e LID-03 controles do líder", () => {
+	it("o removido vira visitante, e o token dele não vale mais", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const ana = await conectar(idSala);
+		await visaoDe(ana);
+		ana.comando(1, { tipo: "ENTRAR", apelido: "Ana" });
+		const token = await sessaoDe(ana);
+		const { eu } = await visaoDe(ana);
+		await visaoDe(enzo);
+
+		enzo.comando(2, { tipo: "REMOVER_JOGADOR", jogador: eu ?? "" });
+
+		expect(await visaoDe(ana)).toMatchObject({
+			eu: null,
+			jogadores: [{ apelido: "Enzo" }],
+		});
+		ana.enviar({ tipo: "RECONECTAR", token });
+		expect(await ana.proxima()).toMatchObject({
+			tipo: "ERRO",
+			erro: "SESSAO_INVALIDA",
+		});
+	});
+
+	it("a liderança não passa a quem fechou a conexão", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala);
+		const { jogadores, eu, versao } = await visaoDe(enzo);
+		const outro = jogadores.find(({ id }) => id !== eu)?.id ?? "";
+
+		enzo.comando(versao, { tipo: "PASSAR_LIDERANCA", jogador: outro });
+		expect((await visaoDe(enzo)).idLider).toBe(outro);
+		await visaoDe(ana);
+		expect((await visaoDe(ana)).idLider).toBe(outro);
+
+		enzo.socket.close();
+		// O fechamento chega ao servidor depois; o comando, só então.
+		const stub = await stubDa(idSala);
+		await expect
+			.poll(() =>
+				runInDurableObject(
+					stub,
+					(_sala: Sala, estado) => estado.getWebSockets().length,
+				),
+			)
+			.toBe(1);
+		ana.comando(versao + 1, { tipo: "PASSAR_LIDERANCA", jogador: eu ?? "" });
+
+		expect(await ana.proxima()).toMatchObject({
+			tipo: "ERRO",
+			erro: "NOVO_LIDER_DESCONECTADO",
+		});
+	});
+});
+
 describe("CONF-04 comando repetido", () => {
 	it("um idComando repetido é descartado", async () => {
 		const idSala = await criarSala();
