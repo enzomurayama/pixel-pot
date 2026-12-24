@@ -14,7 +14,7 @@ export type Resultado =
 export function aplicar(
 	estado: Estado,
 	comando: Comando,
-	_contexto: Contexto,
+	contexto: Contexto,
 ): Resultado {
 	// CONF-04: recusa o comando feito sobre um estado que já mudou.
 	if (comando.versao !== estado.versao) {
@@ -22,7 +22,7 @@ export function aplicar(
 	}
 	const novo =
 		comando.tipo === "ENTRAR"
-			? entrar(estado, comando)
+			? entrar(estado, comando, contexto)
 			: trocarApelido(estado, comando);
 	if (typeof novo === "string") {
 		return { ok: false, erro: novo };

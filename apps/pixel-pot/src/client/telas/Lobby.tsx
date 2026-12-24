@@ -1,4 +1,9 @@
-import { MAXIMO_JOGADORES, type VisaoJogador } from "@pixel-pot/engine";
+import {
+	apelidoValido,
+	MAXIMO_JOGADORES,
+	TAMANHO_MAXIMO_APELIDO,
+	type VisaoJogador,
+} from "@pixel-pot/engine";
 import { type FormEvent, useState } from "react";
 import { Badge } from "@/components/ui/8bit/badge.tsx";
 import { Button } from "@/components/ui/8bit/button.tsx";
@@ -11,6 +16,7 @@ import {
 import { Input } from "@/components/ui/8bit/input.tsx";
 import { Label } from "@/components/ui/8bit/label.tsx";
 import { toast } from "@/components/ui/8bit/toast.tsx";
+import { fundoDaFicha } from "../cores.ts";
 import { caminhoDaSala } from "../rotas.ts";
 import { enviarComando } from "../sala/conexao.ts";
 import { Moldura } from "./Moldura.tsx";
@@ -51,6 +57,12 @@ export function Lobby({ visao, reconectando, enviando, bloqueado }: Props) {
 						<ul aria-label="Jogadores" className="flex flex-col gap-3">
 							{visao.jogadores.map((jogador) => (
 								<li key={jogador.id} className="flex items-center gap-2">
+									{/* A cor de ficha (VIS-07); o nome ao lado diz quem é. */}
+									<span
+										aria-hidden
+										data-cor={jogador.cor}
+										className={`size-5 shrink-0 border-2 border-texto ${fundoDaFicha[jogador.cor]}`}
+									/>
 									<span className="flex-1 break-all">{jogador.apelido}</span>
 									{jogador.id === visao.idLider && <Badge>líder</Badge>}
 									{jogador.id === visao.eu && <Badge>você</Badge>}
@@ -114,7 +126,10 @@ function Convite({ idSala }: { idSala: string }) {
 	);
 }
 
-/** SALA-02: o apelido, de 1 a 16 caracteres; o servidor é quem valida. */
+/**
+ * SALA-02: o apelido, de 1 a 12 caracteres. O campo avisa e não envia um
+ * apelido longo demais, em vez de cortá-lo; o servidor é quem valida.
+ */
 function FormularioApelido({
 	titulo,
 	inicial,
@@ -129,10 +144,12 @@ function FormularioApelido({
 	ao: (apelido: string) => void;
 }) {
 	const [apelido, setApelido] = useState(inicial);
+	const pronto = apelido.trim().normalize("NFC");
+	const longo = pronto !== "" && !apelidoValido(pronto);
 
 	function enviar(evento: FormEvent) {
 		evento.preventDefault();
-		ao(apelido.trim());
+		ao(pronto);
 	}
 
 	return (
@@ -143,13 +160,20 @@ function FormularioApelido({
 					id="apelido"
 					autoComplete="nickname"
 					placeholder="Seu apelido"
+					aria-invalid={longo}
+					aria-describedby="apelido-ajuda"
 					value={apelido}
 					onChange={(evento) => setApelido(evento.target.value)}
 				/>
-				<Button type="submit" disabled={bloqueado || apelido.trim() === ""}>
+				<Button type="submit" disabled={bloqueado || pronto === "" || longo}>
 					{rotulo}
 				</Button>
 			</div>
+			<p id="apelido-ajuda" aria-live="polite" className="text-sm">
+				{longo
+					? `Longo demais: use até ${TAMANHO_MAXIMO_APELIDO} caracteres.`
+					: `Até ${TAMANHO_MAXIMO_APELIDO} caracteres.`}
+			</p>
 		</form>
 	);
 }

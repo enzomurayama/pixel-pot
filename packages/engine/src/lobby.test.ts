@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { aplicar } from "./aplicar.ts";
 import type { Comando } from "./comandos.ts";
+import { CORES_FICHA } from "./cores.ts";
 import { type Estado, MAXIMO_JOGADORES } from "./estado.ts";
-import { contexto, salaCom } from "./teste-util.ts";
+import { aceito, contexto, salaCom } from "./teste-util.ts";
 
 function entrar(estado: Estado, idJogador: string, apelido: string) {
 	const comando: Comando = {
@@ -42,27 +43,27 @@ describe("SALA-02 entrar só com um apelido", () => {
 	it("entra com o apelido e fica sentado na sala", () => {
 		const estado = salaCom("Enzo", "Ana");
 
-		expect(estado.jogadores).toEqual([
+		expect(estado.jogadores).toMatchObject([
 			{ id: "j1", apelido: "Enzo" },
 			{ id: "j2", apelido: "Ana" },
 		]);
 	});
 
-	it("aceita apelidos de 1 e de 16 caracteres", () => {
-		const estado = salaCom("A", "B".repeat(16));
+	it("aceita apelidos de 1 e de 12 caracteres", () => {
+		const estado = salaCom("A", "B".repeat(12));
 
 		expect(estado.jogadores).toHaveLength(2);
 	});
 
 	it("conta os caracteres acentuados como um só", () => {
-		const resultado = entrar(salaCom(), "j1", "ã".repeat(16));
+		const resultado = entrar(salaCom(), "j1", "ã".repeat(12));
 
 		expect(resultado.ok).toBe(true);
 	});
 
 	it.each([
 		["vazio", ""],
-		["com 17 caracteres", "B".repeat(17)],
+		["com 13 caracteres", "B".repeat(13)],
 		["com espaço no começo", " Enzo"],
 		["com espaço no fim", "Enzo "],
 		["só com espaços", "   "],
@@ -103,10 +104,10 @@ describe("SALA-02 entrar só com um apelido", () => {
 	});
 
 	it("guarda o apelido na forma NFC e conta o acento junto da letra", () => {
-		const resultado = entrar(salaCom(), "j1", "a\u0303".repeat(16));
+		const resultado = entrar(salaCom(), "j1", "a\u0303".repeat(12));
 
 		expect(resultado.ok && resultado.estado.jogadores[0]?.apelido).toBe(
-			"\u00e3".repeat(16),
+			"\u00e3".repeat(12),
 		);
 	});
 
@@ -117,10 +118,12 @@ describe("SALA-02 entrar só com um apelido", () => {
 	});
 
 	it("troca o apelido no lobby", () => {
-		const resultado = trocarApelido(salaCom("Enzo", "Ana"), "j2", "Aninha");
+		const antes = salaCom("Enzo", "Ana");
+		const resultado = trocarApelido(antes, "j2", "Aninha");
 
+		// A cor de ficha não muda com o apelido (VIS-07).
 		expect(resultado.ok && resultado.estado.jogadores[1]).toEqual({
-			id: "j2",
+			...antes.jogadores[1],
 			apelido: "Aninha",
 		});
 	});
@@ -163,5 +166,57 @@ describe("SALA-03 a sala aceita até 10 jogadores", () => {
 		const resultado = entrar(salaCom(...dez), "j11", "P11");
 
 		expect(resultado).toEqual({ ok: false, erro: "SALA_CHEIA" });
+	});
+});
+
+describe("VIS-07 cor de ficha sorteada ao entrar", () => {
+	/** Uma sala com n jogadores, cada um sentado com uma semente própria. */
+	function salaSorteada(n: number, semente: number): Estado {
+		return Array.from({ length: n }).reduce<Estado>(
+			(estado, _, i) =>
+				aceito(
+					estado,
+					{
+						tipo: "ENTRAR",
+						idJogador: `j${i + 1}`,
+						apelido: `P${i + 1}`,
+						versao: estado.versao,
+					},
+					{ ...contexto, semente: semente + i * 7_919 },
+				),
+			salaCom(),
+		);
+	}
+	const cores = (estado: Estado) => estado.jogadores.map(({ cor }) => cor);
+
+	it("numa sala cheia, cada jogador tem uma das 10 cores, sem repetir", () => {
+		for (let semente = 0; semente < 200; semente++) {
+			expect(cores(salaSorteada(MAXIMO_JOGADORES, semente)).sort()).toEqual(
+				[...CORES_FICHA].sort(),
+			);
+		}
+	});
+
+	it("a mesma semente dá a mesma cor", () => {
+		expect(cores(salaSorteada(5, 42))).toEqual(cores(salaSorteada(5, 42)));
+	});
+
+	it("a cor muda com a semente: todas as 10 podem sair para o primeiro", () => {
+		const primeiras = new Set(
+			Array.from({ length: 200 }, (_, i) => cores(salaSorteada(1, i))[0]),
+		);
+
+		expect(primeiras.size).toBe(CORES_FICHA.length);
+	});
+
+	it("a entrada de outro jogador não muda a cor de quem já está na sala", () => {
+		const antes = salaSorteada(3, 7);
+		const depois = aceito(
+			antes,
+			{ tipo: "ENTRAR", idJogador: "j9", apelido: "Zé", versao: antes.versao },
+			{ ...contexto, semente: 99 },
+		);
+
+		expect(cores(depois).slice(0, 3)).toEqual(cores(antes));
 	});
 });

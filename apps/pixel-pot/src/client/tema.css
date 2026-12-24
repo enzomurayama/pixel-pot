@@ -22,6 +22,55 @@
 }
 
 /*
+ * As 10 cores de ficha dos jogadores (VIS-07), uma por assento, na paleta
+ * AAP-64 escolhida no protótipo visual (E-06). Cada uma tem 4 tons:
+ * profundo, sombra, base e claro. O cinza fica de fora: é a cor de quem foi
+ * eliminado. "static" emite todas as variáveis, usadas ou não.
+ */
+@theme static {
+	--color-ficha-vermelho-profundo: #73172d;
+	--color-ficha-vermelho-sombra: #b4202a;
+	--color-ficha-vermelho-base: #df3e23;
+	--color-ficha-vermelho-claro: #fa6a0a;
+	--color-ficha-ouro-profundo: #bb7547;
+	--color-ficha-ouro-sombra: #fa6a0a;
+	--color-ficha-ouro-base: #f9a31b;
+	--color-ficha-ouro-claro: #ffd541;
+	--color-ficha-lima-profundo: #14a02e;
+	--color-ficha-lima-sombra: #59c135;
+	--color-ficha-lima-base: #9cdb43;
+	--color-ficha-lima-claro: #d6f264;
+	--color-ficha-verde-profundo: #24523b;
+	--color-ficha-verde-sombra: #1a7a3e;
+	--color-ficha-verde-base: #14a02e;
+	--color-ficha-verde-claro: #59c135;
+	--color-ficha-ciano-profundo: #285cc4;
+	--color-ficha-ciano-sombra: #249fde;
+	--color-ficha-ciano-base: #20d6c7;
+	--color-ficha-ciano-claro: #a6fcdb;
+	--color-ficha-azul-profundo: #242234;
+	--color-ficha-azul-sombra: #143464;
+	--color-ficha-azul-base: #285cc4;
+	--color-ficha-azul-claro: #249fde;
+	--color-ficha-roxo-profundo: #242234;
+	--color-ficha-roxo-sombra: #403353;
+	--color-ficha-roxo-base: #793a80;
+	--color-ficha-roxo-claro: #bc4a9b;
+	--color-ficha-rosa-profundo: #793a80;
+	--color-ficha-rosa-sombra: #bc4a9b;
+	--color-ficha-rosa-base: #e86a73;
+	--color-ficha-rosa-claro: #f5a097;
+	--color-ficha-marrom-profundo: #3b1725;
+	--color-ficha-marrom-sombra: #71413b;
+	--color-ficha-marrom-base: #bb7547;
+	--color-ficha-marrom-claro: #dba463;
+	--color-ficha-branco-profundo: #6d758d;
+	--color-ficha-branco-sombra: #b3b9d1;
+	--color-ficha-branco-base: #dae0ea;
+	--color-ficha-branco-claro: #ffffff;
+}
+
+/*
  * Apelidos dos tokens do shadcn/ui e do 8bitcn para os nomes do jogo. Os
  * componentes de components/ui usam estes nomes; para mudar o visual, mude as
  * variáveis do @theme acima, não os apelidos.

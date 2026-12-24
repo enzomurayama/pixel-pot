@@ -103,8 +103,9 @@ describe("ARQ-02 regras como função pura", () => {
 });
 
 describe("ARQ-07 visão por jogador", () => {
-	it("a visão do lobby mostra os apelidos e o líder e marca quem recebe", () => {
-		const visao = visaoDoJogador(salaCom("Enzo", "Ana"), "j2");
+	it("a visão do lobby mostra os apelidos, as cores e o líder e marca quem recebe", () => {
+		const estado = salaCom("Enzo", "Ana");
+		const visao = visaoDoJogador(estado, "j2");
 
 		expect(visao).toEqual({
 			idSala: "sala-1",
@@ -113,8 +114,8 @@ describe("ARQ-07 visão por jogador", () => {
 			eu: "j2",
 			idLider: "j1",
 			jogadores: [
-				{ id: "j1", apelido: "Enzo" },
-				{ id: "j2", apelido: "Ana" },
+				{ id: "j1", apelido: "Enzo", cor: estado.jogadores[0]?.cor },
+				{ id: "j2", apelido: "Ana", cor: estado.jogadores[1]?.cor },
 			],
 		});
 	});

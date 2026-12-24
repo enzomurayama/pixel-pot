@@ -1,17 +1,20 @@
 import { z } from "zod";
+import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 1;
+export const VERSAO_ESQUEMA = 2;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
 
-/** O apelido tem de 1 a 16 caracteres (SALA-02). */
-export const TAMANHO_MAXIMO_APELIDO = 16;
+/** O apelido tem de 1 a 12 caracteres (SALA-02). */
+export const TAMANHO_MAXIMO_APELIDO = 12;
 
 export const esquemaJogador = z.object({
 	id: z.string().min(1),
 	apelido: z.string().min(1),
+	/** Sorteada ao entrar, sem repetir na sala, e fixa (VIS-07). */
+	cor: esquemaCorFicha,
 });
 
 export const esquemaEstado = z.object({

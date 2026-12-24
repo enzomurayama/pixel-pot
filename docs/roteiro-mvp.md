@@ -379,7 +379,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - os itens comuns das PRs do `engine` (seção 2.6);
   - um apelido de 12 caracteres entra, e um de 13 é recusado, no `engine` e no campo do lobby;
   - dois jogadores da mesma sala nunca têm a mesma cor, e o mesmo `contexto` dá a mesma cor (determinismo).
-- **Status:** em andamento
+- **Status:** concluída ([PR #9](https://github.com/enzomurayama/pixel-pot/pull/9))
 
 ### E-46 · Telas do Marco 1 no tablet e no notebook
 

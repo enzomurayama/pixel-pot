@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
 import type { VisaoJogador } from "../visao.ts";
 
@@ -8,7 +9,7 @@ import type { VisaoJogador } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 1;
+export const VERSAO_PROTOCOLO = 2;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -16,7 +17,7 @@ export const VERSAO_PROTOCOLO = 1;
  */
 export const esquemaIdSala = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
 
-/** O parâmetro da URL do WebSocket com a versão do protocolo (`?v=1`). */
+/** O parâmetro da URL do WebSocket com a versão do protocolo (`?v=<versão>`). */
 export const PARAMETRO_VERSAO = "v";
 
 /**
@@ -79,7 +80,9 @@ export const esquemaVisao = z.object({
 	fase: z.literal("LOBBY"),
 	eu: z.string().nullable(),
 	idLider: z.string().nullable(),
-	jogadores: z.array(z.object({ id: z.string(), apelido: z.string() })),
+	jogadores: z.array(
+		z.object({ id: z.string(), apelido: z.string(), cor: esquemaCorFicha }),
+	),
 }) satisfies z.ZodType<VisaoJogador>;
 
 /** Servidor → cliente. */
