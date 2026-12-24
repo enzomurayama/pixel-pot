@@ -17,23 +17,45 @@
 @layer components {
 	/*
 	 * A escala sobe com a largura e também com a altura: a tela do jogo
-	 * cabe inteira, sem rolagem, então um notebook baixo fica em 3x.
+	 * cabe inteira, sem rolagem, então um notebook baixo (menos de 760 px
+	 * de altura útil) fica em 2x.
 	 */
 	/*
 	 * Espaçamento: a unidade do Tailwind (gap-1, p-2...) vira 2 pixels da
 	 * arte, a grade de 4 px do celular, que cresce com a escala (6 px no
 	 * tablet, 8 px no notebook). Assim todo espaço é múltiplo de 4 px no
 	 * celular e cai sempre em pixel inteiro da arte.
+	 *
+	 * A escala, do menor para o maior (valores do celular):
+	 * -  4 px (gap-1): entre um ícone e o seu texto;
+	 * -  8 px (--e-linha): entre as linhas de um mesmo item (nome e valores);
+	 * - 12 px (--e-item, gap-3): entre itens irmãos (assentos, botões) e a
+	 *   margem da tela;
+	 * - 16 px (--e-bloco, --e-borda, gap-4): entre blocos (assentos, pote,
+	 *   seu cartão; mesa e botões) e por dentro da borda do feltro.
+	 * No modo compacto (a mesa não coube), as variáveis descem um degrau:
+	 * 4, 8 e 12 px. Os botões e a margem da tela não descem.
 	 */
 	.prototipo {
 		--u: 2px;
 		--spacing: calc(var(--u) * 2);
-		/* Altura mínima do pote: a placa com o valor, sem as pilhas. */
-		--altura-pote: calc(var(--text-titulo) + var(--u) * 8);
+		--e-linha: calc(var(--u) * 4);
+		--e-item: calc(var(--u) * 6);
+		--e-bloco: calc(var(--u) * 8);
+		--e-borda: calc(var(--u) * 8);
+		/* Altura mínima do pote: só o valor, sem as pilhas. */
+		--altura-pote: calc(var(--text-titulo) + var(--u) * 6);
 		image-rendering: pixelated;
 	}
 
-	@media (min-width: 768px) and (min-height: 700px) {
+	.pp-apertada {
+		--e-linha: calc(var(--u) * 2);
+		--e-item: calc(var(--u) * 4);
+		--e-bloco: calc(var(--u) * 6);
+		--e-borda: calc(var(--u) * 6);
+	}
+
+	@media (min-width: 768px) and (min-height: 760px) {
 		.prototipo {
 			--u: 3px;
 		}
@@ -217,15 +239,27 @@
 	 * Os valores dos outros jogadores: 28 px, ou 18,7 px no modo compacto,
 	 * que a mesa liga sozinha quando não cabe na tela.
 	 */
+	/*
+	 * Os degraus de aperto da mesa (VersaoFeltro): cada um soma ao anterior.
+	 * - apertada: os espaços descem um degrau (acima);
+	 * - compacta: valores dos outros em 23,3 px, assento mais estreito (3
+	 *   por fileira num celular de 390 px), seu cartão numa linha só, com
+	 *   os números em 37 px e sem as palavras "saldo" e "aposta";
+	 * - minima: valores dos outros em 18,7 px, assento ainda mais estreito;
+	 * - transborda: último recurso, só a lista dos outros rola.
+	 */
 	.pp-valor-outro {
 		font-size: var(--text-corpo);
 	}
 
 	.pp-compacta .pp-valor-outro {
+		font-size: var(--text-nome);
+	}
+
+	.pp-minima .pp-valor-outro {
 		font-size: var(--text-legenda);
 	}
 
-	/* Os números do seu cartão: 56 px, ou 37 px no modo compacto. */
 	.pp-numero-voce {
 		font-size: var(--text-numero);
 	}
@@ -234,15 +268,56 @@
 		font-size: var(--text-titulo);
 	}
 
-	/* O assento dos outros e o ponto onde a seta (10 de largura) centraliza. */
+	/* Fora de classe utilitária, que ganharia desta regra. */
+	.pp-grupo-voce {
+		display: flex;
+		flex-direction: column;
+		gap: calc(var(--u) * 2);
+	}
+
+	.pp-compacta .pp-grupo-voce {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.pp-compacta .pp-rotulo-voce {
+		display: none;
+	}
+
+	/*
+	 * O assento dos outros: largura fixa, para as fileiras alinharem. Cabe o
+	 * medalhão, o ícone e "2.040" no tamanho do degrau.
+	 */
 	.pp-assento {
-		--meio-seta: calc(var(--u) * 22);
-		width: calc(var(--u) * 54);
+		width: calc(var(--u) * 56);
+	}
+
+	/* Do compacto em diante, 4 px entre assentos e, no mínimo, 8 px de borda. */
+	.pp-compacta {
+		--e-item: calc(var(--u) * 2);
+	}
+
+	.pp-minima {
+		--e-borda: calc(var(--u) * 4);
 	}
 
 	.pp-compacta .pp-assento {
-		--meio-seta: calc(var(--u) * 19);
-		width: calc(var(--u) * 48);
+		width: calc(var(--u) * 50);
+	}
+
+	.pp-minima .pp-assento {
+		width: calc(var(--u) * 46);
+	}
+
+	.pp-transborda .pp-outros {
+		flex-shrink: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	/* A distância mínima entre fileiras: a seta da vez (6 + 1) cabe nela. */
+	.pp-fileiras {
+		row-gap: max(var(--e-bloco), var(--u) * 7);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

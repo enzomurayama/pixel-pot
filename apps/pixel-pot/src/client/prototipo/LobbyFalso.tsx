@@ -1,14 +1,14 @@
 import { type ReactNode, useState } from "react";
 import { type Assento, dinheiro } from "./dados.ts";
-import { ANEIS, Botao, Moldura, Placa } from "./Kit.tsx";
+import { ALTURA_PLACA_PEQUENA, ANEIS, Botao, Moldura, Placa } from "./Kit.tsx";
 import { Icone, Medalhao } from "./Sprites.tsx";
 
 /**
  * O lobby feito das mesmas peças da mesa: cada bloco é uma mesinha de mogno
- * com filete de ouro e feltro, com o título numa placa. Pode rolar quando
- * precisar (só a mesa do jogo nunca rola): uma coluna no celular, duas a partir do
- * tablet. A chave do líder vem sempre com a palavra "líder", para o
- * significado ficar claro. O apelido se troca tocando no seu nome; a
+ * com filete de ouro e feltro, com o título numa placa pequena. Pode rolar
+ * quando precisar (só a mesa do jogo nunca rola): uma coluna no celular,
+ * duas a partir do tablet. A chave do líder vem sempre com a palavra
+ * "líder", para o significado ficar claro. O apelido se troca tocando no seu nome; a
  * configuração completa do líder abre à parte (fora deste protótipo).
  */
 export function LobbyFalso({ lista }: { lista: Assento[] }) {
@@ -34,13 +34,13 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 							className="min-w-0 flex-1"
 							interior="text-contorno"
 						>
-							<span className="block truncate text-corpo">
+							<span className="block truncate text-legenda">
 								pixel-pot.enzomurayama.workers.dev/s/LKKhbKY59J2zqfg3sLQJlg
 							</span>
 						</Moldura>
 						<Botao>Copiar link</Botao>
 					</div>
-					<div className="flex flex-col gap-2">
+					<div className="grid grid-cols-3 gap-2">
 						<Regra icone={<Icone nome="saldo" />} rotulo="saldo inicial">
 							{dinheiro(1000)}
 						</Regra>
@@ -63,15 +63,17 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 										<button
 											type="button"
 											onClick={() => setTrocando(true)}
-											className="truncate text-left text-corpo text-ouro-claro underline"
+											className="truncate text-left text-legenda text-ouro-claro underline md:text-corpo"
 										>
 											{a.apelido}
 										</button>
 									) : (
-										<span className="truncate text-corpo">{a.apelido}</span>
+										<span className="truncate text-legenda md:text-corpo">
+											{a.apelido}
+										</span>
 									)}
 									{(a.lider || a.voce) && (
-										<span className="flex items-center gap-1 whitespace-nowrap text-corpo text-marfim-sombra">
+										<span className="flex items-center gap-1 whitespace-nowrap text-legenda text-marfim-sombra">
 											{a.lider && (
 												<>
 													<Icone nome="chave" /> líder
@@ -97,7 +99,7 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 						</Botao>
 					</>
 				) : (
-					<Placa cor="cinza">
+					<Placa cor="cinza" pequena>
 						esperando
 						<span className="min-w-0 truncate">{lider?.apelido}</span>
 						começar
@@ -122,7 +124,8 @@ function Painel({ titulo, children }: { titulo: string; children: ReactNode }) {
 			aneis={ANEIS.painel}
 			raio={6}
 			feltro
-			titulo={<Placa>{titulo}</Placa>}
+			titulo={<Placa pequena>{titulo}</Placa>}
+			alturaTitulo={ALTURA_PLACA_PEQUENA}
 			interior="flex flex-col gap-3"
 		>
 			{children}
@@ -140,12 +143,14 @@ function Regra({
 	children: ReactNode;
 }) {
 	return (
-		<span className="flex items-center justify-between gap-3 text-corpo leading-none">
-			<span className="flex items-center gap-1 whitespace-nowrap text-marfim-sombra">
+		<span className="flex flex-col items-center gap-1 text-center leading-none">
+			<span className="flex items-center gap-1 font-numero text-corpo text-ouro-claro">
 				{icone}
+				{children}
+			</span>
+			<span className="whitespace-nowrap text-legenda text-marfim-sombra">
 				{rotulo}
 			</span>
-			<span className="font-numero text-ouro-claro">{children}</span>
 		</span>
 	);
 }
@@ -170,13 +175,14 @@ function TrocarApelido({
 				raio={6}
 				feltro
 				className="w-full max-w-md"
-				titulo={<Placa>Seu apelido</Placa>}
+				titulo={<Placa pequena>Seu apelido</Placa>}
+				alturaTitulo={ALTURA_PLACA_PEQUENA}
 				interior="flex flex-col gap-3"
 			>
 				<input
 					defaultValue={apelido}
 					aria-label="Apelido"
-					maxLength={16}
+					maxLength={12}
 					className="pp-campo"
 				/>
 				<div className="grid grid-cols-2 gap-3">

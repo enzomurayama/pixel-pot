@@ -50,10 +50,61 @@ export const ANEIS = {
 	placa: ["contorno", "ouro-claro"].map(v),
 	placaVermelha: ["contorno", "vermelho"].map(v),
 	placaCinza: ["contorno", "cinza-claro"].map(v),
-	// O seu lugar: contorno e a sombra do feltro, com o fundo no feltro claro.
-	voce: ["contorno", "feltro-sombra"].map(v),
 	carta: ["contorno", "papel-sombra"].map(v),
+	// Linha pintada no feltro, como as das mesas de cassino.
+	filete: ["feltro-linha"].map(v),
 };
+
+/**
+ * Os estilos do cartão do seu lugar, para o dono escolher: nenhum usa o
+ * verde do feltro, para o cartão saltar da mesa.
+ * - couro: a almofada de couro da beira da mesa, com costura;
+ * - veludo: veludo azul com friso de ouro;
+ * - madeira: uma gaveta de mogno com filete de ouro, como o trilho;
+ * - cor: a rampa da cor da sua ficha.
+ */
+export const CARTOES = [
+	{ id: "couro", nome: "Couro" },
+	{ id: "veludo", nome: "Veludo" },
+	{ id: "madeira", nome: "Madeira" },
+	{ id: "cor", nome: "Sua cor" },
+] as const;
+
+export type Cartao = (typeof CARTOES)[number]["id"];
+
+export function estiloCartao(
+	cartao: Cartao,
+	cor: string,
+): { aneis: string[]; fundo: string; costura?: string; texto: string } {
+	const ficha = (tom: string) => `var(--color-ficha-${cor}-${tom})`;
+	switch (cartao) {
+		case "couro":
+			return {
+				aneis: ["contorno", "couro-claro", "couro"].map(v),
+				fundo: v("couro-sombra"),
+				costura: v("marfim-escuro"),
+				texto: "",
+			};
+		case "veludo":
+			return {
+				aneis: ["contorno", "ouro-claro", "ouro-profundo"].map(v),
+				fundo: v("azul-profundo"),
+				texto: "",
+			};
+		case "madeira":
+			return {
+				aneis: ["contorno", "madeira-luz", "ouro", "madeira-sombra"].map(v),
+				fundo: v("madeira"),
+				texto: "",
+			};
+		case "cor":
+			return {
+				aneis: [v("contorno"), ficha("claro"), ficha("base")],
+				fundo: ficha("profundo"),
+				texto: "pp-texto-contorno",
+			};
+	}
+}
 
 /** O caminho do clip-path com os cantos em degraus de pixel. */
 function recorte(raio: number): string {
@@ -94,6 +145,9 @@ const CANTOS = [
  */
 const ALTURA_PLACA = "(var(--text-corpo) + var(--u) * 8)";
 
+/** A placa pequena do lobby: 8 pixels de texto e 3 de cada lado. */
+export const ALTURA_PLACA_PEQUENA = "(var(--u) * 14)";
+
 /**
  * Moldura de cantos arredondados em pixel: os anéis retos são sombras
  * internas, os cantos são sprites com os mesmos anéis no arco, e o
@@ -107,7 +161,10 @@ export function Moldura({
 	feltro = false,
 	sombra = true,
 	titulo,
+	alturaTitulo = ALTURA_PLACA,
 	espaco = aneis.length + 2,
+	preenchimento,
+	costura,
 	className = "",
 	interior = "",
 	children,
@@ -118,26 +175,35 @@ export function Moldura({
 	feltro?: boolean;
 	sombra?: boolean;
 	titulo?: ReactNode;
+	/** A altura da placa do título, em CSS, para o conteúdo começar abaixo. */
+	alturaTitulo?: string;
 	espaco?: number;
+	/** O espaço interno, em CSS; sem ele, "espaco" pixels de cada lado. */
+	preenchimento?: string;
+	/** A cor de uma costura tracejada logo dentro dos anéis. */
+	costura?: string | undefined;
 	className?: string;
 	interior?: string;
 	children: ReactNode;
 }) {
 	const canto = mapaCanto(aneis, raio);
-	const lado = `calc(var(--u) * ${espaco})`;
+	const lado = preenchimento ?? `calc(var(--u) * ${espaco})`;
 	const estilo: CSSProperties & Record<`--${string}`, string> = {
 		clipPath: recorte(raio),
 		background: fundo ?? (feltro ? v("feltro") : "transparent"),
 		boxShadow: aneis
 			.map((cor, i) => `inset 0 0 0 calc(var(--u) * ${i + 1}) ${cor}`)
 			.join(", "),
-		padding: `${titulo ? `calc(${ALTURA_PLACA} / 2 + var(--u) * 3)` : lado} ${lado} ${lado}`,
+		// Com título, "preenchimento" tem de ser um valor só.
+		padding: titulo
+			? `max(${lado}, calc(${alturaTitulo} / 2 + var(--u) * 3)) ${lado} ${lado}`
+			: lado,
 	};
 	if (feltro) estilo["--sombra"] = v("feltro-sombra");
 	return (
 		<div
 			className={`relative flex flex-col ${sombra ? "pp-sombra-grande" : ""} ${className}`}
-			style={titulo ? { marginTop: `calc(${ALTURA_PLACA} / 2)` } : undefined}
+			style={titulo ? { marginTop: `calc(${alturaTitulo} / 2)` } : undefined}
 		>
 			<div className={`relative min-h-0 flex-1 ${interior}`} style={estilo}>
 				{CANTOS.map((c) => (
@@ -148,12 +214,22 @@ export function Moldura({
 						<Grade mapa={espelhar(canto, c.h, c.v)} />
 					</span>
 				))}
+				{costura && (
+					<span
+						aria-hidden
+						className="pointer-events-none absolute"
+						style={{
+							inset: `calc(var(--u) * ${aneis.length + 2})`,
+							border: `var(--u) dashed ${costura}`,
+						}}
+					/>
+				)}
 				{children}
 			</div>
 			{titulo && (
 				<div
 					className="absolute inset-x-0 flex justify-center"
-					style={{ top: `calc(${ALTURA_PLACA} / -2)` }}
+					style={{ top: `calc(${alturaTitulo} / -2)` }}
 				>
 					{titulo}
 				</div>
@@ -177,19 +253,40 @@ const PLACAS = {
 };
 
 /**
- * Placa de metal com texto em 28 px: títulos dos painéis, seu nome e o
- * pote. A vermelha marca a sua vez; a cinza, a vez de outro.
+ * Placa de metal com texto em 28 px: o seu nome e a sua vez na mesa. A
+ * vermelha marca a sua vez. A pequena (títulos do lobby) tem 8 pixels de
+ * texto: 18,7 px no celular, 28 px a partir do tablet.
  */
 export function Placa({
 	cor = "ouro",
+	pequena = false,
 	className = "",
 	children,
 }: {
 	cor?: keyof typeof PLACAS;
+	pequena?: boolean;
 	className?: string;
 	children: ReactNode;
 }) {
 	const placa = PLACAS[cor];
+	if (pequena)
+		return (
+			<Moldura
+				aneis={placa.aneis}
+				raio={2}
+				fundo={placa.fundo}
+				preenchimento="calc(var(--u) * 3) calc(var(--u) * 4)"
+				className={`min-w-0 ${className}`}
+				interior={`flex min-w-0 items-center whitespace-nowrap leading-none ${placa.texto}`}
+			>
+				<div
+					className="flex min-w-0 items-center gap-2 text-legenda md:text-corpo"
+					style={{ height: "calc(var(--u) * 8)" }}
+				>
+					{children}
+				</div>
+			</Moldura>
+		);
 	return (
 		<Moldura
 			aneis={placa.aneis}
@@ -284,17 +381,19 @@ export function Valores({
 		);
 	return (
 		<span className="flex flex-wrap items-end gap-x-4 gap-y-1 leading-none">
-			<span className="flex flex-col gap-1">
+			<span className="pp-grupo-voce">
 				<span className="flex items-center gap-1 text-corpo">
-					<Icone nome="saldo" /> saldo
+					<Icone nome="saldo" />
+					<span className="pp-rotulo-voce">saldo</span>
 				</span>
 				<span className="pp-numero-voce font-numero text-ouro-claro">
 					{dinheiro(assento.saldo)}
 				</span>
 			</span>
-			<span className="flex flex-col gap-1">
+			<span className="pp-grupo-voce">
 				<span className="flex items-center gap-1 text-corpo">
-					<IconeAposta cor={assento.cor} /> aposta
+					<IconeAposta cor={assento.cor} />
+					<span className="pp-rotulo-voce">aposta</span>
 				</span>
 				<span className="pp-numero-voce font-numero">{aposta}</span>
 			</span>
@@ -318,8 +417,8 @@ export function Acoes({ lista }: { lista: Assento[] }) {
 	const [pedido, setPedido] = useState<Pedido | null>(null);
 
 	return (
-		<div className="flex flex-col gap-2">
-			<div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-4 deitado:grid-cols-2">
+		<div>
+			<div className="grid grid-cols-2 gap-3 md:grid-cols-4 deitado:grid-cols-2">
 				<Botao cor="azul" disabled={!minhaVez}>
 					Passar
 				</Botao>

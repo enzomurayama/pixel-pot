@@ -1,9 +1,16 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
 import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
+import { CARTOES, type Cartao } from "./Kit.tsx";
 import { LobbyFalso } from "./LobbyFalso.tsx";
-import { VersaoFeltro } from "./VersaoFeltro.tsx";
+import {
+	DISPOSICOES,
+	type Disposicao,
+	ESTILOS_POTE,
+	type EstiloPote,
+	VersaoFeltro,
+} from "./VersaoFeltro.tsx";
 
 type Escolha = {
 	tela: Tela;
@@ -11,7 +18,20 @@ type Escolha = {
 	longos: boolean;
 	suaVez: boolean;
 	voceLider: boolean;
+	disposicao: Disposicao;
+	cartao: Cartao;
+	estiloPote: EstiloPote;
+	nome: TamanhoNome;
 };
+
+/** O tamanho dos nomes na mesa: os três tamanhos nítidos perto do corpo. */
+const NOMES = [
+	{ id: "18", nome: "18,7 px", px: "18.667px" },
+	{ id: "23", nome: "23,3 px", px: "23.333px" },
+	{ id: "28", nome: "28 px", px: "28px" },
+] as const;
+
+type TamanhoNome = (typeof NOMES)[number]["id"];
 
 const TELAS: { id: Tela; nome: string }[] = [
 	{ id: "mesa", nome: "Mesa" },
@@ -39,6 +59,26 @@ function lerEscolha(): Escolha {
 		longos: p.get("apelidos") === "longos",
 		suaVez: p.get("vez") !== "outro",
 		voceLider: p.get("lider") === "voce",
+		disposicao:
+			de(
+				DISPOSICOES.map((d) => d.id),
+				p.get("disposicao"),
+			) ?? "fileiras",
+		cartao:
+			de(
+				CARTOES.map((c) => c.id),
+				p.get("cartao"),
+			) ?? "couro",
+		estiloPote:
+			de(
+				ESTILOS_POTE.map((e) => e.id),
+				p.get("pote"),
+			) ?? "valor",
+		nome:
+			de(
+				NOMES.map((n) => n.id),
+				p.get("nome"),
+			) ?? "23",
 	};
 }
 
@@ -49,6 +89,10 @@ function gravarEscolha(e: Escolha): void {
 		apelidos: e.longos ? "longos" : "curtos",
 		vez: e.suaVez ? "sua" : "outro",
 		lider: e.voceLider ? "voce" : "outro",
+		disposicao: e.disposicao,
+		cartao: e.cartao,
+		pote: e.estiloPote,
+		nome: e.nome,
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
@@ -79,10 +123,24 @@ export function Prototipo() {
 
 	return (
 		<main
-			className={`prototipo pp-tapete flex flex-col p-2 text-texto md:p-4 ${escolha.tela === "mesa" ? "h-dvh overflow-hidden" : "min-h-dvh"}`}
+			className={`prototipo pp-tapete flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
+			style={
+				{
+					"--text-nome": NOMES.find((n) => n.id === escolha.nome)?.px,
+				} as CSSProperties
+			}
 		>
 			<Controles escolha={escolha} mudar={mudar} />
-			{escolha.tela === "mesa" && <VersaoFeltro lista={lista} />}
+			{escolha.tela === "mesa" && (
+				<VersaoFeltro
+					lista={lista}
+					visual={{
+						disposicao: escolha.disposicao,
+						cartao: escolha.cartao,
+						estiloPote: escolha.estiloPote,
+					}}
+				/>
+			)}
 			{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
 			{escolha.tela === "cartas" && <Cartas />}
 		</main>
@@ -97,7 +155,7 @@ function Controles({
 	mudar: (parte: Partial<Escolha>) => void;
 }) {
 	return (
-		<details className="fixed top-0 right-0 z-50 max-w-[22rem] bg-contorno/90 px-1 text-legenda open:p-2 open:text-corpo">
+		<details className="fixed top-0 right-0 z-50 max-h-dvh max-w-[22rem] overflow-auto bg-contorno/90 px-1 text-legenda open:p-2 open:text-corpo">
 			<summary className="cursor-pointer">protótipo</summary>
 			<div className="mt-3 flex flex-col gap-3">
 				<Grupo titulo="Tela">
@@ -108,6 +166,50 @@ function Controles({
 							ao={() => mudar({ tela: t.id })}
 						>
 							{t.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Disposição dos outros">
+					{DISPOSICOES.map((d) => (
+						<Opcao
+							key={d.id}
+							ativa={escolha.disposicao === d.id}
+							ao={() => mudar({ disposicao: d.id })}
+						>
+							{d.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Seu cartão">
+					{CARTOES.map((c) => (
+						<Opcao
+							key={c.id}
+							ativa={escolha.cartao === c.id}
+							ao={() => mudar({ cartao: c.id })}
+						>
+							{c.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Pote">
+					{ESTILOS_POTE.map((e) => (
+						<Opcao
+							key={e.id}
+							ativa={escolha.estiloPote === e.id}
+							ao={() => mudar({ estiloPote: e.id })}
+						>
+							{e.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Nomes na mesa">
+					{NOMES.map((n) => (
+						<Opcao
+							key={n.id}
+							ativa={escolha.nome === n.id}
+							ao={() => mudar({ nome: n.id })}
+						>
+							{n.nome}
 						</Opcao>
 					))}
 				</Grupo>
@@ -127,7 +229,7 @@ function Controles({
 						Curtos
 					</Opcao>
 					<Opcao ativa={escolha.longos} ao={() => mudar({ longos: true })}>
-						16 letras
+						12 letras
 					</Opcao>
 				</Grupo>
 				<Grupo titulo="Vez">

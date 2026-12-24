@@ -4,7 +4,7 @@
  */
 import type { CorFicha } from "./Sprites.tsx";
 
-export const QUANTIDADES = [3, 6, 10] as const;
+export const QUANTIDADES = [3, 6, 8, 10] as const;
 
 export type Quantidade = (typeof QUANTIDADES)[number];
 export type Tela = "mesa" | "lobby" | "cartas";
@@ -33,18 +33,21 @@ const CURTOS = [
 	"Nina",
 ];
 
-/** Apelidos de 16 caracteres, o máximo da SALA-02, com acentos. */
+/**
+ * Apelidos de até 12 caracteres, o novo máximo pedido pelo dono (a SALA-02
+ * ainda diz 16 e muda quando a E-06 fechar), com acentos.
+ */
 const LONGOS = [
-	"Maria Eduarda Sá",
-	"João Pedro Gomes",
-	"Conceição Araújo",
-	"Luís Otávio Brás",
-	"Ana Beatriz Lins",
-	"Gabriela Antunes",
-	"Sebastião Fontes",
-	"Heloísa Mendonça",
-	"Vitória Assunção",
-	"Íris Valentina M",
+	"Maria Helena",
+	"João Gabriel",
+	"Conceição Sá",
+	"Luís Otávio",
+	"Ana Beatriz",
+	"Gabriela Luz",
+	"Sebastião M.",
+	"Heloísa Melo",
+	"Vitória Lins",
+	"Íris Valente",
 ];
 
 const SALDOS = [1250, 980, 2040, 610, 1500, 0, 870, 1320, 455, 1100];
