@@ -6,13 +6,21 @@ import { Moldura } from "../pecas/Moldura.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import type { Assento } from "./assentos.ts";
+import { Contador } from "./Contador.tsx";
 
 /**
  * O seu lugar: um cartão de couro que salta do feltro, com o seu nome numa
  * placa de ouro na borda de cima e, na sua vez, uma placa vermelha ao lado
  * (guia visual, seção 8).
  */
-export function SeuLugar({ eu }: { eu: Assento }) {
+export function SeuLugar({
+	eu,
+	temTurno,
+}: {
+	eu: Assento;
+	/** Alguém tem a vez, e o tempo corre. */
+	temTurno: boolean;
+}) {
 	const { apelido, cor, lider, saldo, aposta, situacao, vez } = eu;
 	const saiu = situacao === "SAIU";
 	const eliminado = situacao === "ELIMINADO";
@@ -78,11 +86,20 @@ export function SeuLugar({ eu }: { eu: Assento }) {
 					)}
 					<span className="truncate">{apelido}</span>
 				</Placa>
-				{vez && (
+				{/* O tempo do turno fica sempre no mesmo lugar, na vez de todos. */}
+				{vez ? (
 					<Placa cor="vermelha" className="shrink-0 gap-1.5 text-nome">
 						<Sprite nome="seta-vez-pequena" caixa={8} className="sombra" />
-						sua vez
+						<span>sua vez</span>
+						{/* Já tem a seta, e o seu nome precisa do espaço. */}
+						<Contador comIcone={false} />
 					</Placa>
+				) : (
+					temTurno && (
+						<Placa cor="cinza" className="shrink-0 text-nome">
+							<Contador />
+						</Placa>
+					)
 				)}
 			</div>
 		</section>
