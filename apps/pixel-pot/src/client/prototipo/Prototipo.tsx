@@ -1,23 +1,14 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
 import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
-import {
-	CARTOES,
-	type Cartao,
-	COSTURAS,
-	type Costura,
-	PLACAS_VEZ,
-	type PlacaVez,
-} from "./Kit.tsx";
+import { COSTURAS, type Costura, PLACAS_VEZ, type PlacaVez } from "./Kit.tsx";
 import { LobbyFalso } from "./LobbyFalso.tsx";
 import {
 	AJUSTES,
 	type Ajuste,
 	DISPOSICOES,
 	type Disposicao,
-	ESTILOS_POTE,
-	type EstiloPote,
 	VersaoFeltro,
 } from "./VersaoFeltro.tsx";
 
@@ -29,21 +20,23 @@ type Escolha = {
 	voceLider: boolean;
 	disposicao: Disposicao;
 	ajuste: Ajuste;
-	cartao: Cartao;
 	costura: Costura;
 	placaVez: PlacaVez;
-	estiloPote: EstiloPote;
-	nome: TamanhoNome;
+	tapete: Tapete;
 };
 
-/** O tamanho dos nomes na mesa: os três tamanhos nítidos perto do corpo. */
-const NOMES = [
-	{ id: "18", nome: "18,7 px", px: "18.667px" },
-	{ id: "23", nome: "23,3 px", px: "23.333px" },
-	{ id: "28", nome: "28 px", px: "28px" },
+/** Os padrões do tapete roxo, para o dono comparar (prototipo.css). */
+const TAPETES = [
+	{ id: "losangos", nome: "Losangos (atual)" },
+	{ id: "naipes", nome: "Naipes" },
+	{ id: "estrelas", nome: "Brilhos" },
+	{ id: "trelica", nome: "Treliça" },
+	{ id: "escamas", nome: "Escamas" },
+	{ id: "bolinhas", nome: "Bolinhas" },
+	{ id: "listras", nome: "Listras" },
 ] as const;
 
-type TamanhoNome = (typeof NOMES)[number]["id"];
+type Tapete = (typeof TAPETES)[number]["id"];
 
 const TELAS: { id: Tela; nome: string }[] = [
 	{ id: "mesa", nome: "Mesa" },
@@ -81,11 +74,6 @@ function lerEscolha(): Escolha {
 				AJUSTES.fileiras.map((a) => a.id),
 				p.get("ajuste"),
 			) ?? "atual",
-		cartao:
-			de(
-				CARTOES.map((c) => c.id),
-				p.get("cartao"),
-			) ?? "couro",
 		costura:
 			de(
 				COSTURAS.map((c) => c.id),
@@ -95,17 +83,12 @@ function lerEscolha(): Escolha {
 			de(
 				PLACAS_VEZ.map((c) => c.id),
 				p.get("placa"),
-			) ?? "mogno",
-		estiloPote:
+			) ?? "roxa",
+		tapete:
 			de(
-				ESTILOS_POTE.map((e) => e.id),
-				p.get("pote"),
-			) ?? "valor",
-		nome:
-			de(
-				NOMES.map((n) => n.id),
-				p.get("nome"),
-			) ?? "23",
+				TAPETES.map((t) => t.id),
+				p.get("tapete"),
+			) ?? "losangos",
 	};
 }
 
@@ -118,11 +101,9 @@ function gravarEscolha(e: Escolha): void {
 		lider: e.voceLider ? "voce" : "outro",
 		disposicao: e.disposicao,
 		ajuste: e.ajuste,
-		cartao: e.cartao,
 		costura: e.costura,
 		placa: e.placaVez,
-		pote: e.estiloPote,
-		nome: e.nome,
+		tapete: e.tapete,
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
@@ -153,12 +134,7 @@ export function Prototipo() {
 
 	return (
 		<main
-			className={`prototipo pp-tapete flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
-			style={
-				{
-					"--text-nome": NOMES.find((n) => n.id === escolha.nome)?.px,
-				} as CSSProperties
-			}
+			className={`prototipo pp-tapete pp-tapete-${escolha.tapete} flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
 		>
 			<Controles escolha={escolha} mudar={mudar} />
 			{escolha.tela === "mesa" && (
@@ -167,10 +143,8 @@ export function Prototipo() {
 					visual={{
 						disposicao: escolha.disposicao,
 						ajuste: escolha.ajuste,
-						cartao: escolha.cartao,
 						costura: escolha.costura,
 						placaVez: escolha.placaVez,
-						estiloPote: escolha.estiloPote,
 					}}
 				/>
 			)}
@@ -224,17 +198,6 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Seu cartão">
-					{CARTOES.map((c) => (
-						<Opcao
-							key={c.id}
-							ativa={escolha.cartao === c.id}
-							ao={() => mudar({ cartao: c.id })}
-						>
-							{c.nome}
-						</Opcao>
-					))}
-				</Grupo>
 				<Grupo titulo="Costura do couro">
 					{COSTURAS.map((c) => (
 						<Opcao
@@ -257,25 +220,14 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Pote">
-					{ESTILOS_POTE.map((e) => (
+				<Grupo titulo="Tapete">
+					{TAPETES.map((t) => (
 						<Opcao
-							key={e.id}
-							ativa={escolha.estiloPote === e.id}
-							ao={() => mudar({ estiloPote: e.id })}
+							key={t.id}
+							ativa={escolha.tapete === t.id}
+							ao={() => mudar({ tapete: t.id })}
 						>
-							{e.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Nomes na mesa">
-					{NOMES.map((n) => (
-						<Opcao
-							key={n.id}
-							ativa={escolha.nome === n.id}
-							ao={() => mudar({ nome: n.id })}
-						>
-							{n.nome}
+							{t.nome}
 						</Opcao>
 					))}
 				</Grupo>

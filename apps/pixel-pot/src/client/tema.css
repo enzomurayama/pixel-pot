@@ -191,8 +191,8 @@
 	--font-numero: "Jersey 10", system-ui, sans-serif;
 	--text-legenda: 18.667px;
 	/*
-	 * Nomes na mesa: 2,5x da grade da fonte, entre a legenda e o corpo. O
-	 * protótipo deixa o dono trocar por 18,7 ou 28 px (--text-nome no main).
+	 * Nomes na mesa: 2,5x da grade da fonte, entre a legenda e o corpo
+	 * (23,3 px, decisão do dono).
 	 */
 	--text-nome: 23.333px;
 	--text-corpo: 28px;

@@ -47,6 +47,15 @@
 		--altura-pote: calc(var(--text-titulo) + var(--u) * 6);
 		/* A largura do assento dos outros, que desce com os degraus. */
 		--assento: calc(var(--u) * 56);
+		/*
+		 * As linhas da costura do couro que o dono compara, da mais visível
+		 * à que quase some no couro (AAP-64).
+		 */
+		--color-linha-marfim: #c7b08b;
+		--color-linha-caramelo: #dba463;
+		--color-linha-couro: #bb7547;
+		--color-linha-rosada: #ba756a;
+		--color-linha-fundida: #8e5252;
 		image-rendering: pixelated;
 		/*
 		 * No alto contraste do Windows, o navegador apaga todo box-shadow, e
@@ -76,8 +85,9 @@
 	}
 
 	/*
-	 * O tapete do cassino: losangos vazados pequenos e espaçados, em xadrez,
-	 * no tom escuro do roxo. Discreto, para não roubar a atenção da mesa.
+	 * O tapete do cassino: um padrão pequeno e espaçado no tom escuro do
+	 * roxo, discreto, para não roubar a atenção da mesa. O protótipo deixa
+	 * o dono comparar padrões (pp-tapete-*); o roxo fica.
 	 */
 	.pp-tapete {
 		--sombra: var(--color-tapete-sombra);
@@ -93,8 +103,49 @@
 		z-index: -1;
 		background-color: var(--color-tapete-sombra);
 		mask:
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM12 14h1v1h-1z'/%3E%3C/svg%3E")
-			0 0 / calc(var(--u) * 16) calc(var(--u) * 16) repeat;
+			var(--padrao) 0 0 / var(--padrao-tamanho) var(--padrao-tamanho) repeat;
+	}
+
+	/* Losangos vazados em xadrez (o de antes). */
+	.pp-tapete-losangos {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM12 14h1v1h-1z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 16);
+	}
+
+	/* Os quatro naipes do baralho, em fileiras alternadas. */
+	.pp-tapete-naipes {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath d='M7 4h1v1h-1zM6 5h3v1h-3zM21 5h2v1h-2zM24 5h2v1h-2zM5 6h5v1h-5zM20 6h7v1h-7zM4 7h7v1h-7zM20 7h7v1h-7zM4 8h7v1h-7zM21 8h5v1h-5zM7 9h1v1h-1zM22 9h3v1h-3zM6 10h3v1h-3zM23 10h1v1h-1zM0 20h1v1h-1zM15 20h1v1h-1zM30 20h2v1h-2zM0 21h1v1h-1zM14 21h3v1h-3zM30 21h2v1h-2zM1 22h2v1h-2zM13 22h5v1h-5zM28 22h2v1h-2zM31 22h1v1h-1zM0 23h3v1h-3zM12 23h7v1h-7zM28 23h4v1h-4zM1 24h2v1h-2zM13 24h5v1h-5zM28 24h2v1h-2zM31 24h1v1h-1zM14 25h3v1h-3zM31 25h1v1h-1zM0 26h1v1h-1zM15 26h1v1h-1zM30 26h2v1h-2z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 32);
+	}
+
+	/* Brilhos de quatro pontas e pontinhos. */
+	.pp-tapete-estrelas {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M6 3h1v1h-1zM6 4h1v1h-1zM5 5h3v1h-3zM3 6h3v1h-3zM7 6h3v1h-3zM18 6h1v1h-1zM5 7h3v1h-3zM6 8h1v1h-1zM6 9h1v1h-1zM18 15h1v1h-1zM18 16h1v1h-1zM17 17h3v1h-3zM6 18h1v1h-1zM15 18h3v1h-3zM19 18h3v1h-3zM17 19h3v1h-3zM18 20h1v1h-1zM18 21h1v1h-1z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 24);
+	}
+
+	/* Uma treliça de linhas diagonais. */
+	.pp-tapete-trelica {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM11 0h1v1h-1zM1 1h1v1h-1zM10 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM5 5h2v1h-2zM5 6h2v1h-2zM4 7h1v1h-1zM7 7h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM2 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM0 11h1v1h-1zM11 11h1v1h-1z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 12);
+	}
+
+	/* Escamas em leque, como num salão art déco. */
+	.pp-tapete-escamas {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M5 0h6v1h-6zM3 1h3v1h-3zM10 1h3v1h-3zM2 2h2v1h-2zM12 2h2v1h-2zM1 3h2v1h-2zM13 3h2v1h-2zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h2v1h-2zM14 5h2v1h-2zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h3v1h-3zM13 8h3v1h-3zM2 9h3v1h-3zM11 9h3v1h-3zM4 10h2v1h-2zM10 10h2v1h-2zM5 11h2v1h-2zM9 11h2v1h-2zM6 12h1v1h-1zM9 12h1v1h-1zM6 13h4v1h-4zM7 14h2v1h-2zM7 15h2v1h-2z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 16);
+	}
+
+	/* Bolinhas em xadrez. */
+	.pp-tapete-bolinhas {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M3 2h2v1h-2zM2 3h4v1h-4zM2 4h4v1h-4zM3 5h2v1h-2zM11 10h2v1h-2zM10 11h4v1h-4zM10 12h4v1h-4zM11 13h2v1h-2z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 16);
+	}
+
+	/* Listras finas, uma cheia e uma pontilhada. */
+	.pp-tapete-listras {
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM6 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM6 9h1v1h-1zM0 10h1v1h-1zM0 11h1v1h-1z'/%3E%3C/svg%3E");
+		--padrao-tamanho: calc(var(--u) * 12);
 	}
 
 	/* Sombra projetada de um sprite ou painel na superfície embaixo. */
@@ -422,22 +473,22 @@
 	}
 
 	/*
-	 * Ao redor em oval: os assentos e o pote ficam onde posicionarOval
+	 * Ao redor, na borda: os assentos e o pote ficam onde posicionarBorda
 	 * (VersaoFeltro) mediu, em pixels inteiros.
 	 */
-	.pp-oval {
+	.pp-borda {
 		position: relative;
 		flex: 1 1 0;
 		min-height: 0;
 	}
 
-	.pp-oval-assentos > li {
+	.pp-borda-assentos > li {
 		position: absolute;
 		left: var(--x, 0);
 		top: var(--y, 0);
 	}
 
-	.pp-oval-centro {
+	.pp-borda-centro {
 		position: absolute;
 		left: var(--x, 0);
 		top: var(--y, 0);
@@ -448,31 +499,22 @@
 	}
 
 	/*
-	 * O oval que não coube some, e no lugar entram as laterais altas
-	 * (OvalOuLaterais). Sem classes de display do Tailwind nas duas caixas,
-	 * para estas regras valerem.
+	 * A borda que não coube some, e no lugar entra o "ao redor" de antes
+	 * (Borda). Sem classes de display do Tailwind nas duas caixas, para
+	 * estas regras valerem.
 	 */
-	.pp-oval[data-cheio] {
+	.pp-borda[data-cheio] {
 		display: none;
 	}
 
-	/*
-	 * Laterais altas no último aperto: as colunas se encostam. O assento já
-	 * tem folga dos lados (o conteúdo é centrado), e assim três cabem num
-	 * celular deitado de 640 px.
-	 */
-	.pp-minima .pp-laterais {
-		--e-item: 0px;
-	}
-
-	.pp-oval-reserva {
+	.pp-borda-reserva {
 		display: flex;
 		flex: 1 1 0;
 		flex-direction: column;
 		min-height: 0;
 	}
 
-	.pp-oval:not([data-cheio]) + .pp-oval-reserva {
+	.pp-borda:not([data-cheio]) + .pp-borda-reserva {
 		display: none;
 	}
 
