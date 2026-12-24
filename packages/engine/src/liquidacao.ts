@@ -149,13 +149,14 @@ export function liquidar(
 		return {
 			...estado,
 			fase: "FIM",
-			mesa: { lugares, rodada: null, ultimaRodada, vencedores },
+			mesa: { ...mesa, lugares, rodada: null, ultimaRodada, vencedores },
 		};
 	}
 	return {
 		...estado,
 		fase: "APOSTAS",
 		mesa: {
+			...mesa,
 			...comecarRodada(lugares, proximaOrdem, numero + 1, configuracao, agora),
 			ultimaRodada,
 			vencedores,

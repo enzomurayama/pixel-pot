@@ -4,6 +4,7 @@ import type {
 	Estado,
 	Fase,
 	IdJogador,
+	Jogador,
 	Mesa,
 	ResultadoRodada,
 } from "./estado.ts";
@@ -40,6 +41,11 @@ export type VisaoMesa = {
 	ultimaRodada: ResultadoRodada | null;
 	/** Os vencedores da partida; vazio até o FIM (ELI-01, ELI-08). */
 	vencedores: IdJogador[];
+	/**
+	 * Quem o líder tirou da sala nesta partida. Não está em `jogadores` nem em
+	 * `lugares`, mas `ultimaRodada` e `vencedores` ainda podem citá-lo.
+	 */
+	removidos: Jogador[];
 };
 
 export type VisaoJogador = {
@@ -88,6 +94,7 @@ function visaoDaMesa({
 	rodada,
 	ultimaRodada,
 	vencedores,
+	removidos,
 }: Mesa): VisaoMesa {
 	const participantes = rodada?.participantes ?? [];
 	return {
@@ -116,5 +123,6 @@ function visaoDaMesa({
 		maiorAposta: rodada === null ? 0 : maiorApostaDa(rodada),
 		ultimaRodada,
 		vencedores,
+		removidos,
 	};
 }

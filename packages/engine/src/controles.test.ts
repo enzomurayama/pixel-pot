@@ -303,6 +303,21 @@ describe("INA-04 remover jogador", () => {
 		expect(lobby.jogadores.map(({ id }) => id)).toEqual(["j1", "j2"]);
 	});
 
+	it("os resultados ainda dizem o nome de quem foi removido", () => {
+		const { estado, a } = comLiderNoFim(3);
+		const real = ateRodadaReal(estado);
+		const jogador = estado.jogadores.find(({ id }) => id === a);
+
+		const rodada2 = aceito(vencendo(real, a), remover(a));
+		const fim = aceito(aceito(real, vencer(a)), remover(a));
+
+		for (const depois of [rodada2, fim]) {
+			expect(visaoDoJogador(depois, "j1").mesa?.removidos).toEqual([jogador]);
+		}
+		expect(mesaDe(rodada2).ultimaRodada?.recebidos[0]?.id).toBe(a);
+		expect(mesaDe(fim).vencedores).toEqual([a]);
+	});
+
 	it("o líder não remove a si mesmo, nem quem não está na sala", () => {
 		expect(mandar(salaDe(2), remover("j1"))).toEqual({
 			ok: false,

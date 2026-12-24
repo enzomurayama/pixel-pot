@@ -486,6 +486,7 @@ describe("ARQ-07 a visão no FIM", () => {
 				eliminados: [a],
 			},
 			vencedores: [b],
+			removidos: [],
 		});
 	});
 });

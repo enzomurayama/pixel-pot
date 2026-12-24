@@ -1,6 +1,6 @@
 import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
-import type { Estado, IdJogador, Lugar } from "./estado.ts";
+import type { Estado, IdJogador } from "./estado.ts";
 import { devolucoesDa, liquidar } from "./liquidacao.ts";
 import { emRodada } from "./mesa.ts";
 import { sairDaRodada } from "./rodada.ts";
@@ -90,17 +90,19 @@ function remover(
 	if (jogador === estado.idLider) {
 		return "LIDER_NAO_SE_REMOVE";
 	}
-	const outros = <T extends { id: IdJogador }>(lista: readonly T[]) =>
-		lista.filter(({ id }) => id !== jogador);
-	const jogadores = outros(estado.jogadores);
-	if (jogadores.length === estado.jogadores.length) {
+	const { mesa, jogadores } = estado;
+	const removido = jogadores.find(({ id }) => id === jogador);
+	if (removido === undefined) {
 		return "JOGADOR_FORA_DA_SALA";
 	}
-	const { mesa } = estado;
 	const semEle: Estado = {
 		...estado,
-		jogadores,
-		mesa: mesa && { ...mesa, lugares: outros<Lugar>(mesa.lugares) },
+		jogadores: jogadores.filter(({ id }) => id !== jogador),
+		mesa: mesa && {
+			...mesa,
+			lugares: mesa.lugares.filter(({ id }) => id !== jogador),
+			removidos: [...mesa.removidos, removido],
+		},
 	};
 	return emRodada(semEle) ? sairDaRodada(semEle, jogador, agora) : semEle;
 }

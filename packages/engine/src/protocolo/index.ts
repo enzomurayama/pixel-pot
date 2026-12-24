@@ -11,7 +11,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 6;
+export const VERSAO_PROTOCOLO = 7;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -120,6 +120,12 @@ const _todosOsCodigos: [
 	? true
 	: false = true;
 
+const esquemaVisaoJogador = z.object({
+	id: z.string(),
+	apelido: z.string(),
+	cor: esquemaCorFicha,
+});
+
 const esquemaVisaoMesa = z.object({
 	rodada: z.number().int().positive(),
 	lugares: z.array(
@@ -138,6 +144,7 @@ const esquemaVisaoMesa = z.object({
 	maiorAposta: z.number(),
 	ultimaRodada: esquemaResultadoRodada.nullable(),
 	vencedores: z.array(z.string()),
+	removidos: z.array(esquemaVisaoJogador),
 }) satisfies z.ZodType<VisaoMesa>;
 
 export const esquemaVisao = z.object({
@@ -146,9 +153,7 @@ export const esquemaVisao = z.object({
 	fase: z.enum(FASES),
 	eu: z.string().nullable(),
 	idLider: z.string().nullable(),
-	jogadores: z.array(
-		z.object({ id: z.string(), apelido: z.string(), cor: esquemaCorFicha }),
-	),
+	jogadores: z.array(esquemaVisaoJogador),
 	configuracao: esquemaConfiguracao,
 	mesa: esquemaVisaoMesa.nullable(),
 }) satisfies z.ZodType<VisaoJogador>;

@@ -197,6 +197,26 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
+	it("INA-04: todo id da mesa tem apelido, também depois de uma remoção", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				for (const { mesa, jogadores } of jogar(roteiro).estados) {
+					const nomes = [...jogadores, ...(mesa?.removidos ?? [])].map(
+						({ id }) => id,
+					);
+					expect(nomes).toEqual(
+						expect.arrayContaining([
+							...(mesa?.lugares ?? []).map(({ id }) => id),
+							...(mesa?.ultimaRodada?.recebidos ?? []).map(({ id }) => id),
+							...(mesa?.ultimaRodada?.eliminados ?? []),
+							...(mesa?.vencedores ?? []),
+						]),
+					);
+				}
+			}),
+		);
+	});
+
 	it("CONF-03: cada prévia bate com o saldo depois do comando", () => {
 		fc.assert(
 			fc.property(roteiros, (roteiro) => {

@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 6;
+export const VERSAO_ESQUEMA = 7;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -99,6 +99,8 @@ export const esquemaMesa = z.object({
 	ultimaRodada: esquemaResultadoRodada.nullable(),
 	/** Os vencedores da partida; vazio até o FIM. */
 	vencedores: z.array(z.string().min(1)),
+	/** Quem o líder tirou da sala nesta partida: os resultados ainda o citam. */
+	removidos: z.array(esquemaJogador),
 });
 
 export const esquemaEstado = z.object({
