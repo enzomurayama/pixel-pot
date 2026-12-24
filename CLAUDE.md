@@ -5,6 +5,7 @@ O Pixel Pot é uma mesa de apostas virtual, em pixel art, para jogos de cartas p
 - [Especificação](docs/especificacao-projeto.md): as regras do jogo, a arquitetura e as decisões.
 - [Roteiro do MVP](docs/roteiro-mvp.md): as etapas `E-xx`, em ordem, até o MVP no ar.
 - [Glossário](GLOSSARY.md): o vocabulário do domínio.
+- [Guia visual](docs/guia-visual.md): a paleta, a fonte, o layout e as regras de estilo, com as decisões do protótipo visual.
 
 ## Precedência
 

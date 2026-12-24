@@ -770,7 +770,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Responsável:** agente, com o aval do dono
 - **Depende de:** —
 - **Regras:** —
-- **Escopo:** o agente lê o `SKILL.md` e os scripts de `pixelfx` e `codixel` e aponta o que é arriscado. Com o aval do dono, faz o commit no repositório de skills (`~/Downloads/repos/skills`) e as instala. A seção 11.1 da especificação passa a dizer que as duas estão instaladas.
+- **Escopo:** o agente lê o `SKILL.md` e os scripts de `pixelfx` e `codixel` e aponta o que é arriscado. Com o aval do dono, faz o commit no repositório de skills (`~/Downloads/Projects/skills`) e as instala. A seção 11.1 da especificação passa a dizer que as duas estão instaladas.
 - **Fora:** `pixel-art-animator` e `css-animation-skill`, que ficam de fora.
 - **Pronto quando:**
   - o dono aprovou a revisão;

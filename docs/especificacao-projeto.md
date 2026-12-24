@@ -435,7 +435,7 @@ A stack foi sugerida e não houve objeção. **[Padrão]** A validação está n
 | Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer (0.5.10 ou mais recente) e **hibernação de WebSocket ligada**; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
 | Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin` 2.x, configurado no `cloudflare.config.ts`), domínio `pixel-pot.<conta>.workers.dev` |
 | Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `cf deploy` (o Wrangler não publica builds do plugin 2.x) |
-| Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura, com mínimo de 90% de linhas e de ramos no `engine`; Playwright só com o Chromium (vários contextos simulando jogadores). A estratégia por etapa está na seção 3 do [roteiro](roteiro-mvp.md) |
+| Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura, com mínimo de 90% de linhas e de ramos no `engine`; Playwright com o Chromium (vários contextos simulando jogadores) e, só no teste de nitidez da arte (E-47 do roteiro), também com o WebKit. A estratégia por etapa está na seção 3 do [roteiro](roteiro-mvp.md) |
 | CI | GitHub Actions, com Node lido do `.nvmrc`: roda os testes e, se passarem, faz o `cf deploy` (token da Cloudflare nos segredos do repositório) |
 | Logs | Log de eventos no Durable Object (histórico do jogo, ARQ-04) + Workers Logs (erros operacionais) |
 
@@ -453,6 +453,9 @@ pixel-pot/
 ├── e2e/                 # Playwright simulando vários jogadores
 ├── docs/especificacao-projeto.md  # este documento
 ├── docs/roteiro-mvp.md  # roteiro de implementação do MVP
+├── docs/guia-visual.md  # guia visual: paleta, fonte, layout e regras de estilo
+├── docs/adr/            # registros de decisões de arquitetura
+├── GLOSSARY.md          # o vocabulário do domínio
 ├── LICENSE              # MIT
 ├── .nvmrc               # Node 26
 ├── biome.json
@@ -491,7 +494,7 @@ pixel-pot/
 
 ### 11.1 Skills públicas do Claude Code relevantes (não instaladas)
 
-Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório de skills, em `~/Downloads/repos/skills`, e só depois é instalada.
+Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório de skills, em `~/Downloads/Projects/skills`, e só depois é instalada.
 
 - **pixelfx** (`patch-gg/pixelfx`): cerca de 244 efeitos em pixel art feitos em código, com uma categoria de UI. É a mais útil para efeitos de vitória, aprimoramento e eliminação.
 - **codixel** (`mankidev/codixel`): sprites, avatares, ícones e efeitos.
