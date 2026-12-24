@@ -1,0 +1,210 @@
+/*
+ * A mesa (guia visual, seções 4, 5 e 8). Os espaços são variáveis, para os
+ * degraus de aperto (aperto.ts) descerem um tamanho de cada vez:
+ *
+ * --e-linha: entre as linhas de um item (nome e valores);
+ * --e-item:  entre itens irmãos (assentos, pilhas e valor);
+ * --e-bloco: entre blocos (os outros, o pote, o seu cartão);
+ * --e-borda: por dentro da borda do feltro.
+ */
+@layer components {
+	.mesa {
+		--sombra: var(--color-feltro-sombra);
+		--e-linha: calc(var(--u) * 4);
+		--e-item: calc(var(--u) * 6);
+		--e-bloco: calc(var(--u) * 8);
+		--e-borda: calc(var(--u) * 8);
+		/* A largura do assento dos outros: fixa, para as fileiras alinharem. */
+		--assento: calc(var(--u) * 56);
+		/* O alto da mesa guarda o lugar da seta de quem se senta nele. */
+		padding: max(var(--e-borda), calc(var(--u) * 9)) var(--e-borda)
+			var(--e-borda);
+	}
+
+	/* O trilho de mogno, com 8 pixels, e a bandeja do pote encaixada nele. */
+	.trilho {
+		padding: calc(var(--u) * 8);
+	}
+
+	.trilho-com-bandeja {
+		--meia-bandeja: calc((var(--text-titulo) + var(--u) * 10) / 2);
+		margin-top: var(--meia-bandeja);
+		padding-top: max(
+			calc(var(--u) * 8),
+			calc(var(--meia-bandeja) + var(--u) * 3)
+		);
+	}
+
+	.bandeja {
+		padding: calc(var(--u) * 5) calc(var(--u) * 8);
+	}
+
+	/* No notebook, os nomes têm no mínimo 28 px, e o assento acompanha. */
+	@media (min-width: 1024px) {
+		.mesa {
+			--assento: max(calc(var(--u) * 56), 160px);
+		}
+	}
+
+	/*
+	 * Os degraus, cada um somado ao anterior. O primeiro só desce os espaços;
+	 * os botões e a margem da tela não descem.
+	 */
+	.mesa-apertada {
+		--e-linha: calc(var(--u) * 2);
+		--e-item: calc(var(--u) * 4);
+		--e-bloco: calc(var(--u) * 6);
+		--e-borda: calc(var(--u) * 6);
+	}
+
+	/* Os valores dos outros do tamanho dos nomes, e o seu cartão numa linha. */
+	.mesa-compacta {
+		--e-item: calc(var(--u) * 2);
+		--assento: calc(var(--u) * 50);
+	}
+
+	/* Os valores dos outros no menor tamanho. */
+	.mesa-minima {
+		--e-borda: calc(var(--u) * 4);
+		--assento: calc(var(--u) * 46);
+	}
+
+	/* O último recurso: só a lista dos outros rola. */
+	.mesa-transborda [data-reserva] {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	[data-reserva]:focus-visible {
+		outline: var(--u) solid var(--color-ouro-claro);
+		outline-offset: var(--u);
+	}
+
+	/*
+	 * Entre duas fileiras da reserva cabe a seta da vez, com 3 pixels até o
+	 * assento de cima, para ela nunca parecer dele.
+	 */
+	.mesa-fileiras {
+		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
+	}
+
+	/*
+	 * Cresce com um valor longo, e nunca com o nome, que se corta: o nome não
+	 * conta na largura.
+	 */
+	.assento {
+		width: max-content;
+		min-width: var(--assento);
+	}
+
+	.assento-nome {
+		width: 0;
+		min-width: 100%;
+	}
+
+	.assento-valores {
+		font-size: var(--text-corpo);
+	}
+
+	/* Os nomes crescem com a arte: no monitor grande passariam de 28 px. */
+	.mesa-compacta .assento-valores {
+		font-size: min(var(--text-nome), var(--text-corpo));
+	}
+
+	.mesa-minima .assento-valores {
+		font-size: var(--text-legenda);
+	}
+
+	/* A placa do seu nome fica metade para fora da borda de cima do cartão. */
+	.cartao {
+		--meia-placa: calc((var(--text-nome) + var(--u) * 8) / 2);
+		padding-top: var(--meia-placa);
+	}
+
+	/* 3 pixels de borda, 2 até a costura e um bloco de espaço. */
+	.cartao-couro {
+		--lado: calc(var(--u) * 5 + var(--e-bloco));
+		padding: max(var(--lado), calc(var(--meia-placa) + var(--u) * 3))
+			var(--lado) var(--lado);
+	}
+
+	/*
+	 * O seu cartão: o saldo e a aposta com o rótulo em cima do número e, no
+	 * degrau compacto, numa linha só, sem rótulo. O espaço entre os dois não
+	 * aperta: se não couber, a mesa desce um degrau.
+	 */
+	.cartao-valores {
+		column-gap: calc(var(--u) * 10);
+	}
+
+	@container (min-width: 24rem) {
+		.cartao-valores {
+			column-gap: calc(var(--u) * 12);
+		}
+	}
+
+	.cartao-valor {
+		display: flex;
+		flex-direction: column;
+		gap: calc(var(--u) * 2);
+	}
+
+	.cartao-numero {
+		font-size: var(--text-numero);
+	}
+
+	.mesa-compacta .cartao-valor {
+		flex-direction: row;
+		align-items: center;
+		gap: calc(var(--u) * 3);
+	}
+
+	.mesa-compacta .cartao-numero {
+		font-size: var(--text-titulo);
+	}
+
+	.mesa-compacta .cartao-rotulo {
+		display: none;
+	}
+
+	/* Um valor de muitos dígitos encolhe os dois números, para caberem. */
+	[data-menor="corpo"] .cartao-numero {
+		font-size: var(--text-corpo);
+	}
+
+	[data-menor="legenda"] .cartao-numero {
+		font-size: var(--text-legenda);
+	}
+
+	/*
+	 * As placas do seu cartão ficam metade no feltro e metade no couro: a
+	 * sombra delas escurece o que está embaixo, em vez de pintar o verde do
+	 * feltro em cima do couro.
+	 */
+	.sobre-couro {
+		--sombra: color-mix(in srgb, var(--color-contorno) 55%, transparent);
+	}
+
+	/*
+	 * O pote ocupa a altura que sobra no meio da mesa. As partes vêm de baixo
+	 * para cima (o valor primeiro, as pilhas em cima) e quebram em colunas: se
+	 * as pilhas não cabem na altura, vão para uma segunda coluna, fora da
+	 * área, e só o valor fica.
+	 */
+	.pote {
+		display: flex;
+		flex: 1 1 0%;
+		flex-flow: column-reverse wrap;
+		align-content: flex-start;
+		justify-content: center;
+		gap: var(--e-linha);
+		min-height: calc(var(--text-titulo) + var(--u) * 6);
+		overflow: hidden;
+	}
+
+	.pote > * {
+		display: flex;
+		width: 100%;
+		justify-content: center;
+	}
+}

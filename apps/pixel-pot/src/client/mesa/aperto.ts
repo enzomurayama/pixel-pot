@@ -1,0 +1,223 @@
+import { type RefObject, useLayoutEffect } from "react";
+import { type Borda, sentarNaBorda } from "./borda.ts";
+
+/*
+ * A mesa nunca rola (guia visual, seção 8): quando não cabe, ela aperta em
+ * degraus, um de cada vez, até caber. A medida é feita no DOM, antes da
+ * pintura, sem passar pelo React; o que cada degrau muda está no mesa.css.
+ *
+ * As caixas se acham pelo atributo: `data-mesa`, `data-borda` (os outros em
+ * volta), `data-reserva` (a disposição de quando a borda não cabe),
+ * `data-centro` (o lugar do pote), `data-pilhas` e `data-valores` (o saldo e a
+ * aposta do seu cartão, que com o celular deitado fica fora da mesa).
+ */
+
+/**
+ * Do mais leve ao último recurso: os espaços; os valores dos outros e o seu
+ * cartão; os valores no menor tamanho; e, por fim, a lista dos outros rola.
+ */
+const DEGRAUS = [
+	"mesa-apertada",
+	"mesa-compacta",
+	"mesa-minima",
+	"mesa-transborda",
+];
+
+/** Quanto o conteúdo pode passar da caixa por arredondamento, em px. */
+const TOLERANCIA = 1;
+
+const passaNaLargura = (caixa: HTMLElement) =>
+	caixa.scrollWidth > caixa.clientWidth + TOLERANCIA;
+const passaNaAltura = (caixa: HTMLElement) =>
+	caixa.scrollHeight > caixa.clientHeight + TOLERANCIA;
+
+/** Aperta a mesa até caber, a cada mudança de conteúdo, tamanho ou fonte. */
+export function useAperto(raiz: RefObject<HTMLElement | null>): void {
+	// Sem dependências: todo render pode ter mudado o conteúdo.
+	useLayoutEffect(() => {
+		if (raiz.current !== null) {
+			apertar(raiz.current);
+		}
+	});
+
+	useLayoutEffect(() => {
+		const { current } = raiz;
+		if (current === null) {
+			return;
+		}
+		const medir = () => apertar(current);
+		const observador = new ResizeObserver(medir);
+		observador.observe(current);
+		document.fonts.addEventListener("loadingdone", medir);
+		return () => {
+			observador.disconnect();
+			document.fonts.removeEventListener("loadingdone", medir);
+		};
+	}, [raiz]);
+}
+
+function apertar(raiz: HTMLElement): void {
+	const mesa = raiz.querySelector<HTMLElement>("[data-mesa]");
+	const borda = raiz.querySelector<HTMLElement>("[data-borda]");
+	const reserva = raiz.querySelector<HTMLElement>("[data-reserva]");
+	const valores = raiz.querySelector<HTMLElement>("[data-valores]");
+	if (mesa === null || borda === null || reserva === null) {
+		return;
+	}
+	const rolagem = reserva.scrollTop;
+	reserva.style.maxHeight = "";
+	reserva.removeAttribute("tabindex");
+
+	/*
+	 * Também conta o que passa para os lados: um assento mais largo que a
+	 * coluna dele invade a vizinha. O seu cartão conta só na largura: as
+	 * letras, com entrelinha 1, passam da altura da caixa sem cortar. No
+	 * degrau mínimo, os números dele encolhem antes de a mesa desistir.
+	 */
+	const cabeNaMesa = () =>
+		(valores === null ||
+			!mesa.contains(valores) ||
+			caberNoCartao(valores, mesa.classList.contains("mesa-minima"))) &&
+		![mesa, borda, reserva].some(
+			(caixa) => passaNaLargura(caixa) || passaNaAltura(caixa),
+		);
+
+	/** Desce os degraus até caber; false se só couber rolando. */
+	const descer = (cabe: () => boolean): boolean => {
+		mesa.classList.remove(...DEGRAUS);
+		for (const degrau of DEGRAUS) {
+			if (cabe()) {
+				return true;
+			}
+			mesa.classList.add(degrau);
+		}
+		return false;
+	};
+
+	mostrar(borda, reserva);
+	// A borda se posiciona antes de medir: as posições do degrau anterior
+	// ficariam fora da caixa.
+	if (!descer(() => posicionar(borda) && cabeNaMesa())) {
+		mostrar(reserva, borda);
+		if (!descer(cabeNaMesa)) {
+			rolar(reserva, rolagem);
+		}
+	}
+	if (valores !== null && !mesa.contains(valores)) {
+		caberNoCartao(valores, true);
+	}
+	// Fichas nunca encolhem: as pilhas que não cabem na largura somem.
+	for (const pilhas of mesa.querySelectorAll<HTMLElement>("[data-pilhas]")) {
+		pilhas.hidden = false;
+		pilhas.hidden = passaNaLargura(pilhas);
+	}
+}
+
+function mostrar(uma: HTMLElement, outra: HTMLElement): void {
+	uma.hidden = false;
+	outra.hidden = true;
+}
+
+/**
+ * O saldo e a aposta do seu cartão cabem numa linha? Com `encolher`, os
+ * números descem de tamanho até caberem.
+ */
+function caberNoCartao(valores: HTMLElement, encolher: boolean): boolean {
+	delete valores.dataset.menor;
+	for (const tamanho of encolher ? ["corpo", "legenda"] : []) {
+		if (!passaNaLargura(valores)) {
+			return true;
+		}
+		valores.dataset.menor = tamanho;
+	}
+	return !passaNaLargura(valores);
+}
+
+/** Mede os assentos e senta cada um na sua vaga; false se não couberem. */
+function posicionar(borda: HTMLElement): boolean {
+	const assentos = [...borda.querySelectorAll<HTMLElement>("li")];
+	const centro = borda.querySelector<HTMLElement>("[data-centro]");
+	const mesa = borda.parentElement;
+	if (centro === null || mesa === null) {
+		return false;
+	}
+	const estilo = getComputedStyle(borda);
+	const px = (variavel: string) =>
+		Number.parseFloat(estilo.getPropertyValue(variavel));
+	const u = px("--u");
+	const { paddingTop, paddingLeft } = getComputedStyle(mesa);
+	const assento = {
+		largura: Math.max(0, ...assentos.map((a) => a.offsetWidth)),
+		altura: Math.max(0, ...assentos.map((a) => a.offsetHeight)),
+	};
+	const lugares = sentarNaBorda(assentos.length, {
+		largura: borda.clientWidth,
+		altura: borda.clientHeight,
+		recuo: Math.max(
+			0,
+			Number.parseFloat(paddingTop) - Number.parseFloat(paddingLeft),
+		),
+		assento,
+		seta: u * 7,
+		folga: u * 2,
+		pote: centro.hasChildNodes()
+			? { largura: u * 30, altura: px("--text-titulo") + u * 6 }
+			: null,
+	});
+	if (lugares === null) {
+		return false;
+	}
+	aplicar(lugares, assentos, assento.largura, centro);
+	return true;
+}
+
+/** Em pixels inteiros do aparelho, para o texto e a arte ficarem nítidos. */
+function aplicar(
+	{ vagas, centro: { x, y, largura, altura } }: Borda,
+	assentos: readonly HTMLElement[],
+	larguraDaVaga: number,
+	centro: HTMLElement,
+): void {
+	const inteiro = (px: number) =>
+		`${Math.round(px * devicePixelRatio) / devicePixelRatio}px`;
+	for (const [i, vaga] of vagas.entries()) {
+		const assento = assentos[i];
+		if (assento !== undefined) {
+			const folga = (larguraDaVaga - assento.offsetWidth) / 2;
+			assento.style.left = inteiro(vaga.x + folga);
+			assento.style.top = inteiro(vaga.y);
+		}
+	}
+	centro.style.left = inteiro(x);
+	centro.style.top = inteiro(y);
+	centro.style.width = inteiro(largura);
+	centro.style.height = inteiro(altura);
+}
+
+/**
+ * O último recurso: a lista dos outros rola, e entra no Tab, para rolar pelo
+ * teclado. Para ninguém achar que ela acaba ali, a altura corta um assento, a
+ * 60% dele. Com o pote dentro da lista, o corte o esconderia: ela rola inteira.
+ */
+function rolar(lista: HTMLElement, rolagem: number): void {
+	if (!passaNaAltura(lista)) {
+		return;
+	}
+	lista.tabIndex = 0;
+	const temPote =
+		lista.querySelector("[data-centro]")?.hasChildNodes() ?? false;
+	if (!temPote) {
+		lista.scrollTop = 0;
+		const topo = lista.getBoundingClientRect().top;
+		const cortes = [...lista.querySelectorAll("li")]
+			.map((assento) => {
+				const { top, height } = assento.getBoundingClientRect();
+				return top - topo + height * 0.6;
+			})
+			.filter((corte) => corte <= lista.clientHeight);
+		if (cortes.length > 0) {
+			lista.style.maxHeight = `${Math.floor(Math.max(...cortes))}px`;
+		}
+	}
+	lista.scrollTop = rolagem;
+}
