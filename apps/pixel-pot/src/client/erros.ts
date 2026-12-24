@@ -1,4 +1,4 @@
-import type { CodigoErro } from "@pixel-pot/engine";
+import { type CodigoErro, TAMANHO_MAXIMO_APELIDO } from "@pixel-pot/engine";
 
 /**
  * O texto de cada código de erro. É um Record: um código novo sem tradução
@@ -6,8 +6,7 @@ import type { CodigoErro } from "@pixel-pot/engine";
  */
 export const mensagensDeErro: Record<CodigoErro, string> = {
 	VERSAO_ANTIGA: "A sala mudou antes do seu pedido. Confira e tente de novo.",
-	APELIDO_INVALIDO:
-		"O apelido precisa ter de 1 a 16 caracteres, sem espaço no começo nem no fim.",
+	APELIDO_INVALIDO: `O apelido precisa ter de 1 a ${TAMANHO_MAXIMO_APELIDO} caracteres, sem espaço no começo nem no fim.`,
 	APELIDO_EM_USO: "Já tem alguém com esse apelido na sala.",
 	SALA_CHEIA: "A sala está cheia: são no máximo 10 jogadores.",
 	JOGADOR_JA_SENTADO: "Você já tem um assento nesta sala.",

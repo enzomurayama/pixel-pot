@@ -32,6 +32,8 @@ function comVisao(campos: Partial<VisaoJogador> = {}): EstadoSala {
 	});
 }
 
+const enzo = { id: "j1", apelido: "Enzo", cor: "azul" } as const;
+
 const entrar = { tipo: "ENTRAR", apelido: "Enzo" } as const;
 
 describe("estado da sala no cliente", () => {
@@ -164,20 +166,20 @@ describe("estado da sala no cliente", () => {
 	it("SALA-08: com token, a visão de visitante da conexão nova fica guardada até a resposta do RECONECTAR", () => {
 		const sentado = comVisao({
 			eu: "j1",
-			jogadores: [{ id: "j1", apelido: "Enzo" }],
+			jogadores: [enzo],
 		});
 		const reaberto = abriu(fechou(sentado, 1006), true);
 
 		const comVisitante = receber(reaberto, {
 			tipo: "VISAO",
-			visao: visao({ jogadores: [{ id: "j1", apelido: "Enzo" }] }),
+			visao: visao({ jogadores: [enzo] }),
 		});
 		expect(comVisitante.visao?.eu).toBe("j1");
 		expect(podeEnviar(comVisitante)).toBe(false);
 
 		const devolvido = receber(comVisitante, {
 			tipo: "VISAO",
-			visao: visao({ eu: "j1", jogadores: [{ id: "j1", apelido: "Enzo" }] }),
+			visao: visao({ eu: "j1", jogadores: [enzo] }),
 		});
 		expect(devolvido.visao?.eu).toBe("j1");
 		expect(devolvido.aguardandoAssento).toBe(false);
