@@ -45,6 +45,8 @@
 		--e-borda: calc(var(--u) * 8);
 		/* Altura mínima do pote: só o valor, sem as pilhas. */
 		--altura-pote: calc(var(--text-titulo) + var(--u) * 6);
+		/* A largura do assento dos outros, que desce com os degraus. */
+		--assento: calc(var(--u) * 56);
 		image-rendering: pixelated;
 		/*
 		 * No alto contraste do Windows, o navegador apaga todo box-shadow, e
@@ -136,6 +138,8 @@
 		background: var(--b-base);
 		color: var(--b-texto);
 		cursor: pointer;
+		/* O botão desenha o próprio toque: sem o clarão cinza do celular. */
+		-webkit-tap-highlight-color: transparent;
 		box-shadow:
 			inset 0 var(--u) 0 0 var(--b-luz),
 			inset 0 calc(var(--u) * -2) 0 0 var(--b-sombra),
@@ -295,7 +299,7 @@
 	 * medalhão, o ícone e "2.040" no tamanho do degrau.
 	 */
 	.pp-assento {
-		width: calc(var(--u) * 56);
+		width: var(--assento);
 	}
 
 	/* Do compacto em diante, 4 px entre assentos e, no mínimo, 8 px de borda. */
@@ -307,12 +311,12 @@
 		--e-borda: calc(var(--u) * 4);
 	}
 
-	.pp-compacta .pp-assento {
-		width: calc(var(--u) * 50);
+	.pp-compacta {
+		--assento: calc(var(--u) * 50);
 	}
 
-	.pp-minima .pp-assento {
-		width: calc(var(--u) * 46);
+	.pp-minima {
+		--assento: calc(var(--u) * 46);
 	}
 
 	.pp-transborda .pp-outros {
@@ -328,9 +332,148 @@
 		outline-offset: var(--u);
 	}
 
-	/* A distância mínima entre fileiras: a seta da vez (6 + 1) cabe nela. */
+	/*
+	 * A distância mínima entre fileiras: a seta da vez (6 pixels, mais 1 até
+	 * o assento dela) e 3 pixels até o assento de cima, para a seta nunca
+	 * parecer do assento de cima.
+	 */
 	.pp-fileiras {
-		row-gap: max(var(--e-bloco), var(--u) * 7);
+		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
+	}
+
+	/*
+	 * Com assentos (fileiras e ao redor), a borda de cima da mesa guarda o
+	 * lugar da seta da primeira fileira: ela nunca encosta no filete.
+	 */
+	.pp-conteudo {
+		--topo-mesa: var(--e-borda);
+	}
+
+	.pp-conteudo:has(.pp-assento, .pp-grade-linha) {
+		--topo-mesa: max(var(--e-borda), calc(var(--u) * 9));
+	}
+
+	/* Fileiras em linha: colunas de no mínimo 62 pixels, duas no celular. */
+	.pp-grade-linha {
+		grid-template-columns: repeat(
+				auto-fill,
+				minmax(min(100%, calc(var(--u) * 62)), 1fr)
+			);
+	}
+
+	/*
+	 * Fileiras em placas: cada assento num tampo de feltro escuro, de cantos
+	 * chanfrados de 1 pixel. O tampo separa os assentos, então eles ficam a
+	 * 2 pixels um do outro. Na vez, o tampo ganha um aro de ouro.
+	 */
+	.pp-com-placas {
+		column-gap: calc(var(--u) * 2);
+	}
+
+	.pp-placa-assento {
+		--sombra: var(--color-feltro-fundo);
+		isolation: isolate;
+		padding: calc(var(--u) * 3) calc(var(--u) * 2);
+	}
+
+	.pp-placa-assento::before,
+	.pp-placa-assento::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		background: var(--color-feltro-sombra);
+		clip-path: polygon(
+			var(--u) 0,
+			calc(100% - var(--u)) 0,
+			100% var(--u),
+			100% calc(100% - var(--u)),
+			calc(100% - var(--u)) 100%,
+			var(--u) 100%,
+			0 calc(100% - var(--u)),
+			0 var(--u)
+		);
+	}
+
+	.pp-placa-assento::before {
+		inset: 0;
+	}
+
+	.pp-placa-assento::after {
+		inset: var(--u);
+	}
+
+	.pp-placa-assento.pp-vez::before {
+		background: var(--color-ouro-claro);
+	}
+
+	/* Placar listrado: uma faixa escura a cada duas linhas. */
+	.pp-listrado tbody td {
+		padding-block: calc(var(--u) * 2);
+	}
+
+	.pp-listrado tbody tr:nth-child(odd) {
+		--sombra: var(--color-feltro-fundo);
+		background: var(--color-feltro-sombra);
+	}
+
+	/*
+	 * Ao redor em oval: os assentos e o pote ficam onde posicionarOval
+	 * (VersaoFeltro) mediu, em pixels inteiros. Se não coube (data-cheio),
+	 * vira fileiras com o pote embaixo.
+	 */
+	.pp-oval {
+		position: relative;
+		flex: 1 1 0;
+		min-height: 0;
+	}
+
+	.pp-oval-assentos > li {
+		position: absolute;
+		left: var(--x, 0);
+		top: var(--y, 0);
+	}
+
+	.pp-oval-centro {
+		position: absolute;
+		left: var(--x, 0);
+		top: var(--y, 0);
+		width: var(--w, 100%);
+		height: var(--h, 100%);
+		display: flex;
+		flex-direction: column;
+	}
+
+	.pp-oval[data-cheio] {
+		display: flex;
+		flex-direction: column;
+		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
+	}
+
+	.pp-oval[data-cheio] .pp-oval-assentos {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: center;
+		column-gap: var(--e-item);
+		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
+	}
+
+	.pp-oval[data-cheio] .pp-oval-assentos > li,
+	.pp-oval[data-cheio] .pp-oval-centro {
+		position: relative;
+		left: auto;
+		top: auto;
+		width: auto;
+		height: auto;
+	}
+
+	.pp-oval[data-cheio] .pp-oval-assentos > li {
+		width: var(--assento);
+	}
+
+	.pp-oval[data-cheio] .pp-oval-centro {
+		flex: 1 1 0;
+		min-height: var(--altura-pote);
 	}
 
 	/*

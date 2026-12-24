@@ -5,6 +5,8 @@ import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
 import { CARTOES, type Cartao } from "./Kit.tsx";
 import { LobbyFalso } from "./LobbyFalso.tsx";
 import {
+	AJUSTES,
+	type Ajuste,
 	DISPOSICOES,
 	type Disposicao,
 	ESTILOS_POTE,
@@ -19,6 +21,7 @@ type Escolha = {
 	suaVez: boolean;
 	voceLider: boolean;
 	disposicao: Disposicao;
+	ajuste: Ajuste;
 	cartao: Cartao;
 	estiloPote: EstiloPote;
 	nome: TamanhoNome;
@@ -64,6 +67,11 @@ function lerEscolha(): Escolha {
 				DISPOSICOES.map((d) => d.id),
 				p.get("disposicao"),
 			) ?? "fileiras",
+		ajuste:
+			de(
+				AJUSTES.fileiras.map((a) => a.id),
+				p.get("ajuste"),
+			) ?? "atual",
 		cartao:
 			de(
 				CARTOES.map((c) => c.id),
@@ -90,6 +98,7 @@ function gravarEscolha(e: Escolha): void {
 		vez: e.suaVez ? "sua" : "outro",
 		lider: e.voceLider ? "voce" : "outro",
 		disposicao: e.disposicao,
+		ajuste: e.ajuste,
 		cartao: e.cartao,
 		pote: e.estiloPote,
 		nome: e.nome,
@@ -136,6 +145,7 @@ export function Prototipo() {
 					lista={lista}
 					visual={{
 						disposicao: escolha.disposicao,
+						ajuste: escolha.ajuste,
 						cartao: escolha.cartao,
 						estiloPote: escolha.estiloPote,
 					}}
@@ -177,6 +187,17 @@ function Controles({
 							ao={() => mudar({ disposicao: d.id })}
 						>
 							{d.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Ajuste da disposição">
+					{AJUSTES[escolha.disposicao].map((a) => (
+						<Opcao
+							key={a.id}
+							ativa={escolha.ajuste === a.id}
+							ao={() => mudar({ ajuste: a.id })}
+						>
+							{a.nome}
 						</Opcao>
 					))}
 				</Grupo>

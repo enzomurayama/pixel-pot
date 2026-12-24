@@ -364,9 +364,12 @@ export function MedalhaoDe({
 export function Valores({
 	assento,
 	grande = false,
+	linha = false,
 }: {
 	assento: Assento;
 	grande?: boolean;
+	/** Os dois valores lado a lado, numa linha só (o assento em linha). */
+	linha?: boolean;
 }) {
 	if (assento.situacao === "eliminado")
 		return <span className="text-corpo text-marfim-sombra">eliminado</span>;
@@ -377,6 +380,23 @@ export function Valores({
 	const corSaldo = saiu ? "text-marfim-sombra" : "text-ouro-claro";
 	const corAposta = saiu ? "text-marfim-sombra" : "";
 	const icones = saiu ? "opacity-60" : "";
+	if (linha)
+		return (
+			<span className="pp-valor-outro flex flex-wrap items-center gap-x-(--e-item) gap-y-1 leading-none tabular-nums">
+				<span className="flex items-center gap-1">
+					<span className={`flex ${icones}`}>
+						<Icone nome="saldo" />
+					</span>
+					<span className={corSaldo}>{dinheiro(assento.saldo)}</span>
+				</span>
+				<span className="flex items-center gap-1">
+					<span className={`flex ${icones}`}>
+						<IconeAposta cor={assento.cor} />
+					</span>
+					<span className={corAposta}>{aposta}</span>
+				</span>
+			</span>
+		);
 	if (!grande)
 		return (
 			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 leading-none tabular-nums">

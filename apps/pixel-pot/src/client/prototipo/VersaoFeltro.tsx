@@ -15,7 +15,7 @@ import {
 	Placa,
 	Valores,
 } from "./Kit.tsx";
-import { Icone, Pote, Seta } from "./Sprites.tsx";
+import { Icone, IconeAposta, Pote, Seta } from "./Sprites.tsx";
 
 /** As três propostas de disposição dos outros jogadores. */
 export const DISPOSICOES = [
@@ -25,6 +25,40 @@ export const DISPOSICOES = [
 ] as const;
 
 export type Disposicao = (typeof DISPOSICOES)[number]["id"];
+
+/**
+ * Três ajustes de cada disposição, para comparar com a atual:
+ * - fileiras: em linha (assento mais baixo, valores numa linha), placas
+ *   (cada assento num tampo escuro, mais juntos) e acima e abaixo (metade
+ *   em cima do pote, metade embaixo);
+ * - ao redor: oval (na borda de uma elipse, como numa mesa de verdade),
+ *   laterais altas (os lados vão do alto ao seu cartão) e ferradura justa
+ *   (os lados encostam no pote, com o mesmo espaço entre todos);
+ * - placar: listrado (uma faixa escura a cada duas linhas), ícones (a
+ *   bolsa e a pilha em cada linha, sem cabeçalho) e pote ao lado.
+ */
+export const AJUSTES = {
+	fileiras: [
+		{ id: "atual", nome: "Atual" },
+		{ id: "a", nome: "Em linha" },
+		{ id: "b", nome: "Placas" },
+		{ id: "c", nome: "Acima e abaixo" },
+	],
+	redor: [
+		{ id: "atual", nome: "Atual" },
+		{ id: "a", nome: "Oval" },
+		{ id: "b", nome: "Laterais altas" },
+		{ id: "c", nome: "Ferradura justa" },
+	],
+	placar: [
+		{ id: "atual", nome: "Atual" },
+		{ id: "a", nome: "Listrado" },
+		{ id: "b", nome: "Ícones" },
+		{ id: "c", nome: "Pote ao lado" },
+	],
+} as const;
+
+export type Ajuste = (typeof AJUSTES)[Disposicao][number]["id"];
 
 /** Como o valor do pote aparece no feltro, sem placa. */
 export const ESTILOS_POTE = [
@@ -37,6 +71,7 @@ export type EstiloPote = (typeof ESTILOS_POTE)[number]["id"];
 
 export type Visual = {
 	disposicao: Disposicao;
+	ajuste: Ajuste;
 	cartao: Cartao;
 	estiloPote: EstiloPote;
 };
@@ -50,23 +85,11 @@ export type Visual = {
 const NIVEIS = ["pp-apertada", "pp-compacta", "pp-minima", "pp-transborda"];
 
 /**
- * A mesa vista de cima, na versão Feltro, sempre do tamanho da tela, sem
- * rolagem, em pé ou deitado.
- *
- * - Os outros jogadores ficam numa das três disposições (fileiras, ao
- *   redor da mesa ou placar), para o dono escolher.
- * - O pote fica no centro, com uma pilha da cor de cada jogador que
- *   apostou; se faltar altura, as pilhas somem e fica o valor.
- * - Você fica num cartão que não é de feltro, na borda de baixo (em pé).
- *   Com o celular deitado, você e as ações vão para a coluna da direita;
- *   o pote fica sempre no feltro.
- * - Se a mesa não cabe, aperta em degraus (NIVEIS): primeiro os espaços,
- *   depois as letras. O confortável vem sempre primeiro.
- */
-/**
  * O último degrau: a lista dos outros rola. Para ninguém achar que a lista
- * acaba ali, a altura corta um assento ao meio (o de baixo aparece pela
- * metade). A lista entra no Tab, com nome, para rolar pelo teclado.
+ * acaba ali, a altura corta um assento (o de baixo aparece pela metade,
+ * cortado a 60% da altura: no meio exato, o corte do assento em linha cai
+ * entre o nome e os valores e parece um assento inteiro). A lista entra no
+ * Tab, com nome, para rolar pelo teclado.
  */
 function rolavel(caixa: HTMLElement) {
 	caixa.tabIndex = 0;
@@ -82,12 +105,31 @@ function rolavel(caixa: HTMLElement) {
 	for (const item of caixa.querySelectorAll<HTMLElement>("li, tbody tr")) {
 		const r = item.getBoundingClientRect();
 		if (r.height === 0) continue;
-		const meio = r.top - topo + r.height / 2;
+		const meio = r.top - topo + r.height * 0.6;
 		if (meio <= alto && meio > corte) corte = meio;
 	}
-	if (corte > 0) caixa.style.maxHeight = `${Math.floor(corte)}px`;
+	// Se o pote está dentro da caixa (ao redor, acima e abaixo, pote ao
+	// lado), o corte o esconderia: ali a caixa rola inteira, sem corte.
+	if (corte > 0 && !caixa.querySelector(".pp-area-pote"))
+		caixa.style.maxHeight = `${Math.floor(corte)}px`;
 }
 
+/**
+ * A mesa vista de cima, na versão Feltro, sempre do tamanho da tela, sem
+ * rolagem, em pé ou deitado.
+ *
+ * - Os outros jogadores ficam numa das três disposições (fileiras, ao
+ *   redor da mesa ou placar), cada uma com três ajustes, para o dono
+ *   escolher.
+ * - O pote fica no centro, com uma pilha da cor de cada jogador que
+ *   apostou; se faltar altura, as pilhas somem e fica o valor.
+ * - Você fica num cartão que não é de feltro, na borda de baixo (em pé).
+ *   Com o celular deitado, você e as ações vão para a coluna da direita;
+ *   o pote fica sempre no feltro.
+ * - Se a mesa não cabe, aperta em degraus (NIVEIS): primeiro os espaços,
+ *   depois as letras. O confortável vem sempre primeiro. O oval que não
+ *   cabe nem no último degrau vira fileiras, antes de rolar.
+ */
 export function VersaoFeltro({
 	lista,
 	visual,
@@ -114,15 +156,30 @@ export function VersaoFeltro({
 					caixa.removeAttribute("aria-label");
 				}
 			}
+			const ovais = [...el.querySelectorAll<HTMLElement>(".pp-oval")];
+			for (const oval of ovais) delete oval.dataset.cheio;
 			// Transborda se passa da mesa ou se os outros passam da área deles
 			// (ao redor, as colunas laterais podem invadir o seu cartão).
+			// Também conta o que passa para os lados: um assento mais largo
+			// que a coluna dele invade a coluna vizinha.
 			const transborda = () =>
 				[el, ...el.querySelectorAll<HTMLElement>(".pp-outros")].some(
-					(caixa) => caixa.scrollHeight > caixa.clientHeight + 1,
+					(caixa) =>
+						caixa.scrollHeight > caixa.clientHeight + 1 ||
+						caixa.scrollWidth > caixa.clientWidth + 1,
 				);
-			for (const nivel of NIVEIS) {
-				if (!transborda()) break;
-				el.classList.add(nivel);
+			const ovalCabe = () => ovais.every(posicionarOval);
+			const subir = (cabe: () => boolean) => {
+				for (const nivel of NIVEIS) {
+					if (cabe()) return;
+					el.classList.add(nivel);
+				}
+			};
+			subir(() => !transborda() && ovalCabe());
+			if (!ovalCabe()) {
+				for (const oval of ovais) oval.dataset.cheio = "";
+				el.classList.remove(...NIVEIS);
+				subir(() => !transborda());
 			}
 			if (el.classList.contains("pp-transborda"))
 				for (const caixa of el.querySelectorAll<HTMLElement>(".pp-outros"))
@@ -136,11 +193,46 @@ export function VersaoFeltro({
 	});
 
 	if (!eu) return null;
+	const { disposicao, ajuste } = visual;
 	const areaPote = <AreaPote lista={lista} estilo={visual.estiloPote} />;
 	const seuLugar = <SeuLugar eu={eu} cartao={visual.cartao} />;
+	const poteEmbaixo = (outrosJogadores: ReactNode) => (
+		<>
+			{outrosJogadores}
+			<div
+				className="flex flex-1 flex-col"
+				style={{ minHeight: "var(--altura-pote)" }}
+			>
+				{areaPote}
+			</div>
+		</>
+	);
+
+	let mesa: ReactNode;
+	if (disposicao === "redor")
+		mesa =
+			ajuste === "a" ? (
+				<Oval outros={outros} centro={areaPote} />
+			) : (
+				<AoRedor outros={outros} centro={areaPote} ajuste={ajuste} />
+			);
+	else if (disposicao === "fileiras")
+		mesa =
+			ajuste === "c" ? (
+				<AcimaAbaixo outros={outros} centro={areaPote} />
+			) : (
+				poteEmbaixo(<Fileiras outros={outros} ajuste={ajuste} />)
+			);
+	else
+		mesa =
+			ajuste === "c" ? (
+				<PlacarAoLado outros={outros} centro={areaPote} />
+			) : (
+				poteEmbaixo(<Placar outros={outros} ajuste={ajuste} />)
+			);
 
 	return (
-		<div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-rows-[minmax(0,1fr)_auto] gap-4 deitado:grid-cols-[minmax(0,1fr)_17rem] deitado:grid-rows-1">
+		<div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-4 deitado:grid-cols-[minmax(0,1fr)_17rem] deitado:grid-rows-1">
 			<Moldura
 				aneis={ANEIS.mesa}
 				raio={12}
@@ -151,25 +243,9 @@ export function VersaoFeltro({
 			>
 				<div
 					ref={conteudo}
-					className="flex min-h-0 flex-1 flex-col gap-(--e-bloco) p-(--e-borda)"
+					className="pp-conteudo flex min-h-0 flex-1 flex-col gap-(--e-bloco) p-(--e-borda) pt-(--topo-mesa)"
 				>
-					{visual.disposicao === "redor" ? (
-						<AoRedor outros={outros} centro={areaPote} />
-					) : (
-						<>
-							{visual.disposicao === "fileiras" ? (
-								<Fileiras outros={outros} />
-							) : (
-								<Placar outros={outros} />
-							)}
-							<div
-								className="flex flex-1 flex-col"
-								style={{ minHeight: "var(--altura-pote)" }}
-							>
-								{areaPote}
-							</div>
-						</>
-					)}
+					{mesa}
 					<div className="shrink-0 deitado:hidden">{seuLugar}</div>
 				</div>
 			</Moldura>
@@ -189,18 +265,79 @@ export function VersaoFeltro({
 
 /**
  * Proposta 1, fileiras: os outros em fileiras centralizadas no alto da
- * mesa, na ordem dos turnos, da esquerda para a direita.
+ * mesa, na ordem dos turnos, da esquerda para a direita. Os assentos de
+ * uma fileira se alinham por baixo: um nome de duas linhas não desce os
+ * valores dele em relação aos vizinhos.
  */
-function Fileiras({ outros }: { outros: Assento[] }) {
+function Fileiras({ outros, ajuste }: { outros: Assento[]; ajuste: Ajuste }) {
+	if (ajuste === "a")
+		return (
+			<ol
+				aria-label="Outros jogadores"
+				className="pp-outros pp-fileiras pp-grade-linha grid content-start items-end gap-x-(--e-bloco)"
+			>
+				{outros.map((a) => (
+					<AssentoLinha key={a.apelido} assento={a} />
+				))}
+			</ol>
+		);
+	const placas = ajuste === "b";
 	return (
 		<ol
 			aria-label="Outros jogadores"
-			className="pp-outros pp-fileiras flex flex-wrap content-start justify-center gap-x-(--e-item)"
+			className={`pp-outros pp-fileiras flex flex-wrap content-start items-end justify-center ${placas ? "pp-com-placas" : "gap-x-(--e-item)"}`}
 		>
 			{outros.map((a) => (
+				<AssentoOutro key={a.apelido} assento={a} placa={placas} />
+			))}
+		</ol>
+	);
+}
+
+/**
+ * Fileiras, ajuste "acima e abaixo": metade dos outros numa fileira acima
+ * do pote e metade abaixo, entre o pote e você. A ordem dos turnos corre
+ * em volta da mesa: em cima da esquerda para a direita, embaixo de volta.
+ */
+function AcimaAbaixo({
+	outros,
+	centro,
+}: {
+	outros: Assento[];
+	centro: ReactNode;
+}) {
+	const meio = Math.ceil(outros.length / 2);
+	// Embaixo, as fileiras crescem para cima (flex-wrap-reverse): a fileira
+	// incompleta fica perto do pote, e a cheia perto de você.
+	const fileira = (
+		assentos: Assento[],
+		rotulo: string,
+		quebra = "flex-wrap items-end",
+	) => (
+		<ol
+			aria-label={rotulo}
+			className={`pp-fileiras flex justify-center gap-x-(--e-item) ${quebra}`}
+		>
+			{assentos.map((a) => (
 				<AssentoOutro key={a.apelido} assento={a} />
 			))}
 		</ol>
+	);
+	return (
+		<div className="pp-outros pp-fileiras flex min-h-0 flex-1 flex-col">
+			{fileira(outros.slice(0, meio), "Jogadores do alto da mesa")}
+			<div
+				className="flex min-h-0 flex-1 flex-col"
+				style={{ minHeight: "var(--altura-pote)" }}
+			>
+				{centro}
+			</div>
+			{fileira(
+				outros.slice(meio).reverse(),
+				"Jogadores de baixo da mesa",
+				"flex-wrap-reverse items-start",
+			)}
+		</div>
 	);
 }
 
@@ -222,38 +359,257 @@ function useTelaLarga(): boolean {
 	);
 }
 
-function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
-	// Tela larga (notebook, celular deitado): metade no alto, o resto nos
-	// lados. Tela em pé: um terço em cada borda.
+/**
+ * Ao redor, atual e dois ajustes:
+ * - atual: uma fileira no alto, de ponta a ponta, e os lados embaixo dela,
+ *   espalhados na altura que sobra;
+ * - laterais altas ("b"): os lados vão do alto até o seu cartão e o alto
+ *   fica só entre eles. Em pé, quase todos vão para os lados, que é onde
+ *   sobra altura; deitado, no máximo dois de cada lado;
+ * - ferradura justa ("c"): os lados encostam no pote e ficam juntos, com
+ *   o mesmo espaço entre os assentos do alto e dos lados.
+ */
+function AoRedor({
+	outros,
+	centro,
+	ajuste,
+}: {
+	outros: Assento[];
+	centro: ReactNode;
+	ajuste: Ajuste;
+}) {
 	const largo = useTelaLarga();
-	const lado = largo
-		? Math.ceil((outros.length - Math.ceil(outros.length / 2)) / 2)
-		: Math.round(outros.length / 3);
+	const n = outros.length;
+	const altas = ajuste === "b";
+	const justa = ajuste === "c";
+	const lado = altas
+		? Math.min(largo ? 2 : n, Math.floor((n - 1) / 2))
+		: largo
+			? Math.ceil((n - Math.ceil(n / 2)) / 2)
+			: Math.round(n / 3);
 	const esquerda = outros.slice(0, lado).reverse();
-	const topo = outros.slice(lado, outros.length - lado);
-	const direita = outros.slice(outros.length - lado);
-	const coluna = (assentos: Assento[], rotulo: string) => (
-		<ol aria-label={rotulo} className="pp-fileiras flex flex-col *:my-auto">
+	const topo = outros.slice(lado, n - lado);
+	const direita = outros.slice(n - lado);
+	const coluna = (assentos: Assento[], rotulo: string, lugar: string) => (
+		<ol
+			aria-label={rotulo}
+			className={`pp-fileiras flex flex-col ${lugar} ${justa ? "justify-center-safe" : "*:my-auto"}`}
+		>
 			{assentos.map((a) => (
 				<AssentoOutro key={a.apelido} assento={a} />
 			))}
 		</ol>
 	);
+	const alto = (
+		<ol
+			aria-label="Jogadores do alto da mesa"
+			className={`pp-fileiras flex flex-wrap items-end justify-center gap-x-(--e-item) ${altas ? "col-start-2 row-start-1" : "col-span-3"}`}
+		>
+			{topo.map((a) => (
+				<AssentoOutro key={a.apelido} assento={a} />
+			))}
+		</ol>
+	);
+	if (altas)
+		return (
+			<div className="pp-outros pp-fileiras grid min-h-0 flex-1 grid-cols-[auto_minmax(var(--assento),1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-x-(--e-item)">
+				{coluna(esquerda, "Jogadores da esquerda", "col-start-1 row-span-2")}
+				{alto}
+				<div className="col-start-2 row-start-2 flex min-h-0 flex-col">
+					{centro}
+				</div>
+				{coluna(
+					direita,
+					"Jogadores da direita",
+					"col-start-3 row-span-2 row-start-1",
+				)}
+			</div>
+		);
 	return (
-		<div className="pp-outros pp-fileiras grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-x-(--e-item)">
-			<ol
-				aria-label="Jogadores do alto da mesa"
-				className="pp-fileiras col-span-3 flex flex-wrap justify-center gap-x-(--e-item)"
-			>
-				{topo.map((a) => (
-					<AssentoOutro key={a.apelido} assento={a} />
-				))}
-			</ol>
-			{coluna(esquerda, "Jogadores da esquerda")}
-			<div className="flex min-h-0 flex-col">{centro}</div>
-			{coluna(direita, "Jogadores da direita")}
+		<div
+			className={`pp-outros pp-fileiras grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-x-(--e-item) ${justa ? "grid-cols-[1fr_minmax(0,auto)_1fr]" : "grid-cols-[auto_minmax(0,1fr)_auto]"}`}
+		>
+			{alto}
+			{coluna(esquerda, "Jogadores da esquerda", justa ? "items-end" : "")}
+			<div className="flex min-h-0 min-w-0 flex-col">{centro}</div>
+			{coluna(direita, "Jogadores da direita", justa ? "items-start" : "")}
 		</div>
 	);
+}
+
+/**
+ * Ao redor, ajuste "oval": cada um sentado na borda de uma elipse, como
+ * numa mesa de verdade, com você embaixo, na abertura. A posição é medida
+ * (posicionarOval), em pixels inteiros; se os assentos se encostam nem no
+ * último degrau, o oval vira fileiras (data-cheio, no prototipo.css).
+ */
+function Oval({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
+	return (
+		<div className="pp-outros pp-oval">
+			<ol aria-label="Outros jogadores" className="pp-oval-assentos">
+				{outros.map((a) => (
+					<AssentoOutro key={a.apelido} assento={a} solto />
+				))}
+			</ol>
+			<div className="pp-oval-centro">{centro}</div>
+		</div>
+	);
+}
+
+/**
+ * Põe os assentos do oval na borda da mesa e o pote no retângulo livre do
+ * meio. Diz se coube: nenhum assento encosta no outro (contando a seta da
+ * vez) e o pote tem ao menos a altura do valor.
+ *
+ * Os assentos ficam a distâncias iguais ao longo da borda, não a ângulos
+ * iguais: numa elipse larga, ângulos iguais amontoam os assentos dos lados.
+ * Tenta formas e aberturas, da elipse ao oval quase quadrado (que usa os
+ * cantos), e fica com a primeira em que cabe.
+ */
+const FORMAS = [
+	{ curva: 2, vao: 280 },
+	{ curva: 3, vao: 280 },
+	{ curva: 2, vao: 300 },
+	{ curva: 3, vao: 300 },
+	{ curva: 4, vao: 300 },
+	{ curva: 3, vao: 260 },
+	{ curva: 4, vao: 320 },
+];
+
+type Lugar = { x: number; y: number; w: number; h: number };
+
+function posicionarOval(caixa: HTMLElement): boolean {
+	const lista = caixa.querySelector<HTMLElement>(".pp-oval-assentos");
+	const centro = caixa.querySelector<HTMLElement>(".pp-oval-centro");
+	if (!lista || !centro || "cheio" in caixa.dataset) return true;
+	const estilo = getComputedStyle(caixa);
+	const u = Number.parseFloat(estilo.getPropertyValue("--u"));
+	const minimoPote = Number.parseFloat(
+		estilo.getPropertyValue("--altura-pote"),
+	);
+	const seta = u * 7;
+	const folga = u * 2;
+	const largura = caixa.clientWidth;
+	const altura = caixa.clientHeight;
+	const assentos = [...lista.children] as HTMLElement[];
+	const tamanhos = assentos.map((a) => ({
+		w: a.offsetWidth,
+		h: a.offsetHeight + seta,
+	}));
+	const w = Math.max(...tamanhos.map((t) => t.w));
+	const h = Math.max(...tamanhos.map((t) => t.h));
+	const rx = largura / 2 - w / 2;
+	const ry = altura / 2 - h / 2;
+
+	for (const forma of FORMAS) {
+		const lugares = lugaresNaBorda(assentos.length, forma, rx, ry).map(
+			(p, i) => {
+				const t = tamanhos[i] ?? { w, h };
+				return {
+					x: Math.round(largura / 2 + p.x - t.w / 2),
+					y: Math.round(altura / 2 + p.y - t.h / 2),
+					w: t.w,
+					h: t.h,
+					nx: p.x / rx,
+					ny: p.y / ry,
+				};
+			},
+		);
+		const encosta = lugares.some((a, i) =>
+			lugares.some((b, j) => j > i && encostam(a, b, folga)),
+		);
+		if (encosta) continue;
+		// O pote: entre os lados, abaixo do alto e acima dos de baixo.
+		const esq = Math.max(
+			0,
+			...lugares.filter((l) => l.nx < -0.5).map((l) => l.x + l.w),
+		);
+		const dir = Math.min(
+			largura,
+			...lugares.filter((l) => l.nx > 0.5).map((l) => l.x),
+		);
+		const cima = Math.max(
+			0,
+			...lugares.filter((l) => l.ny < -0.5).map((l) => l.y + l.h),
+		);
+		const baixo = Math.min(
+			altura,
+			...lugares.filter((l) => l.ny > 0.5).map((l) => l.y),
+		);
+		const pote = {
+			x: esq + folga,
+			y: cima + folga,
+			w: dir - esq - folga * 2,
+			h: baixo - cima - folga * 2,
+		};
+		if (pote.h < minimoPote || pote.w < u * 30) continue;
+		if (lugares.some((l) => encostam(l, pote, 0))) continue;
+		lugares.forEach((l, i) => {
+			assentos[i]?.style.setProperty("--x", `${l.x}px`);
+			assentos[i]?.style.setProperty("--y", `${l.y + seta}px`);
+		});
+		centro.style.setProperty("--x", `${Math.round(pote.x)}px`);
+		centro.style.setProperty("--y", `${Math.round(pote.y)}px`);
+		centro.style.setProperty("--w", `${Math.round(pote.w)}px`);
+		centro.style.setProperty("--h", `${Math.round(pote.h)}px`);
+		return true;
+	}
+	return false;
+}
+
+function encostam(a: Lugar, b: Lugar, folga: number): boolean {
+	return (
+		a.x < b.x + b.w + folga &&
+		b.x < a.x + a.w + folga &&
+		a.y < b.y + b.h + folga &&
+		b.y < a.y + a.h + folga
+	);
+}
+
+/**
+ * Os centros de n assentos na borda de uma superelipse de raios rx e ry
+ * (curva 2 é a elipse; quanto maior, mais quadrada), a distâncias iguais
+ * ao longo da borda. Você fica embaixo: a borda usada começa embaixo, à
+ * esquerda, sobe, cruza o alto e desce pela direita, num arco de "vao"
+ * graus. Com um ou dois, a metade de cima.
+ */
+function lugaresNaBorda(
+	n: number,
+	forma: { curva: number; vao: number },
+	rx: number,
+	ry: number,
+): { x: number; y: number }[] {
+	const vao = n <= 2 ? 180 : forma.vao;
+	const inicio = 270 - vao / 2;
+	const ponto = (grau: number) => {
+		const rad = (grau * Math.PI) / 180;
+		const c = Math.cos(rad);
+		const s = Math.sin(rad);
+		const e = 2 / forma.curva;
+		return {
+			x: rx * Math.sign(c) * Math.abs(c) ** e,
+			y: ry * Math.sign(s) * Math.abs(s) ** e,
+		};
+	};
+	if (n === 1) return [ponto(270)];
+	// Mede a borda em 720 passos e reparte o comprimento em n - 1 trechos.
+	const passos = 720;
+	const pontos = Array.from({ length: passos + 1 }, (_, i) =>
+		ponto(inicio + (vao * i) / passos),
+	);
+	const acumulado = [0];
+	for (let i = 1; i <= passos; i++) {
+		const a = pontos[i - 1];
+		const b = pontos[i];
+		const antes = acumulado[i - 1] ?? 0;
+		acumulado.push(a && b ? antes + Math.hypot(b.x - a.x, b.y - a.y) : antes);
+	}
+	const total = acumulado[passos] ?? 0;
+	return Array.from({ length: n }, (_, k) => {
+		const alvo = (total * k) / (n - 1);
+		const i = acumulado.findIndex((d) => d >= alvo);
+		return pontos[i < 0 ? passos : i] ?? { x: 0, y: 0 };
+	});
 }
 
 /**
@@ -261,33 +617,86 @@ function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
  * saldo e a aposta em colunas alinhadas à direita, como num placar. É a
  * que mais facilita comparar os valores; a seta da vez aponta da esquerda.
  */
-function Placar({ outros }: { outros: Assento[] }) {
+function Placar({
+	outros,
+	ajuste,
+	className = "pp-outros",
+}: {
+	outros: Assento[];
+	ajuste: Ajuste;
+	className?: string;
+}) {
 	const meio = Math.ceil(outros.length / 2);
 	return (
-		<div className="pp-outros @container">
+		<div className={`@container ${className}`}>
 			<div className="@min-[36rem]:deitado:hidden @min-[36rem]:lg:hidden">
-				<TabelaPlacar assentos={outros} />
+				<TabelaPlacar assentos={outros} ajuste={ajuste} />
 			</div>
 			{/* Deitado ou no notebook, a altura falta: o placar se divide em
 			    duas colunas, na ordem dos turnos, se a mesa tem largura para
 			    dois nomes inteiros (36rem). Num celular deitado não tem, e a
 			    coluna única rola antes de o nome virar letra solta. */}
 			<div className="hidden grid-cols-2 items-start gap-x-(--e-bloco) @min-[36rem]:deitado:grid @min-[36rem]:lg:grid">
-				<TabelaPlacar assentos={outros.slice(0, meio)} />
-				<TabelaPlacar assentos={outros.slice(meio)} />
+				<TabelaPlacar assentos={outros.slice(0, meio)} ajuste={ajuste} />
+				<TabelaPlacar assentos={outros.slice(meio)} ajuste={ajuste} />
 			</div>
 		</div>
 	);
 }
 
-function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
+/**
+ * Placar, ajuste "pote ao lado": com largura (34rem de mesa), o placar fica
+ * à esquerda, de cima a baixo, e o pote à direita, com as pilhas; a lista
+ * ganha a altura inteira da mesa. Sem largura, é o placar de sempre.
+ */
+function PlacarAoLado({
+	outros,
+	centro,
+}: {
+	outros: Assento[];
+	centro: ReactNode;
+}) {
+	return (
+		<div className="pp-outros @container flex min-h-0 flex-1 flex-col">
+			<div className="flex min-h-0 flex-1 flex-col gap-(--e-bloco) @min-[34rem]:flex-row">
+				<Placar
+					outros={outros}
+					ajuste="atual"
+					className="@min-[34rem]:min-w-0 @min-[34rem]:flex-1"
+				/>
+				<div
+					className="flex flex-1 flex-col @min-[34rem]:flex-none @min-[34rem]:basis-2/5"
+					style={{ minHeight: "var(--altura-pote)" }}
+				>
+					{centro}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * O placar em tabela. Ajustes: "a" pinta uma faixa escura a cada duas
+ * linhas (o olho segue a linha de um lado a outro); "b" põe a bolsa e a
+ * pilha da cor do jogador em cada valor e tira o cabeçalho visível, que
+ * os ícones já dizem (fica o texto para o leitor de tela).
+ */
+function TabelaPlacar({
+	assentos,
+	ajuste,
+}: {
+	assentos: Assento[];
+	ajuste: Ajuste;
+}) {
+	const listrado = ajuste === "a";
+	const icones = ajuste === "b";
 	const celula = "pl-(--e-item) text-right whitespace-nowrap";
 	return (
 		<table
-			className="w-full border-separate leading-none tabular-nums"
-			style={{ borderSpacing: "0 var(--e-linha)" }}
+			className={`w-full border-separate leading-none tabular-nums ${listrado ? "pp-listrado" : ""}`}
+			style={{ borderSpacing: listrado ? "0" : "0 var(--e-linha)" }}
 		>
-			<thead>
+			<thead className={icones ? "sr-only" : ""}>
 				<tr className="text-nome text-marfim-sombra">
 					<th colSpan={3} className="text-left font-normal">
 						<span className="sr-only">jogador</span>
@@ -300,6 +709,7 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 				{assentos.map((a) => {
 					const eliminado = a.situacao === "eliminado";
 					const saiu = a.situacao === "saiu";
+					const apagado = saiu ? "opacity-60" : "";
 					return (
 						<tr key={a.apelido}>
 							<td
@@ -313,7 +723,7 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 								)}
 							</td>
 							<td className="w-0 pr-(--e-linha)">
-								<span className={`flex ${saiu ? "opacity-60" : ""}`}>
+								<span className={`flex ${apagado}`}>
 									<MedalhaoDe assento={a} pequeno />
 								</span>
 							</td>
@@ -332,12 +742,26 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 									<td
 										className={`${celula} pp-valor-outro font-numero ${saiu ? "text-marfim-sombra" : "text-ouro-claro"}`}
 									>
-										{dinheiro(a.saldo)}
+										<span className="inline-flex items-center gap-1">
+											{icones && (
+												<span className={`flex ${apagado}`}>
+													<Icone nome="saldo" />
+												</span>
+											)}
+											{dinheiro(a.saldo)}
+										</span>
 									</td>
 									<td
 										className={`${celula} pp-valor-outro font-numero ${saiu ? "text-marfim-sombra" : ""}`}
 									>
-										{saiu ? "saiu" : dinheiro(a.aposta)}
+										<span className="inline-flex items-center gap-1">
+											{icones && (
+												<span className={`flex ${apagado}`}>
+													<IconeAposta cor={a.cor} />
+												</span>
+											)}
+											{saiu ? "saiu" : dinheiro(a.aposta)}
+										</span>
 									</td>
 								</>
 							)}
@@ -377,23 +801,40 @@ function Nome({ assento }: { assento: Assento }) {
 	);
 }
 
+/** A seta da vez, um pixel acima do que ela aponta. */
+function SetaAcima() {
+	return (
+		<span
+			className="absolute bottom-full left-1/2 -translate-x-1/2"
+			style={{ marginBottom: "var(--u)" }}
+		>
+			<Seta />
+		</span>
+	);
+}
+
 /**
  * Um dos outros nas fileiras e ao redor: nome em cima e, embaixo, o
  * medalhão ao lado do saldo e da aposta. A seta da vez fica centrada no
- * espaço acima do assento, nunca embaixo do medalhão.
+ * espaço acima do assento, nunca embaixo do medalhão. Com "placa", o
+ * assento senta num tampo escuro (ajuste "placas" das fileiras).
  */
-function AssentoOutro({ assento }: { assento: Assento }) {
+function AssentoOutro({
+	assento,
+	placa = false,
+	solto = false,
+}: {
+	assento: Assento;
+	placa?: boolean;
+	/** No oval, quem posiciona o assento é o prototipo.css. */
+	solto?: boolean;
+}) {
 	const eliminado = assento.situacao === "eliminado";
 	return (
-		<li className="pp-assento relative flex flex-col items-center gap-(--e-linha) text-center">
-			{assento.vez && (
-				<span
-					className="absolute bottom-full left-1/2 -translate-x-1/2"
-					style={{ marginBottom: "var(--u)" }}
-				>
-					<Seta />
-				</span>
-			)}
+		<li
+			className={`pp-assento ${solto ? "" : "relative"} flex flex-col items-center gap-(--e-linha) text-center ${placa ? "pp-placa-assento" : ""} ${placa && assento.vez ? "pp-vez" : ""}`}
+		>
+			{assento.vez && <SetaAcima />}
 			<Nome assento={assento} />
 			{/* "eliminado" fica ao lado do medalhão quando cabe e quebra para
 			    baixo quando não cabe; os valores nunca quebram. */}
@@ -413,6 +854,36 @@ function AssentoOutro({ assento }: { assento: Assento }) {
 					<Valores assento={assento} />
 				)}
 			</span>
+		</li>
+	);
+}
+
+/**
+ * Fileiras, ajuste "em linha": o medalhão ao lado do nome e, embaixo, o
+ * saldo e a aposta numa linha só. Mais baixo que o assento empilhado, e
+ * alinhado à esquerda numa grade, como uma lista de duas colunas no
+ * celular. A seta da vez fica em cima do medalhão.
+ */
+function AssentoLinha({ assento }: { assento: Assento }) {
+	const eliminado = assento.situacao === "eliminado";
+	return (
+		<li className="relative flex min-w-0 flex-col gap-(--e-linha)">
+			<span className="flex min-w-0 items-center gap-1">
+				<span
+					className={`relative flex shrink-0 ${assento.situacao === "saiu" ? "opacity-60" : ""}`}
+				>
+					{assento.vez && <SetaAcima />}
+					<MedalhaoDe assento={assento} pequeno />
+				</span>
+				<Nome assento={assento} />
+			</span>
+			{eliminado ? (
+				<span className="pp-valor-outro leading-none text-marfim-sombra">
+					eliminado
+				</span>
+			) : (
+				<Valores assento={assento} linha />
+			)}
 		</li>
 	);
 }
