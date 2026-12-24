@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { esquemaConfiguracao } from "../configuracao.ts";
 import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
-import type { VisaoJogador } from "../visao.ts";
+import { FASES } from "../estado.ts";
+import type { VisaoJogador, VisaoMesa } from "../visao.ts";
 
 /*
  * Mensagens entre o cliente e o servidor, separadas das regras. Uma mudança
@@ -9,7 +11,7 @@ import type { VisaoJogador } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 2;
+export const VERSAO_PROTOCOLO = 3;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -35,6 +37,16 @@ export const CODIGO_FECHAMENTO = {
 export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	z.object({ tipo: z.literal("ENTRAR"), apelido: z.string() }),
 	z.object({ tipo: z.literal("TROCAR_APELIDO"), apelido: z.string() }),
+	// Aqui só o formato: as faixas da SALA-15 são regra do engine.
+	z.object({
+		tipo: z.literal("CONFIGURAR_SALA"),
+		configuracao: z.object({
+			valorMinimo: z.number(),
+			saldoInicial: z.number(),
+			tempoTurno: z.number(),
+		}),
+	}),
+	z.object({ tipo: z.literal("COMECAR_JOGO") }),
 ]);
 
 /** Cliente → servidor. */
@@ -63,6 +75,11 @@ const codigosErro = [
 	"SALA_CHEIA",
 	"JOGADOR_JA_SENTADO",
 	"JOGADOR_INEXISTENTE",
+	"SALA_TRAVADA",
+	"FORA_DA_FASE",
+	"SO_O_LIDER",
+	"CONFIGURACAO_INVALIDA",
+	"POUCOS_CONECTADOS",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
 ] as const satisfies readonly CodigoErro[];
@@ -74,15 +91,24 @@ const _todosOsCodigos: [
 	? true
 	: false = true;
 
+const esquemaVisaoMesa = z.object({
+	rodada: z.number().int().positive(),
+	lugares: z.array(z.object({ id: z.string(), saldo: z.number() })),
+	ordem: z.array(z.string()),
+	pote: z.number(),
+}) satisfies z.ZodType<VisaoMesa>;
+
 export const esquemaVisao = z.object({
 	idSala: z.string(),
 	versao: z.number().int().nonnegative(),
-	fase: z.literal("LOBBY"),
+	fase: z.enum(FASES),
 	eu: z.string().nullable(),
 	idLider: z.string().nullable(),
 	jogadores: z.array(
 		z.object({ id: z.string(), apelido: z.string(), cor: esquemaCorFicha }),
 	),
+	configuracao: esquemaConfiguracao,
+	mesa: esquemaVisaoMesa.nullable(),
 }) satisfies z.ZodType<VisaoJogador>;
 
 /** Servidor → cliente. */

@@ -1,7 +1,8 @@
 import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
-import { entrar, trocarApelido } from "./lobby.ts";
+import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
+import { comecarJogo } from "./partida.ts";
 
 export type Resultado =
 	{ ok: true; estado: Estado } | { ok: false; erro: CodigoErro };
@@ -20,12 +21,27 @@ export function aplicar(
 	if (comando.versao !== estado.versao) {
 		return { ok: false, erro: "VERSAO_ANTIGA" };
 	}
-	const novo =
-		comando.tipo === "ENTRAR"
-			? entrar(estado, comando, contexto)
-			: trocarApelido(estado, comando);
+	const novo = executar(estado, comando, contexto);
 	if (typeof novo === "string") {
 		return { ok: false, erro: novo };
 	}
 	return { ok: true, estado: { ...novo, versao: estado.versao + 1 } };
+}
+
+/** A regra de cada comando: o novo estado, ou o código do erro. */
+function executar(
+	estado: Estado,
+	comando: Comando,
+	contexto: Contexto,
+): Estado | CodigoErro {
+	switch (comando.tipo) {
+		case "ENTRAR":
+			return entrar(estado, comando, contexto);
+		case "TROCAR_APELIDO":
+			return trocarApelido(estado, comando);
+		case "CONFIGURAR_SALA":
+			return configurarSala(estado, comando);
+		case "COMECAR_JOGO":
+			return comecarJogo(estado, comando, contexto);
+	}
 }
