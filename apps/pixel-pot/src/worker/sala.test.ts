@@ -2,7 +2,9 @@ import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import {
 	CODIGO_FECHAMENTO,
+	CONFIGURACAO_PADRAO,
 	CORES_FICHA,
+	type ComandoCliente,
 	estadoInicial,
 	type MensagemServidor,
 	VERSAO_ESQUEMA,
@@ -75,7 +77,7 @@ class Cliente {
 	/** Envia um comando e devolve o idComando usado. */
 	comando(
 		versao: number,
-		comando: { tipo: "ENTRAR" | "TROCAR_APELIDO"; apelido: string },
+		comando: ComandoCliente,
 		idComando: string = crypto.randomUUID(),
 	): string {
 		this.enviar({ tipo: "COMANDO", idComando, versao, comando });
@@ -285,6 +287,7 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 			},
 			agora: 1,
 			semente: 1,
+			partida: 0,
 			versao: 1,
 		};
 
@@ -330,6 +333,65 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 		const visao = await visaoDe(outro);
 		expect(visao.versao).toBe(1);
 		expect(visao.jogadores.map((j) => j.apelido)).toEqual(["Enzo"]);
+	});
+});
+
+/** Dois jogadores sentados, com o líder primeiro, e o jogo começado. */
+async function partidaComDois(idSala: string) {
+	const enzo = await conectar(idSala);
+	await visaoDe(enzo);
+	enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+	await sessaoDe(enzo);
+	await visaoDe(enzo);
+	const ana = await conectar(idSala);
+	await visaoDe(ana);
+	ana.comando(1, { tipo: "ENTRAR", apelido: "Ana" });
+	await sessaoDe(ana);
+	await visaoDe(ana);
+	await visaoDe(enzo);
+	enzo.comando(2, { tipo: "COMECAR_JOGO" });
+	return { enzo, ana };
+}
+
+describe("ARQ-04 a partida no log de eventos", () => {
+	it("o log separa o lobby (0) da primeira partida (1)", async () => {
+		const idSala = await criarSala();
+		const { enzo } = await partidaComDois(idSala);
+		await visaoDe(enzo);
+
+		const eventos = await runInDurableObject(
+			await stubDa(idSala),
+			(_sala: Sala, estado) =>
+				estado.storage.sql
+					.exec<{ partida: number; comando: string }>(
+						"SELECT partida, comando FROM eventos ORDER BY seq",
+					)
+					.toArray(),
+		);
+
+		expect(
+			eventos.map(({ partida, comando }) => [
+				partida,
+				JSON.parse(comando).tipo,
+			]),
+		).toEqual([
+			[0, "ENTRAR"],
+			[0, "ENTRAR"],
+			[1, "COMECAR_JOGO"],
+		]);
+	});
+});
+
+describe("ORD-01 e APO-11 a mesma partida para todos", () => {
+	it("todos os sentados veem a mesma ordem, os saldos e o pote com o ante", async () => {
+		const { enzo, ana } = await partidaComDois(await criarSala());
+
+		const deEnzo = await visaoDe(enzo);
+		const deAna = await visaoDe(ana);
+
+		expect(deEnzo.mesa).toMatchObject({ rodada: 1, pote: 20 });
+		expect(deEnzo.mesa?.lugares.map(({ saldo }) => saldo)).toEqual([490, 490]);
+		expect(deAna.mesa).toEqual(deEnzo.mesa);
 	});
 });
 
@@ -618,6 +680,28 @@ describe("Visitante", () => {
 			eu: null,
 			idLider: eu,
 			jogadores,
+			configuracao: CONFIGURACAO_PADRAO,
+			mesa: null,
+		});
+	});
+
+	it("SALA-07 e ARQ-07: durante a partida, o visitante não recebe a mesa", async () => {
+		const idSala = await criarSala();
+		const { enzo } = await partidaComDois(idSala);
+		await visaoDe(enzo);
+
+		const visitante = await conectar(idSala);
+
+		expect(await visaoDe(visitante)).toMatchObject({
+			fase: "APOSTAS",
+			eu: null,
+			mesa: null,
+			jogadores: [],
+		});
+		visitante.comando(3, { tipo: "ENTRAR", apelido: "Zé" });
+		expect(await visitante.proxima()).toMatchObject({
+			tipo: "ERRO",
+			erro: "SALA_TRAVADA",
 		});
 	});
 

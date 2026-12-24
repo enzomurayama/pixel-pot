@@ -1,4 +1,8 @@
-import { type CodigoErro, TAMANHO_MAXIMO_APELIDO } from "@pixel-pot/engine";
+import {
+	type CodigoErro,
+	MINIMO_CONECTADOS,
+	TAMANHO_MAXIMO_APELIDO,
+} from "@pixel-pot/engine";
 
 /**
  * O texto de cada código de erro. É um Record: um código novo sem tradução
@@ -11,6 +15,13 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	SALA_CHEIA: "A sala está cheia: são no máximo 10 jogadores.",
 	JOGADOR_JA_SENTADO: "Você já tem um assento nesta sala.",
 	JOGADOR_INEXISTENTE: "Você ainda não tem um assento nesta sala.",
+	SALA_TRAVADA:
+		"A partida já começou. O link volta a aceitar jogadores no lobby.",
+	FORA_DA_FASE: "Isso não dá para fazer agora: a partida está em outra fase.",
+	SO_O_LIDER: "Só o líder da sala pode fazer isso.",
+	CONFIGURACAO_INVALIDA:
+		"A configuração tem um valor fora da faixa. Confira os campos.",
+	POUCOS_CONECTADOS: `Faltam jogadores: o jogo começa com pelo menos ${MINIMO_CONECTADOS} conectados.`,
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",
 	SESSAO_INVALIDA:
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",

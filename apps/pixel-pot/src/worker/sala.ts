@@ -184,7 +184,14 @@ export class Sala extends Server {
 				: undefined;
 		this.persistencia.gravar(
 			resultado.estado,
-			{ idComando, comando, agora, semente, versao: resultado.estado.versao },
+			{
+				idComando,
+				comando,
+				agora,
+				semente,
+				partida: resultado.estado.partida,
+				versao: resultado.estado.versao,
+			},
 			sessao,
 		);
 		if (sessao !== undefined) {
