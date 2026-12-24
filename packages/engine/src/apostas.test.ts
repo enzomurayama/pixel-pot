@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { limitesDoAumento } from "./apostas.ts";
+import type { Estado } from "./estado.ts";
 import { poteDa } from "./mesa.ts";
 import { acoesDeAposta, previaAumentar } from "./previas.ts";
 import {
@@ -7,18 +8,17 @@ import {
 	apostasDe,
 	configuracao,
 	mandar,
-	mesaDe,
 	ordemDe,
 	partidaDe,
 	rodadaCom,
+	rodadaDe,
 	salaDe,
 	saldosDe,
 	tentar,
 } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
 
-const vezDe = (estado: Parameters<typeof mesaDe>[0]) =>
-	mesaDe(estado).rodada.vez;
+const vezDe = (estado: Estado) => rodadaDe(estado).vez;
 const indisponivel = { ok: false, erro: "ACAO_INDISPONIVEL" };
 const invalido = { ok: false, erro: "AUMENTO_INVALIDO" };
 
@@ -191,7 +191,7 @@ describe("APO-06 um aumento reabre a vez, e a fase fecha com todos iguais", () =
 
 describe("APO-07 teto da menor pilha", () => {
 	it("é o menor saldo entre os ativos, depois do ante", () => {
-		expect(mesaDe(rodadaCom(500, 200, 300)).rodada.teto).toBe(190);
+		expect(rodadaDe(rodadaCom(500, 200, 300)).teto).toBe(190);
 	});
 
 	it("não deixa aumentar acima do teto", () => {
@@ -204,7 +204,7 @@ describe("APO-07 teto da menor pilha", () => {
 	it("não muda quando o dono da menor pilha sai", () => {
 		const estado = agindo(rodadaCom(500, 200, 300), 20, "SAIR");
 
-		expect(mesaDe(estado).rodada.teto).toBe(190);
+		expect(rodadaDe(estado).teto).toBe(190);
 		expect(tentar(estado, 191)).toEqual(invalido);
 	});
 
@@ -283,15 +283,8 @@ describe("APO-11 quem sai da rodada perde o ante e o que apostou", () => {
 	it("o dinheiro de quem saiu fica no pote", () => {
 		const estado = agindo(partidaDe(3), 50, 100, "COBRIR", "SAIR");
 
-		expect(poteDa(mesaDe(estado).rodada)).toBe(30 + 50 + 100 + 100);
+		expect(poteDa(rodadaDe(estado))).toBe(30 + 50 + 100 + 100);
 		expect(saldosDe(estado)).toEqual([440, 390, 390]);
-	});
-
-	it("se só resta um ativo, a fase de apostas acaba", () => {
-		const estado = agindo(partidaDe(3), "SAIR", "SAIR");
-
-		expect(estado.fase).toBe("LIQUIDACAO");
-		expect(vezDe(estado)).toBeNull();
 	});
 });
 
@@ -304,7 +297,14 @@ describe("CONF-03 pré-visualização das ações de aposta", () => {
 			cobrir: { novoTotal: 80, paga: 40, saldo: 410 },
 			aumentar: { minimo: 90, maximo: 290 },
 			maximo: { novoTotal: 290, paga: 250, saldo: 200, allIn: false },
-			sair: { novoTotal: 40, paga: 0, saldo: 450 },
+			// Sair deixa um só: a rodada acaba, e o próximo ante já é pago (APO-09).
+			sair: {
+				novoTotal: 40,
+				paga: 0,
+				saldo: 440,
+				vencedor: ordemDe(estado)[2],
+				eliminado: false,
+			},
 		});
 	});
 

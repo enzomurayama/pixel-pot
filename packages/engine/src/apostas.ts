@@ -3,11 +3,11 @@ import type { CodigoErro } from "./erros.ts";
 import type { Estado, IdJogador } from "./estado.ts";
 import {
 	comParticipante,
-	type EstadoEmPartida,
+	type EstadoEmRodada,
+	emRodada,
 	maiorApostaDa,
-	passarAVez,
-	sairDaRodada,
 } from "./mesa.ts";
+import { passarAVez, sairDaRodada } from "./rodada.ts";
 
 export type LimitesDoAumento = { minimo: number; maximo: number };
 
@@ -38,7 +38,7 @@ export function agir(
 	estado: Estado,
 	comando: ComandoDeAposta,
 ): Estado | CodigoErro {
-	if (estado.fase !== "APOSTAS" || !emPartida(estado)) {
+	if (estado.fase !== "APOSTAS" || !emRodada(estado)) {
 		return "FORA_DA_FASE";
 	}
 	const { rodada } = estado.mesa;
@@ -79,16 +79,12 @@ export function agir(
 	}
 }
 
-function emPartida(estado: Estado): estado is EstadoEmPartida {
-	return estado.mesa !== null;
-}
-
 /** Leva a aposta do jogador ao novo total, cobra a diferença e passa a vez. */
 function apostar(
-	estado: EstadoEmPartida,
+	estado: EstadoEmRodada,
 	idJogador: IdJogador,
 	novoTotal: number,
-): EstadoEmPartida {
+): EstadoEmRodada {
 	const { lugares, rodada } = estado.mesa;
 	const antes = rodada.participantes.find(({ id }) => id === idJogador);
 	const paga = novoTotal - (antes?.aposta ?? 0);
@@ -96,6 +92,7 @@ function apostar(
 		{
 			...estado,
 			mesa: {
+				...estado.mesa,
 				lugares: lugares.map((lugar) =>
 					lugar.id === idJogador
 						? { ...lugar, saldo: lugar.saldo - paga }
@@ -114,10 +111,10 @@ function apostar(
 
 /** Um aumento reabre a vez de quem já tinha agido (APO-06). */
 function aumentar(
-	estado: EstadoEmPartida,
+	estado: EstadoEmRodada,
 	idJogador: IdJogador,
 	novoTotal: number,
-): EstadoEmPartida {
+): EstadoEmRodada {
 	const { rodada } = estado.mesa;
 	const reaberta = {
 		...rodada,

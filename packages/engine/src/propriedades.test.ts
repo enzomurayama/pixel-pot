@@ -1,27 +1,72 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type Estado, esquemaEstado, estadoInicial } from "./estado.ts";
+import {
+	type Estado,
+	esquemaEstado,
+	estadoInicial,
+	type Mesa,
+} from "./estado.ts";
 import { poteDa } from "./mesa.ts";
+import {
+	acoesDeAposta,
+	type PreviaDeAposta,
+	previaAnularRodada,
+	previaAumentar,
+	previaComecarJogo,
+	previaDeclararVencedores,
+	type SaldoPrevisto,
+} from "./previas.ts";
 import { esquemaVisao } from "./protocolo/index.ts";
 import { jogar, roteiros } from "./teste-gerador.ts";
-import { aceito } from "./teste-util.ts";
+import { aceito, type SemVersao } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
 
 /** Todo o dinheiro da partida: os saldos e o pote. */
-function dinheiroTotal({ mesa }: Estado): number | null {
-	return mesa === null
-		? null
-		: mesa.lugares.reduce((soma, { saldo }) => soma + saldo, 0) +
-				poteDa(mesa.rodada);
+function dinheiroTotal({ lugares, rodada }: Mesa): number {
+	return (
+		lugares.reduce((soma, { saldo }) => soma + saldo, 0) +
+		(rodada === null ? 0 : poteDa(rodada))
+	);
+}
+
+const saldosDaMesa = ({ mesa }: Estado) =>
+	mesa?.lugares.map(({ id, saldo }) => ({ id, saldo }));
+
+/** O que o modal mostraria antes de cada comando que mexe no dinheiro. */
+function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
+	const visao = visaoDoJogador(antes, comando.idJogador);
+	const soMinha = (previa: PreviaDeAposta | null | undefined) =>
+		previa ? [{ id: comando.idJogador, saldo: previa.saldo }] : [];
+	switch (comando.tipo) {
+		case "COMECAR_JOGO":
+			return previaComecarJogo(visao, antes.configuracao);
+		case "COBRIR":
+			return soMinha(acoesDeAposta(visao)?.cobrir);
+		case "SAIR":
+			return soMinha(acoesDeAposta(visao)?.sair);
+		case "MAXIMO":
+			return soMinha(acoesDeAposta(visao)?.maximo);
+		case "AUMENTAR":
+			return soMinha(previaAumentar(visao, comando.novoTotal));
+		case "DECLARAR_VENCEDORES":
+			return previaDeclararVencedores(visao, comando.vencedores);
+		case "ANULAR_RODADA":
+			return previaAnularRodada(visao);
+		default:
+			return null;
+	}
 }
 
 describe("propriedades de uma partida qualquer", () => {
 	it("o dinheiro total de cada partida é constante", () => {
 		fc.assert(
 			fc.property(roteiros, (roteiro) => {
-				const esperado = roteiro.jogadores * roteiro.configuracao.saldoInicial;
-				for (const estado of jogar(roteiro).estados) {
-					expect(dinheiroTotal(estado) ?? esperado).toBe(esperado);
+				for (const { mesa, configuracao } of jogar(roteiro).estados) {
+					if (mesa !== null) {
+						expect(dinheiroTotal(mesa)).toBe(
+							mesa.lugares.length * configuracao.saldoInicial,
+						);
+					}
 				}
 			}),
 		);
@@ -50,6 +95,53 @@ describe("propriedades de uma partida qualquer", () => {
 				expect(repetido).toEqual(estados.at(-1));
 			}),
 		);
+	});
+
+	it("CONF-03: cada prévia bate com o saldo depois do comando", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach(({ comando }, i) => {
+					const antes = estados[i];
+					const depois = estados[i + 1];
+					const previa = antes && previaDe(antes, comando);
+					if (depois && previa) {
+						expect(previa).not.toEqual([]);
+						for (const { id, saldo } of previa) {
+							expect(saldosDaMesa(depois)).toContainEqual({ id, saldo });
+						}
+					}
+				});
+			}),
+		);
+	});
+
+	it("o gerador chega ao FIM, à nova partida e à rodada anulada", async () => {
+		const vistos = new Set<string>();
+		for (const roteiro of await fc.sample(roteiros, {
+			numRuns: 100,
+			seed: 1,
+		})) {
+			for (const { comando } of jogar(roteiro).aplicados) {
+				vistos.add(comando.tipo);
+			}
+		}
+
+		expect([...vistos].sort()).toEqual([
+			"ANULAR_RODADA",
+			"AUMENTAR",
+			"COBRIR",
+			"COMECAR_JOGO",
+			"CONFIGURAR_SALA",
+			"DECLARAR_VENCEDORES",
+			"ENTRAR",
+			"INICIAR_RODADA_REAL",
+			"MAXIMO",
+			"NOVA_PARTIDA",
+			"PASSAR",
+			"SAIR",
+			"TROCAR_APELIDO",
+		]);
 	});
 
 	it("ARQ-12: todo estado e toda visão passam nos esquemas", () => {

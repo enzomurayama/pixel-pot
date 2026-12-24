@@ -20,6 +20,7 @@ export {
 	type Jogador,
 	MAXIMO_JOGADORES,
 	MINIMO_CONECTADOS,
+	type ResultadoRodada,
 	TAMANHO_MAXIMO_APELIDO,
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
@@ -29,8 +30,12 @@ export {
 	type AcoesDeAposta,
 	acoesDeAposta,
 	type PreviaDeAposta,
+	type PreviaDeSair,
+	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
+	previaDeclararVencedores,
+	type SaldoDaLiquidacao,
 	type SaldoPrevisto,
 } from "./previas.ts";
 export {

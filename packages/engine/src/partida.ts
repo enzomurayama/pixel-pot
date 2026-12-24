@@ -34,11 +34,34 @@ export function comecarJogo(
 	const lugares = ordem.map((id) => ({
 		id,
 		saldo: configuracao.saldoInicial,
+		eliminado: false,
 	}));
 	return {
 		...estado,
 		fase: "APOSTAS",
 		partida: estado.partida + 1,
-		mesa: comecarRodada(lugares, ordem, 1, configuracao),
+		mesa: {
+			...comecarRodada(lugares, ordem, 1, configuracao),
+			ultimaRodada: null,
+			vencedores: [],
+		},
 	};
+}
+
+/**
+ * SALA-14: depois do FIM, o líder leva a sala de volta ao lobby. Continuam
+ * os jogadores, também os eliminados, o líder e a configuração; o saldo e a
+ * ordem recomeçam no COMECAR_JOGO.
+ */
+export function novaPartida(
+	estado: Estado,
+	comando: Extract<Comando, { tipo: "NOVA_PARTIDA" }>,
+): Estado | CodigoErro {
+	if (comando.idJogador !== estado.idLider) {
+		return "SO_O_LIDER";
+	}
+	if (estado.fase !== "FIM") {
+		return "FORA_DA_FASE";
+	}
+	return { ...estado, fase: "LOBBY", mesa: null };
 }

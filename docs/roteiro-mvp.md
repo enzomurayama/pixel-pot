@@ -441,7 +441,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - **Para as telas:** a `LIQUIDACAO` termina no mesmo comando que a começa, e o cliente nunca a vê. Por isso, o `Estado` e a visão guardam o resultado da última rodada (vitória, empate, vitória automática ou anulação, quanto cada um recebeu e quem foi eliminado), os eliminados e os vencedores da partida. A pré-visualização dá o saldo de cada um depois de declarar os vencedores ou de anular a rodada.
 - **Fora:** seguros e bônus na liquidação (E-33); eliminação, remoção e vencedor manuais (E-20); histórico (E-35).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
-- **Status:** em andamento
+- **Status:** concluída ([PR #13](https://github.com/enzomurayama/pixel-pot/pull/13))
 
 ### E-18 · Prazo do turno no `engine`
 

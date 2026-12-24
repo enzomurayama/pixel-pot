@@ -26,6 +26,8 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	ACAO_INDISPONIVEL: "Essa ação não vale mais nesta rodada.",
 	AUMENTO_INVALIDO:
 		"O novo total precisa ficar entre o aumento mínimo e o teto da rodada.",
+	VENCEDOR_INVALIDO:
+		"Escolha pelo menos um vencedor, entre quem continua na rodada.",
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",
 	SESSAO_INVALIDA:
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",

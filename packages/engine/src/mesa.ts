@@ -8,8 +8,12 @@ import type {
 	Rodada,
 } from "./estado.ts";
 
-/** Um estado durante a partida: a mesa existe. */
-export type EstadoEmPartida = Estado & { mesa: Mesa };
+/** Um estado com uma rodada em andamento: há mesa, e a partida não acabou. */
+export type EstadoEmRodada = Estado & { mesa: Mesa & { rodada: Rodada } };
+
+export function emRodada(estado: Estado): estado is EstadoEmRodada {
+	return estado.mesa !== null && estado.mesa.rodada !== null;
+}
 
 /** O pote: a soma dos antes e das apostas da rodada. */
 export function poteDa(rodada: Rodada): number {
@@ -41,7 +45,7 @@ export function comecarRodada(
 	ordem: readonly IdJogador[],
 	numero: number,
 	{ valorMinimo }: Configuracao,
-): Mesa {
+): { lugares: Lugar[]; rodada: Rodada } {
 	const pagos = lugares.map((lugar) =>
 		ordem.includes(lugar.id)
 			? { ...lugar, saldo: lugar.saldo - valorMinimo }
@@ -79,59 +83,4 @@ export function comParticipante(
 			participante.id === id ? mudar(participante) : participante,
 		),
 	};
-}
-
-/** O próximo ativo que ainda precisa agir, na ordem a partir de `depoisDe`. */
-function proximoAAgir(
-	{ participantes }: Rodada,
-	depoisDe: IdJogador,
-): IdJogador | null {
-	const inicio = participantes.findIndex(({ id }) => id === depoisDe) + 1;
-	const daVez = [
-		...participantes.slice(inicio),
-		...participantes.slice(0, inicio),
-	].find(({ saiu, agiu }) => !saiu && !agiu);
-	return daVez?.id ?? null;
-}
-
-/**
- * Depois de uma ação de quem tinha a vez: passa a vez ao próximo que ainda
- * precisa agir ou, se todos os ativos já igualaram a maior aposta, fecha a
- * fase de apostas (APO-06, APO-10).
- */
-export function passarAVez(
-	estado: EstadoEmPartida,
-	quemAgiu: IdJogador,
-): EstadoEmPartida {
-	const { rodada } = estado.mesa;
-	const vez = proximoAAgir(rodada, quemAgiu);
-	return {
-		...estado,
-		fase: vez === null ? "AGUARDANDO_RODADA_REAL" : estado.fase,
-		mesa: { ...estado.mesa, rodada: { ...rodada, vez } },
-	};
-}
-
-/**
- * Tira um jogador da rodada, por qualquer motivo: o que ele pôs no pote fica
- * no pote (APO-11). Se for a vez dele, ela passa adiante; se sobrar um só
- * ativo, a rodada vai para a liquidação (APO-09).
- */
-export function sairDaRodada(
-	estado: EstadoEmPartida,
-	id: IdJogador,
-): EstadoEmPartida {
-	const rodada = comParticipante(estado.mesa.rodada, id, (participante) => ({
-		...participante,
-		saiu: true,
-	}));
-	const depois = { ...estado, mesa: { ...estado.mesa, rodada } };
-	if (ativosDa(rodada).length === 1) {
-		return {
-			...depois,
-			fase: "LIQUIDACAO",
-			mesa: { ...depois.mesa, rodada: { ...rodada, vez: null } },
-		};
-	}
-	return rodada.vez === id ? passarAVez(depois, id) : depois;
 }

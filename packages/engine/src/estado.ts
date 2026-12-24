@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 4;
+export const VERSAO_ESQUEMA = 5;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -22,24 +22,34 @@ export const esquemaJogador = z.object({
 });
 
 /**
- * As fases da sala e da rodada (seção 5.1 da especificação). O sorteio é
- * imediato, dentro do comando que começa o jogo, e por isso não aparece.
+ * As fases da sala e da rodada (seção 5.1 da especificação). O sorteio e a
+ * liquidação começam e terminam dentro de um comando, e por isso nenhum
+ * estado fica neles.
  */
 export const FASES = [
 	"LOBBY",
 	"APOSTAS",
 	"AGUARDANDO_RODADA_REAL",
-	"LIQUIDACAO",
+	"RODADA_REAL",
+	"FIM",
 ] as const;
 
 export type Fase = (typeof FASES)[number];
 
 const esquemaDinheiro = z.number().int().nonnegative();
 
-/** O lugar de um jogador na mesa: o saldo dele na partida. */
+/** Quanto um jogador recebeu. */
+const esquemaValor = z.object({
+	id: z.string().min(1),
+	valor: esquemaDinheiro,
+});
+
+/** O lugar de um jogador na mesa, também depois de eliminado (ELI-05). */
 export const esquemaLugar = z.object({
 	id: z.string().min(1),
+	/** O de quem foi eliminado por saldo fica parado com ele (ELI-01). */
 	saldo: esquemaDinheiro,
+	eliminado: z.boolean(),
 });
 
 /** Quem começou a rodada, com o que pôs no pote. */
@@ -65,10 +75,28 @@ export const esquemaRodada = z.object({
 	vez: z.string().min(1).nullable(),
 });
 
+/**
+ * O que aconteceu na última rodada que acabou. A liquidação termina no mesmo
+ * comando que a começa: sem isto, as telas não teriam o que mostrar.
+ */
+export const esquemaResultadoRodada = z.object({
+	numero: z.number().int().positive(),
+	tipo: z.enum(["VITORIA", "EMPATE", "VITORIA_AUTOMATICA", "ANULADA"]),
+	/** Os vencedores com a parte do pote ou, na anulada, as devoluções. */
+	recebidos: z.array(esquemaValor),
+	/** Quem ficou abaixo do valor mínimo nesta liquidação (ELI-01). */
+	eliminados: z.array(z.string().min(1)),
+});
+
 export const esquemaMesa = z.object({
 	/** Na ordem sorteada, em que todos se sentam na vida real (ORD-01). */
 	lugares: z.array(esquemaLugar),
-	rodada: esquemaRodada,
+	/** Null só no FIM. */
+	rodada: esquemaRodada.nullable(),
+	/** Null até a primeira rodada acabar. */
+	ultimaRodada: esquemaResultadoRodada.nullable(),
+	/** Os vencedores da partida; vazio até o FIM. */
+	vencedores: z.array(z.string().min(1)),
 });
 
 export const esquemaEstado = z.object({
@@ -87,9 +115,11 @@ export const esquemaEstado = z.object({
 
 export type IdJogador = string;
 export type Jogador = z.infer<typeof esquemaJogador>;
+export type Valor = z.infer<typeof esquemaValor>;
 export type Lugar = z.infer<typeof esquemaLugar>;
 export type Participante = z.infer<typeof esquemaParticipante>;
 export type Rodada = z.infer<typeof esquemaRodada>;
+export type ResultadoRodada = z.infer<typeof esquemaResultadoRodada>;
 export type Mesa = z.infer<typeof esquemaMesa>;
 export type Estado = z.infer<typeof esquemaEstado>;
 

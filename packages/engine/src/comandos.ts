@@ -17,6 +17,11 @@ export type Comando = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "AUMENTAR"; novoTotal: number }
 	| { tipo: "MAXIMO" }
 	| { tipo: "SAIR" }
+	| { tipo: "INICIAR_RODADA_REAL" }
+	/** Mais de um é um empate (VEN-04). */
+	| { tipo: "DECLARAR_VENCEDORES"; vencedores: readonly IdJogador[] }
+	| { tipo: "ANULAR_RODADA" }
+	| { tipo: "NOVA_PARTIDA" }
 );
 
 /**

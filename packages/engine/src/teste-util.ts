@@ -92,9 +92,18 @@ export function mesaDe(estado: Estado) {
 	return estado.mesa;
 }
 
+/** A rodada em andamento, ou falha o teste. */
+export function rodadaDe(estado: Estado) {
+	const { rodada } = mesaDe(estado);
+	if (rodada === null) {
+		throw new Error("a partida acabou");
+	}
+	return rodada;
+}
+
 /** Os ids na ordem de ação da rodada. */
 export function ordemDe(estado: Estado): IdJogador[] {
-	return mesaDe(estado).rodada.participantes.map(({ id }) => id);
+	return rodadaDe(estado).participantes.map(({ id }) => id);
 }
 
 /** O saldo de um jogador na mesa. */
@@ -109,10 +118,17 @@ export function saldoDe(estado: Estado, id: IdJogador): number | undefined {
 export function rodadaCom(...saldos: number[]): Estado {
 	const estado = partidaDe(saldos.length);
 	const ordem = ordemDe(estado);
-	const lugares = ordem.map((id, i) => ({ id, saldo: saldos[i] ?? 0 }));
+	const lugares = ordem.map((id, i) => ({
+		id,
+		saldo: saldos[i] ?? 0,
+		eliminado: false,
+	}));
 	return {
 		...estado,
-		mesa: comecarRodada(lugares, ordem, 1, estado.configuracao),
+		mesa: {
+			...mesaDe(estado),
+			...comecarRodada(lugares, ordem, 1, estado.configuracao),
+		},
 	};
 }
 
@@ -125,7 +141,7 @@ type Acao =
 	| number;
 
 function comandoDaVez(estado: Estado, acao: Acao): SemVersao {
-	const idJogador = mesaDe(estado).rodada.vez ?? "ninguém";
+	const idJogador = rodadaDe(estado).vez ?? "ninguém";
 	return typeof acao === "number"
 		? { tipo: "AUMENTAR", idJogador, novoTotal: acao }
 		: { tipo: acao, idJogador };
@@ -146,10 +162,33 @@ export function tentar(estado: Estado, acao: Acao) {
 
 /** As apostas da rodada, na ordem de ação. */
 export function apostasDe(estado: Estado): number[] {
-	return mesaDe(estado).rodada.participantes.map(({ aposta }) => aposta);
+	return rodadaDe(estado).participantes.map(({ aposta }) => aposta);
 }
 
 /** Os saldos, na ordem de ação da rodada. */
 export function saldosDe(estado: Estado): (number | undefined)[] {
 	return ordemDe(estado).map((id) => saldoDe(estado, id));
+}
+
+/** Todos passam, e o líder inicia a rodada real. */
+export function ateRodadaReal(estado: Estado): Estado {
+	const fechada =
+		estado.fase === "APOSTAS"
+			? rodadaDe(estado)
+					.participantes.filter(({ saiu }) => !saiu)
+					.reduce((atual) => agindo(atual, "PASSAR"), estado)
+			: estado;
+	return aceito(fechada, {
+		tipo: "INICIAR_RODADA_REAL",
+		idJogador: estado.idLider ?? "",
+	});
+}
+
+/** O líder declara estes vencedores. */
+export function vencendo(estado: Estado, ...vencedores: IdJogador[]): Estado {
+	return aceito(estado, {
+		tipo: "DECLARAR_VENCEDORES",
+		idJogador: estado.idLider ?? "",
+		vencedores,
+	});
 }

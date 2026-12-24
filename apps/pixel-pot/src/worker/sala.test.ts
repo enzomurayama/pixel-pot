@@ -380,6 +380,46 @@ describe("ARQ-04 a partida no log de eventos", () => {
 			[1, "COMECAR_JOGO"],
 		]);
 	});
+
+	it("SALA-14: a nova partida na mesma sala é a segunda no log", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala);
+		const { eu, mesa, versao } = await visaoDe(enzo);
+		// Quem tem a vez aposta tudo, o outro cobre, e Enzo, o líder, leva tudo.
+		const clientes = mesa?.vez === eu ? [enzo, ana] : [ana, enzo];
+		clientes[0]?.comando(versao, { tipo: "MAXIMO" });
+		await visaoDe(enzo);
+		clientes[1]?.comando(versao + 1, { tipo: "COBRIR" });
+		await visaoDe(enzo);
+		enzo.comando(versao + 2, { tipo: "INICIAR_RODADA_REAL" });
+		await visaoDe(enzo);
+		enzo.comando(versao + 3, {
+			tipo: "DECLARAR_VENCEDORES",
+			vencedores: [eu ?? ""],
+		});
+
+		const fim = await visaoDe(enzo);
+		expect(fim).toMatchObject({ fase: "FIM", mesa: { vencedores: [eu] } });
+
+		enzo.comando(versao + 4, { tipo: "NOVA_PARTIDA" });
+		expect(await visaoDe(enzo)).toMatchObject({ fase: "LOBBY", mesa: null });
+		enzo.comando(versao + 5, { tipo: "COMECAR_JOGO" });
+		expect(await visaoDe(enzo)).toMatchObject({
+			fase: "APOSTAS",
+			mesa: { rodada: 1, pote: 20, ultimaRodada: null },
+		});
+
+		const comecos = await runInDurableObject(
+			await stubDa(idSala),
+			(_sala: Sala, estado) =>
+				estado.storage.sql
+					.exec<{ partida: number }>(
+						"SELECT partida FROM eventos WHERE comando LIKE '%COMECAR_JOGO%' ORDER BY seq",
+					)
+					.toArray(),
+		);
+		expect(comecos.map(({ partida }) => partida)).toEqual([1, 2]);
+	});
 });
 
 describe("ORD-01 e APO-11 a mesma partida para todos", () => {
