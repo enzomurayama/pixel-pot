@@ -2,7 +2,9 @@ import * as fc from "fast-check";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import { type Estado, estadoInicial, MAXIMO_JOGADORES } from "./estado.ts";
+import { acoesDeAposta } from "./previas.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
+import { visaoDoJogador } from "./visao.ts";
 
 /*
  * O gerador das propriedades (seção 3 do roteiro): partidas inteiras, com
@@ -64,8 +66,44 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 				},
 			];
 		case "APOSTAS":
+			return apostasPossiveis(estado, valor);
+		case "AGUARDANDO_RODADA_REAL":
+		case "LIQUIDACAO":
 			return [];
 	}
+}
+
+/** As ações que a pré-visualização promete a quem tem a vez (CONF-03). */
+function apostasPossiveis(estado: Estado, valor: number): SemVersao[] {
+	const idJogador = estado.mesa?.rodada.vez ?? "";
+	const acoes = acoesDeAposta(visaoDoJogador(estado, idJogador));
+	if (acoes === null) {
+		throw new Error("ninguém tem a vez nas apostas");
+	}
+	const { passar, cobrir, aumentar, maximo } = acoes;
+	const possiveis: SemVersao[] = [{ tipo: "SAIR", idJogador }];
+	if (passar) {
+		possiveis.push({ tipo: "PASSAR", idJogador });
+	}
+	if (cobrir) {
+		// Duas vezes: cobrir mais que sair leva mais rodadas até o fim.
+		possiveis.push(
+			{ tipo: "COBRIR", idJogador },
+			{ tipo: "COBRIR", idJogador },
+		);
+	}
+	if (aumentar) {
+		const { minimo, maximo: ate } = aumentar;
+		possiveis.push({
+			tipo: "AUMENTAR",
+			idJogador,
+			novoTotal: minimo + (valor % (ate - minimo + 1)),
+		});
+	}
+	if (maximo) {
+		possiveis.push({ tipo: "MAXIMO", idJogador });
+	}
+	return possiveis;
 }
 
 /** Um comando aplicado, com o contexto, para repetir a partida igual. */

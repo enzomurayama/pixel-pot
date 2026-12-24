@@ -2,6 +2,7 @@ import { aplicar } from "./aplicar.ts";
 import type { Comando, Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import { type Estado, estadoInicial, type IdJogador } from "./estado.ts";
+import { comecarRodada } from "./mesa.ts";
 
 export const contexto: Contexto = { agora: 1_000, conectados: [] };
 
@@ -99,4 +100,56 @@ export function ordemDe(estado: Estado): IdJogador[] {
 /** O saldo de um jogador na mesa. */
 export function saldoDe(estado: Estado, id: IdJogador): number | undefined {
 	return mesaDe(estado).lugares.find((lugar) => lugar.id === id)?.saldo;
+}
+
+/**
+ * Uma rodada que acaba de começar com estes saldos, contados antes do ante e
+ * na ordem de ação. O valor mínimo é 10.
+ */
+export function rodadaCom(...saldos: number[]): Estado {
+	const estado = partidaDe(saldos.length);
+	const ordem = ordemDe(estado);
+	const lugares = ordem.map((id, i) => ({ id, saldo: saldos[i] ?? 0 }));
+	return {
+		...estado,
+		mesa: comecarRodada(lugares, ordem, 1, estado.configuracao),
+	};
+}
+
+type Acao =
+	| "PASSAR"
+	| "COBRIR"
+	| "MAXIMO"
+	| "SAIR"
+	/** AUMENTAR para este novo total. */
+	| number;
+
+function comandoDaVez(estado: Estado, acao: Acao): SemVersao {
+	const idJogador = mesaDe(estado).rodada.vez ?? "ninguém";
+	return typeof acao === "number"
+		? { tipo: "AUMENTAR", idJogador, novoTotal: acao }
+		: { tipo: acao, idJogador };
+}
+
+/** Quem tem a vez faz cada uma destas ações, uma depois da outra. */
+export function agindo(estado: Estado, ...acoes: Acao[]): Estado {
+	return acoes.reduce(
+		(atual, acao) => aceito(atual, comandoDaVez(atual, acao)),
+		estado,
+	);
+}
+
+/** Tenta uma ação de quem tem a vez, sem exigir que seja aceita. */
+export function tentar(estado: Estado, acao: Acao) {
+	return mandar(estado, comandoDaVez(estado, acao));
+}
+
+/** As apostas da rodada, na ordem de ação. */
+export function apostasDe(estado: Estado): number[] {
+	return mesaDe(estado).rodada.participantes.map(({ aposta }) => aposta);
+}
+
+/** Os saldos, na ordem de ação da rodada. */
+export function saldosDe(estado: Estado): (number | undefined)[] {
+	return ordemDe(estado).map((id) => saldoDe(estado, id));
 }

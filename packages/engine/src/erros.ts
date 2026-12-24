@@ -18,6 +18,11 @@ export type CodigoErro =
 	| "CONFIGURACAO_INVALIDA"
 	/** Faltam jogadores conectados para começar o jogo (SALA-11). */
 	| "POUCOS_CONECTADOS"
+	| "NAO_E_SUA_VEZ"
+	/** A ação existe, mas não agora: passar depois de um aumento, por exemplo. */
+	| "ACAO_INDISPONIVEL"
+	/** O novo total está fora dos limites do aumento (APO-07, APO-12). */
+	| "AUMENTO_INVALIDO"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
 	| "MENSAGEM_INVALIDA"
 	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */

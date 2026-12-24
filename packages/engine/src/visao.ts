@@ -1,16 +1,30 @@
 import type { Configuracao } from "./configuracao.ts";
 import type { CorFicha } from "./cores.ts";
 import type { Estado, Fase, IdJogador, Mesa } from "./estado.ts";
-import { poteDa } from "./mesa.ts";
+import { maiorApostaDa, poteDa } from "./mesa.ts";
+
+export type VisaoLugar = {
+	id: IdJogador;
+	saldo: number;
+	/** O total apostado na fase de apostas, sem o ante (APO-12). */
+	aposta: number;
+	/** SAIU: não está mais na rodada atual. */
+	situacao: "ATIVO" | "SAIU";
+};
 
 export type VisaoMesa = {
 	/** O número da rodada na partida, a partir de 1. */
 	rodada: number;
 	/** Na ordem sorteada, em que todos se sentam (ORD-01). */
-	lugares: { id: IdJogador; saldo: number }[];
+	lugares: VisaoLugar[];
 	/** A ordem de ação desta rodada: o primeiro age primeiro (ORD-03). */
 	ordem: IdJogador[];
 	pote: number;
+	/** De quem é a vez nas apostas; null fora delas. */
+	vez: IdJogador | null;
+	/** O máximo da aposta de cada um nesta rodada (APO-07). */
+	teto: number;
+	maiorAposta: number;
 };
 
 export type VisaoJogador = {
@@ -57,8 +71,19 @@ export function visaoDoJogador(
 function visaoDaMesa({ lugares, rodada }: Mesa): VisaoMesa {
 	return {
 		rodada: rodada.numero,
-		lugares: lugares.map(({ id, saldo }) => ({ id, saldo })),
+		lugares: lugares.map(({ id, saldo }) => {
+			const participante = rodada.participantes.find((p) => p.id === id);
+			return {
+				id,
+				saldo,
+				aposta: participante?.aposta ?? 0,
+				situacao: participante?.saiu === false ? "ATIVO" : "SAIU",
+			};
+		}),
 		ordem: rodada.participantes.map(({ id }) => id),
 		pote: poteDa(rodada),
+		vez: rodada.vez,
+		teto: rodada.teto,
+		maiorAposta: maiorApostaDa(rodada),
 	};
 }

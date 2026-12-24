@@ -22,6 +22,10 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	CONFIGURACAO_INVALIDA:
 		"A configuração tem um valor fora da faixa. Confira os campos.",
 	POUCOS_CONECTADOS: `Faltam jogadores: o jogo começa com pelo menos ${MINIMO_CONECTADOS} conectados.`,
+	NAO_E_SUA_VEZ: "Não é a sua vez.",
+	ACAO_INDISPONIVEL: "Essa ação não vale mais nesta rodada.",
+	AUMENTO_INVALIDO:
+		"O novo total precisa ficar entre o aumento mínimo e o teto da rodada.",
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",
 	SESSAO_INVALIDA:
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",

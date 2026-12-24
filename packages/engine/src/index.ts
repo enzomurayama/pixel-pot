@@ -1,4 +1,5 @@
 export { aplicar, type Resultado } from "./aplicar.ts";
+export type { LimitesDoAumento } from "./apostas.ts";
 export type { Comando, Contexto } from "./comandos.ts";
 export {
 	CONFIGURACAO_PADRAO,
@@ -24,7 +25,14 @@ export {
 } from "./estado.ts";
 export { apelidoValido } from "./lobby.ts";
 export { proximoPrazo } from "./prazos.ts";
-export { previaComecarJogo, type SaldoPrevisto } from "./previas.ts";
+export {
+	type AcoesDeAposta,
+	acoesDeAposta,
+	type PreviaDeAposta,
+	previaAumentar,
+	previaComecarJogo,
+	type SaldoPrevisto,
+} from "./previas.ts";
 export {
 	CODIGO_FECHAMENTO,
 	type ComandoCliente,
@@ -38,4 +46,9 @@ export {
 	PARAMETRO_VERSAO,
 	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
-export { type VisaoJogador, type VisaoMesa, visaoDoJogador } from "./visao.ts";
+export {
+	type VisaoJogador,
+	type VisaoLugar,
+	type VisaoMesa,
+	visaoDoJogador,
+} from "./visao.ts";

@@ -1,3 +1,4 @@
+import { agir } from "./apostas.ts";
 import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
@@ -43,5 +44,11 @@ function executar(
 			return configurarSala(estado, comando);
 		case "COMECAR_JOGO":
 			return comecarJogo(estado, comando, contexto);
+		case "PASSAR":
+		case "COBRIR":
+		case "AUMENTAR":
+		case "MAXIMO":
+		case "SAIR":
+			return agir(estado, comando);
 	}
 }

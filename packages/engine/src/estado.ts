@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 3;
+export const VERSAO_ESQUEMA = 4;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -25,7 +25,12 @@ export const esquemaJogador = z.object({
  * As fases da sala e da rodada (seção 5.1 da especificação). O sorteio é
  * imediato, dentro do comando que começa o jogo, e por isso não aparece.
  */
-export const FASES = ["LOBBY", "APOSTAS"] as const;
+export const FASES = [
+	"LOBBY",
+	"APOSTAS",
+	"AGUARDANDO_RODADA_REAL",
+	"LIQUIDACAO",
+] as const;
 
 export type Fase = (typeof FASES)[number];
 
@@ -43,6 +48,10 @@ export const esquemaParticipante = z.object({
 	ante: esquemaDinheiro,
 	/** O total apostado na fase de apostas, sem o ante (APO-12). */
 	aposta: esquemaDinheiro,
+	/** Saiu da rodada; o que pôs no pote fica no pote. */
+	saiu: z.boolean(),
+	/** Já agiu desde o último aumento (APO-06). */
+	agiu: z.boolean(),
 });
 
 export const esquemaRodada = z.object({
@@ -50,6 +59,10 @@ export const esquemaRodada = z.object({
 	numero: z.number().int().positive(),
 	/** Na ordem de ação desta rodada: o primeiro age primeiro (ORD-03). */
 	participantes: z.array(esquemaParticipante),
+	/** O máximo da aposta de cada um, fixo durante a fase (APO-07). */
+	teto: esquemaDinheiro,
+	/** De quem é a vez na fase de apostas; null fora dela. */
+	vez: z.string().min(1).nullable(),
 });
 
 export const esquemaMesa = z.object({
