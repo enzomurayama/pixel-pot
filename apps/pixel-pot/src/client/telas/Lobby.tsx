@@ -20,6 +20,7 @@ import { caminhoDaSala } from "../rotas.ts";
 import { enviarComando } from "../sala/conexao.ts";
 import { Configurar } from "./Configurar.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
+import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { Fundo } from "./Fundo.tsx";
 import { Regras } from "./Regras.tsx";
 
@@ -46,7 +47,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	return (
 		<Fundo>
 			<div className="flex flex-col gap-3 md:my-auto md:gap-6">
-				<header className="flex flex-wrap items-center justify-center gap-3">
+				<header className="relative flex min-h-13 flex-wrap items-center justify-center gap-3">
 					<h1 className="texto-contorno text-ouro-claro text-titulo leading-none md:text-numero">
 						Pixel Pot
 					</h1>
@@ -57,6 +58,11 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 							</Placa>
 						)}
 					</span>
+					<ControlesDoLider
+						visao={visao}
+						bloqueado={bloqueado}
+						className="absolute top-0 right-0"
+					/>
 				</header>
 
 				<div className="grid grid-cols-1 items-start gap-x-6 gap-y-3 md:grid-cols-2 deitado:grid-cols-2 deitado:gap-x-3">

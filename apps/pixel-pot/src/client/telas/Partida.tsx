@@ -7,6 +7,7 @@ import { Resultado, useResultado } from "../mesa/Resultado.tsx";
 import { Espera, RodadaReal } from "../mesa/RodadaReal.tsx";
 import { lembreteDasCartas } from "../mesa/resultado.ts";
 import { Placa } from "../pecas/Placa.tsx";
+import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { Fim } from "./Fim.tsx";
 import { Fundo } from "./Fundo.tsx";
 
@@ -38,7 +39,11 @@ function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
 			<p role="status" className="sr-only">
 				{deQuemEAVez(visao, mesa)}
 			</p>
-			<Mesa visao={visao} mesa={mesa}>
+			<Mesa
+				visao={visao}
+				mesa={mesa}
+				canto={<ControlesDoLider visao={visao} bloqueado={bloqueado} />}
+			>
 				<Rodape
 					aviso={
 						reconectando && (
@@ -87,7 +92,11 @@ function OQueFazer({
 		default:
 			// ELI-05: quem foi eliminado continua vendo a mesa.
 			return (
-				<Espera titulo="Fora da partida">Você continua vendo a mesa</Espera>
+				<Espera titulo="Fora da partida">
+					{visao.eu === visao.idLider
+						? "Você continua na liderança"
+						: "Você continua vendo a mesa"}
+				</Espera>
 			);
 	}
 }
