@@ -130,11 +130,15 @@ test("SALA_INEXISTENTE: um link de sala que não existe mostra o aviso", async (
 	await expect(page.getByRole("button", { name: "Criar sala" })).toBeVisible();
 });
 
-/** A página não passa da largura da tela. */
+/**
+ * A página não passa da largura da tela. A medida é o clientWidth: num
+ * celular, o innerWidth cresce junto com o que transborda.
+ */
 async function semRolagemLateral(pagina: Page) {
-	const sobra = await pagina.evaluate(
-		() => document.documentElement.scrollWidth - window.innerWidth,
-	);
+	const sobra = await pagina.evaluate(() => {
+		const { scrollWidth, clientWidth } = document.documentElement;
+		return scrollWidth - clientWidth;
+	});
 	expect(sobra).toBeLessThanOrEqual(0);
 }
 
