@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Moldura } from "../pecas/Moldura.tsx";
@@ -8,10 +9,13 @@ import type { Assento } from "./assentos.ts";
 
 /**
  * O seu lugar: um cartão de couro que salta do feltro, com o seu nome numa
- * placa de ouro na borda de cima (guia visual, seção 8).
+ * placa de ouro na borda de cima e, na sua vez, uma placa vermelha ao lado
+ * (guia visual, seção 8).
  */
 export function SeuLugar({ eu }: { eu: Assento }) {
-	const { apelido, cor, lider, saldo, aposta } = eu;
+	const { apelido, cor, lider, saldo, aposta, situacao, vez } = eu;
+	const saiu = situacao === "SAIU";
+	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<section
 			aria-label="Seu lugar"
@@ -23,27 +27,28 @@ export function SeuLugar({ eu }: { eu: Assento }) {
 				className="cartao-couro sombra-grande @container"
 			>
 				<div className="flex items-center gap-3 [--sombra:var(--color-madeira-sombra)]">
-					<Medalhao apelido={apelido} cor={cor} className="sombra" />
+					<Medalhao apelido={apelido} cor={cor} vez={vez} className={arte} />
 					<div
 						data-valores
-						className="cartao-valores flex min-w-0 flex-1 items-end tabular-nums"
+						className={cn(
+							"cartao-valores flex min-w-0 flex-1 items-end tabular-nums",
+							saiu && "text-marfim-sombra",
+						)}
 					>
 						<Valor
-							icone={
-								<Sprite nome="bolsa-saldo" caixa={10} className="sombra" />
-							}
+							icone={<Sprite nome="bolsa-saldo" caixa={10} className={arte} />}
 							rotulo="saldo"
-							className="text-ouro-claro"
+							className={saiu ? "" : "text-ouro-claro"}
 						>
 							{dinheiro(saldo)}
 						</Valor>
 						<Valor
 							icone={
-								<Sprite nome="aposta" cor={cor} caixa={10} className="sombra" />
+								<Sprite nome="aposta" cor={cor} caixa={10} className={arte} />
 							}
 							rotulo="aposta"
 						>
-							{dinheiro(aposta)}
+							{saiu ? "saiu" : dinheiro(aposta)}
 						</Valor>
 					</div>
 				</div>
@@ -60,6 +65,12 @@ export function SeuLugar({ eu }: { eu: Assento }) {
 					)}
 					<span className="truncate">{apelido}</span>
 				</Placa>
+				{vez && (
+					<Placa cor="vermelha" className="shrink-0 gap-1.5 text-nome">
+						<Sprite nome="seta-vez-pequena" caixa={8} className="sombra" />
+						sua vez
+					</Placa>
+				)}
 			</div>
 		</section>
 	);

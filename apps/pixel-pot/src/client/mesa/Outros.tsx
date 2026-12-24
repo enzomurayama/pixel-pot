@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
@@ -94,20 +95,39 @@ function Reserva({
 	);
 }
 
-/** Um dos outros: o nome e, embaixo, o medalhão ao lado do saldo e da aposta. */
+/**
+ * Um dos outros: o nome e, embaixo, o medalhão ao lado do saldo e da aposta.
+ * Na vez dele, a seta, o aro e o nome em ouro; quem saiu da rodada fica apagado.
+ */
 function AssentoDoOutro({
-	assento: { apelido, cor, lider, saldo, aposta },
+	assento: { apelido, cor, lider, saldo, aposta, situacao, vez },
 	className,
 }: {
 	assento: Assento;
 	className: string;
 }) {
+	const saiu = situacao === "SAIU";
+	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<li
-			className={`assento flex flex-col items-center gap-(--e-linha) leading-none ${className}`}
+			className={cn(
+				"assento flex flex-col items-center gap-(--e-linha) leading-none",
+				className,
+				saiu && "text-marfim-sombra",
+			)}
 		>
+			{vez && (
+				<span className="seta-acima absolute inset-x-0 bottom-full flex justify-center">
+					<Sprite nome="seta-vez" caixa={10} className="sombra" />
+				</span>
+			)}
 			{/* Numa linha só, cortado se não couber, para a fileira alinhar. */}
-			<span className="assento-nome flex items-center justify-center gap-1 text-nome">
+			<span
+				className={cn(
+					"assento-nome flex items-center justify-center gap-1 text-nome",
+					vez && "text-ouro-claro",
+				)}
+			>
 				{lider && (
 					<Sprite
 						nome="chave-lider"
@@ -116,26 +136,37 @@ function AssentoDoOutro({
 						className="sombra"
 					/>
 				)}
-				<span className="min-w-0 truncate">{apelido}</span>
+				<span className="min-w-0 truncate">
+					{apelido}
+					{vez && <span className="sr-only">, é a vez</span>}
+				</span>
 			</span>
 			<span className="flex items-center gap-1">
-				<Medalhao apelido={apelido} cor={cor} pequeno className="sombra" />
+				<Medalhao
+					apelido={apelido}
+					cor={cor}
+					vez={vez}
+					pequeno
+					className={arte}
+				/>
 				<span className="assento-valores grid grid-cols-[auto_auto] items-center gap-1 tabular-nums">
 					<Sprite
 						nome="bolsa-saldo-pequena"
 						caixa={8}
 						rotulo="saldo"
-						className="sombra"
+						className={arte}
 					/>
-					<span className="text-ouro-claro">{dinheiro(saldo)}</span>
+					<span className={saiu ? "" : "text-ouro-claro"}>
+						{dinheiro(saldo)}
+					</span>
 					<Sprite
 						nome="aposta-pequena"
 						cor={cor}
 						caixa={8}
 						rotulo="aposta"
-						className="sombra"
+						className={arte}
 					/>
-					<span>{dinheiro(aposta)}</span>
+					<span>{saiu ? "saiu" : dinheiro(aposta)}</span>
 				</span>
 			</span>
 		</li>

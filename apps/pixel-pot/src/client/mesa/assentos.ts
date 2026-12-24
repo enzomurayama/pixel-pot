@@ -17,6 +17,8 @@ export type Assento = {
 	/** Tudo o que ele pôs no pote nesta rodada: o ante e a aposta (APO-11). */
 	noPote: number;
 	situacao: VisaoLugar["situacao"];
+	/** É a vez dele nas apostas. */
+	vez: boolean;
 };
 
 /**
@@ -39,6 +41,7 @@ export function assentosDe(
 				apelido: jogador.apelido,
 				cor: jogador.cor,
 				lider: lugar.id === visao.idLider,
+				vez: lugar.id === mesa.vez,
 				noPote: naRodada ? visao.configuracao.valorMinimo + lugar.aposta : 0,
 			},
 		];
