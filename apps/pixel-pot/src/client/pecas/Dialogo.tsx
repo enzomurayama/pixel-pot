@@ -1,5 +1,6 @@
 import { AlertDialog, Dialog } from "radix-ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { fecharAvisos } from "../avisar.tsx";
 import { Painel } from "./Painel.tsx";
 
 /*
@@ -14,10 +15,12 @@ const CAIXA =
 	"w-full max-w-md deitado:max-w-2xl font-sans text-corpo text-marfim leading-tight outline-none [--sombra:var(--color-contorno)]";
 
 /**
- * Devolve o foco a quem abriu o modal. A Radix faz isso pelo Trigger dela, que
- * não é usado aqui: quem abre o modal é o estado da tela.
+ * O que todo modal faz ao abrir e ao fechar: tira os recados da frente dele e,
+ * no fim, devolve o foco a quem o abriu. A Radix faria isso pelo Trigger dela,
+ * que não é usado aqui: quem abre o modal é o estado da tela.
  */
-function useDevolverFoco() {
+function useAberturaDoModal() {
+	useEffect(fecharAvisos, []);
 	const [quemAbriu] = useState(() => document.activeElement);
 	return (evento: Event) => {
 		evento.preventDefault();
@@ -37,7 +40,7 @@ export function Dialogo({
 	aoFechar: () => void;
 	children: ReactNode;
 }) {
-	const devolverFoco = useDevolverFoco();
+	const devolverFoco = useAberturaDoModal();
 	return (
 		<Dialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
 			<Dialog.Portal>
@@ -73,7 +76,7 @@ export function Alerta({
 	aoFechar: () => void;
 	children: ReactNode;
 }) {
-	const devolverFoco = useDevolverFoco();
+	const devolverFoco = useAberturaDoModal();
 	return (
 		<AlertDialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
 			<AlertDialog.Portal>
