@@ -33,7 +33,10 @@ export default defineConfig(({ command, mode }) => {
 			}),
 			react(),
 			tailwindcss(),
-			nitidez ? null : cloudflare(),
+			// Nos testes de ponta a ponta, as salas somem com o servidor. Guardadas,
+			// as das execuções anteriores acordariam todas juntas, com os turnos
+			// vencidos (INA-03), e parariam o servidor.
+			nitidez ? null : cloudflare({ persistState: mode !== "e2e" }),
 		],
 		resolve: { tsconfigPaths: true },
 		...(nitidez && {

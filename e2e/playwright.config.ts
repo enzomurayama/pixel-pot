@@ -1,9 +1,18 @@
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 
 const porta = 4173;
 const portaNitidez = 4174;
 
 const paginaNitidez = `http://localhost:${portaNitidez}/nitidez/`;
+
+/**
+ * Onde o servidor guarda as salas do teste. O runtime só responde depois de
+ * gravar no disco, que os traces do Playwright ocupam por segundos: onde há
+ * uma pasta na memória, as salas ficam nela.
+ */
+const pastaDasSalas = existsSync("/dev/shm") ? "/dev/shm" : tmpdir();
 
 const chromium = devices["Desktop Chrome"];
 
@@ -26,6 +35,9 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: Boolean(process.env.CI),
 	reporter: "list",
+	// Cada teste abre vários aparelhos: um navegador por núcleo esgotaria a
+	// memória de um notebook em uso.
+	...(!process.env.CI && { workers: 4 }),
 	use: {
 		baseURL: `http://localhost:${porta}`,
 		trace: "retain-on-failure",
@@ -60,10 +72,12 @@ export default defineConfig({
 	],
 	webServer: [
 		{
-			command: `pnpm --filter @pixel-pot/app preview --port ${porta} --strictPort`,
+			command: `pnpm --filter @pixel-pot/app preview --mode e2e --port ${porta} --strictPort`,
 			url: `http://localhost:${porta}/api/saude`,
 			// A telemetria local do Miniflare não dá conta de tantas salas.
-			env: { X_LOCAL_OBSERVABILITY: "false" },
+			env: { X_LOCAL_OBSERVABILITY: "false", TMPDIR: pastaDasSalas },
+			// Um fim limpo apaga as salas do teste.
+			gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
 			reuseExistingServer: !process.env.CI,
 		},
 		{
