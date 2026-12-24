@@ -38,61 +38,71 @@ export function Lobby({ visao, reconectando, enviando, bloqueado }: Props) {
 	return (
 		<Moldura>
 			<header className="flex items-center justify-between gap-2">
-				<h1 className="text-2xl text-destaque">Lobby</h1>
+				<h1 className="text-2xl text-destaque md:text-4xl">Lobby</h1>
 				{reconectando && <Badge>Reconectando…</Badge>}
 			</header>
 
-			<Convite idSala={visao.idSala} />
+			{/* Uma coluna no celular em pé; duas deitado, no tablet e no notebook,
+			    com os jogadores à direita. */}
+			<div className="grid grid-cols-1 content-start gap-6 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-10 deitado:grid-cols-2 deitado:grid-rows-[auto_1fr] deitado:gap-x-8">
+				<Convite idSala={visao.idSala} />
 
-			<Card>
-				<CardHeader>
-					<CardTitle>
-						Jogadores ({visao.jogadores.length} de {MAXIMO_JOGADORES})
-					</CardTitle>
-				</CardHeader>
-				<CardContent>
-					{visao.jogadores.length === 0 ? (
-						<p>Ninguém sentou ainda.</p>
+				<Card className="md:col-start-2 md:row-span-2 deitado:col-start-2 deitado:row-span-2">
+					<CardHeader>
+						<CardTitle>
+							Jogadores ({visao.jogadores.length} de {MAXIMO_JOGADORES})
+						</CardTitle>
+					</CardHeader>
+					<CardContent>
+						{visao.jogadores.length === 0 ? (
+							<p>Ninguém sentou ainda.</p>
+						) : (
+							<ul aria-label="Jogadores" className="flex flex-col gap-3">
+								{visao.jogadores.map((jogador) => (
+									<li key={jogador.id} className="flex items-center gap-2">
+										{/* A cor de ficha (VIS-07); o nome ao lado diz quem é. */}
+										<span
+											aria-hidden
+											data-cor={jogador.cor}
+											className={`size-5 shrink-0 border-2 border-texto ${fundoDaFicha[jogador.cor]}`}
+										/>
+										<span className="flex-1 break-all">{jogador.apelido}</span>
+										{jogador.id === visao.idLider && <Badge>líder</Badge>}
+										{jogador.id === visao.eu && <Badge>você</Badge>}
+									</li>
+								))}
+							</ul>
+						)}
+					</CardContent>
+				</Card>
+
+				<div>
+					{eu ? (
+						<FormularioApelido
+							key={eu.apelido}
+							titulo="Trocar apelido"
+							inicial={eu.apelido}
+							rotulo={enviando ? "Trocando…" : "Trocar"}
+							bloqueado={bloqueado}
+							ao={(apelido) =>
+								enviarComando({ tipo: "TROCAR_APELIDO", apelido })
+							}
+						/>
+					) : cheia ? (
+						<p>
+							A sala está cheia: são no máximo {MAXIMO_JOGADORES} jogadores.
+						</p>
 					) : (
-						<ul aria-label="Jogadores" className="flex flex-col gap-3">
-							{visao.jogadores.map((jogador) => (
-								<li key={jogador.id} className="flex items-center gap-2">
-									{/* A cor de ficha (VIS-07); o nome ao lado diz quem é. */}
-									<span
-										aria-hidden
-										data-cor={jogador.cor}
-										className={`size-5 shrink-0 border-2 border-texto ${fundoDaFicha[jogador.cor]}`}
-									/>
-									<span className="flex-1 break-all">{jogador.apelido}</span>
-									{jogador.id === visao.idLider && <Badge>líder</Badge>}
-									{jogador.id === visao.eu && <Badge>você</Badge>}
-								</li>
-							))}
-						</ul>
+						<FormularioApelido
+							titulo="Entrar na sala"
+							inicial=""
+							rotulo={enviando ? "Entrando…" : "Entrar"}
+							bloqueado={bloqueado}
+							ao={(apelido) => enviarComando({ tipo: "ENTRAR", apelido })}
+						/>
 					)}
-				</CardContent>
-			</Card>
-
-			{eu ? (
-				<FormularioApelido
-					key={eu.apelido}
-					titulo="Trocar apelido"
-					inicial={eu.apelido}
-					rotulo={enviando ? "Trocando…" : "Trocar"}
-					bloqueado={bloqueado}
-					ao={(apelido) => enviarComando({ tipo: "TROCAR_APELIDO", apelido })}
-				/>
-			) : cheia ? (
-				<p>A sala está cheia: são no máximo {MAXIMO_JOGADORES} jogadores.</p>
-			) : (
-				<FormularioApelido
-					titulo="Entrar na sala"
-					inicial=""
-					rotulo={enviando ? "Entrando…" : "Entrar"}
-					bloqueado={bloqueado}
-					ao={(apelido) => enviarComando({ tipo: "ENTRAR", apelido })}
-				/>
-			)}
+				</div>
+			</div>
 		</Moldura>
 	);
 }

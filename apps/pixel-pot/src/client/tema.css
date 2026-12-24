@@ -8,6 +8,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
+ * Os pontos de quebra (guia visual, seção 4): md (768 px) é o tablet, lg
+ * (1024 px) o notebook, e este é o celular deitado, paisagem com pouca altura.
+ */
+@custom-variant deitado (
+	@media (orientation: landscape) and (max-height: 599px)
+);
+
+/*
  * Tema do Pixel Pot (VIS-04): cores e fontes só aqui, usadas pelos nomes
  * (bg-mesa, text-texto, text-destaque). Valores provisórios até a escolha da
  * paleta e da fonte no protótipo visual (E-06), aplicadas na E-13.

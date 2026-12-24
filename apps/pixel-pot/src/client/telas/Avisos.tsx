@@ -13,9 +13,9 @@ function Aviso({
 }) {
 	return (
 		<Moldura>
-			<div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-				<h1 className="text-2xl text-destaque">{titulo}</h1>
-				<p>{texto}</p>
+			<div className="flex flex-1 flex-col items-center justify-center gap-4 text-center md:gap-6 md:text-xl">
+				<h1 className="text-2xl text-destaque md:text-4xl">{titulo}</h1>
+				<p className="max-w-prose">{texto}</p>
 				{acao && <Button onClick={acao.ao}>{acao.rotulo}</Button>}
 			</div>
 		</Moldura>
