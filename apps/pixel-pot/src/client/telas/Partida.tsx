@@ -3,24 +3,35 @@ import { type ReactNode, useEffect } from "react";
 import { avisar } from "../avisar.tsx";
 import { Acoes } from "../mesa/Acoes.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
+import { Resultado, useResultado } from "../mesa/Resultado.tsx";
+import { Espera, RodadaReal } from "../mesa/RodadaReal.tsx";
+import { lembreteDasCartas } from "../mesa/resultado.ts";
 import { Placa } from "../pecas/Placa.tsx";
+import { Fim } from "./Fim.tsx";
 import { Fundo } from "./Fundo.tsx";
 
-/** A partida: a mesa e, no rodapé, as ações de quem olha. */
-export function Partida({
-	visao,
-	mesa,
-	reconectando,
-	bloqueado,
-}: {
+type Props = {
 	visao: VisaoJogador;
 	mesa: VisaoMesa;
 	reconectando: boolean;
 	/** Não dá para enviar agora (reconectando ou com um comando pendente). */
 	bloqueado: boolean;
-}) {
-	useLembreteDasCartas(visao, mesa);
-	const situacao = mesa.lugares.find(({ id }) => id === visao.eu)?.situacao;
+};
+
+/** A partida: a mesa, até haver um vencedor, e depois o fim. */
+export function Partida(props: Props) {
+	return props.visao.fase === "FIM" ? (
+		<Fim {...props} />
+	) : (
+		<EmJogo {...props} />
+	);
+}
+
+/** A mesa e, no rodapé, o que quem olha pode fazer na fase. */
+function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
+	const noInicio = ninguemAgiu(visao, mesa);
+	const { resultado, fechar } = useResultado(mesa, noInicio);
+	useLembreteDasCartas(mesa, noInicio);
 	return (
 		<Fundo semRolagem>
 			<h1 className="sr-only">Rodada {mesa.rodada}</h1>
@@ -37,42 +48,78 @@ export function Partida({
 						)
 					}
 				>
-					{visao.fase !== "APOSTAS" ? (
-						// Iniciar a rodada real e declarar os vencedores chegam na E-17.
-						<Placa cor="cinza" className="m-auto">
-							Apostas fechadas
-						</Placa>
-					) : situacao === "SAIU" ? (
-						<Placa cor="cinza" className="m-auto">
-							Você saiu da rodada
-						</Placa>
-					) : (
-						<Acoes visao={visao} mesa={mesa} bloqueado={bloqueado} />
-					)}
+					<OQueFazer visao={visao} mesa={mesa} bloqueado={bloqueado} />
 				</Rodape>
 			</Mesa>
+			{resultado !== null && (
+				<Resultado
+					visao={visao}
+					mesa={mesa}
+					resultado={resultado}
+					aoFechar={fechar}
+				/>
+			)}
 		</Fundo>
 	);
 }
 
-/**
- * VEN-05: as cartas são distribuídas antes das apostas. Lembra no início de
- * cada rodada, enquanto ninguém agiu.
- */
-function useLembreteDasCartas(
+function OQueFazer({
+	visao,
+	mesa,
+	bloqueado,
+}: Omit<Props, "reconectando">): ReactNode {
+	if (visao.fase !== "APOSTAS") {
+		return <RodadaReal visao={visao} mesa={mesa} bloqueado={bloqueado} />;
+	}
+	switch (mesa.lugares.find(({ id }) => id === visao.eu)?.situacao) {
+		case "ATIVO":
+			// Um modal aberto não passa de uma rodada para a outra.
+			return (
+				<Acoes
+					key={mesa.rodada}
+					visao={visao}
+					mesa={mesa}
+					bloqueado={bloqueado}
+				/>
+			);
+		case "SAIU":
+			return <Espera titulo="Você saiu da rodada" />;
+		default:
+			// ELI-05: quem foi eliminado continua vendo a mesa.
+			return (
+				<Espera titulo="Fora da partida">Você continua vendo a mesa</Espera>
+			);
+	}
+}
+
+/** O começo de uma rodada, antes do primeiro lance. */
+function ninguemAgiu(
 	{ fase }: VisaoJogador,
-	{ rodada, vez, ordem, maiorAposta, lugares }: VisaoMesa,
-): void {
-	const noInicio =
+	{ vez, ordem, maiorAposta, lugares }: VisaoMesa,
+): boolean {
+	return (
 		fase === "APOSTAS" &&
 		vez === ordem[0] &&
 		maiorAposta === 0 &&
-		lugares.every(({ situacao }) => situacao !== "SAIU");
+		lugares.every(({ situacao }) => situacao !== "SAIU")
+	);
+}
+
+/**
+ * VEN-05: as cartas são distribuídas antes das apostas. Lembra no início da
+ * primeira rodada, enquanto ninguém agiu; nas outras, o lembrete vem com o
+ * resultado da anterior.
+ */
+function useLembreteDasCartas(
+	{ rodada, ultimaRodada }: VisaoMesa,
+	noInicio: boolean,
+): void {
+	const lembrar = noInicio && ultimaRodada === null;
 	useEffect(() => {
-		if (noInicio) {
-			return avisar(`Rodada ${rodada}: distribuam as cartas`);
+		if (lembrar) {
+			return avisar(lembreteDasCartas(rodada));
 		}
-	}, [noInicio, rodada]);
+	}, [lembrar, rodada]);
 }
 
 /** O que a seta e o ouro mostram, para o leitor de tela. */

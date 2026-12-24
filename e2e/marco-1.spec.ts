@@ -1,10 +1,11 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
 	aparelho,
 	criarSala,
 	entrar,
 	jogadores,
 	semRolagemLateral,
+	test,
 } from "./ajuda.ts";
 
 /** Pede outro apelido no modal, que já está aberto. */

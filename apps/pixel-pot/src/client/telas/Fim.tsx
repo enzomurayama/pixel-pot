@@ -1,0 +1,146 @@
+import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
+import { useState } from "react";
+import { ListaDeSaldos } from "../mesa/ListaDeSaldos.tsx";
+import { Valor } from "../mesa/pedidos.tsx";
+import { comoAcabou, frase, jogadorDe, nomes } from "../mesa/resultado.ts";
+import { Botao } from "../pecas/Botao.tsx";
+import { Medalhao } from "../pecas/Medalhao.tsx";
+import { Painel } from "../pecas/Painel.tsx";
+import { Placa } from "../pecas/Placa.tsx";
+import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
+import { Fundo } from "./Fundo.tsx";
+
+/**
+ * O fim da partida: quem venceu (ELI-01), que pode ser mais de um (ELI-08), o
+ * saldo com que cada um terminou e a nova partida, do líder (SALA-14). Como o
+ * lobby, pode rolar.
+ */
+export function Fim({
+	visao,
+	mesa,
+	reconectando,
+	bloqueado,
+}: {
+	visao: VisaoJogador;
+	mesa: VisaoMesa;
+	reconectando: boolean;
+	bloqueado: boolean;
+}) {
+	const [pedido, setPedido] = useState<Pedido | null>(null);
+	const { vencedores, ultimaRodada, lugares } = mesa;
+	const lider = visao.jogadores.find(({ id }) => id === visao.idLider);
+	const venceu = (id: string) => vencedores.includes(id);
+	// Quem venceu vem primeiro, e os outros pelo saldo.
+	const placar = lugares.toSorted(
+		(a, b) => Number(venceu(b.id)) - Number(venceu(a.id)) || b.saldo - a.saldo,
+	);
+
+	return (
+		<Fundo>
+			<div className="mx-auto flex w-full max-w-md flex-col gap-3 md:my-auto md:gap-6 lg:max-w-none deitado:max-w-none">
+				<header className="flex flex-wrap items-center justify-center gap-3">
+					<h1 className="texto-contorno text-ouro-claro text-titulo leading-none">
+						Fim da partida
+					</h1>
+					<span role="status">
+						{reconectando && (
+							<Placa cor="cinza" pequena>
+								Reconectando…
+							</Placa>
+						)}
+					</span>
+				</header>
+
+				<div className="grid items-start gap-3 md:gap-6 lg:grid-cols-2 deitado:grid-cols-2 deitado:gap-3">
+					<Painel
+						titulo={vencedores.length > 1 ? "Vitória compartilhada" : "Vitória"}
+					>
+						<div className="flex flex-wrap justify-center gap-3">
+							{vencedores.map((id) => {
+								const jogador = jogadorDe(visao, mesa, id);
+								return (
+									jogador && (
+										<Medalhao
+											key={id}
+											apelido={jogador.apelido}
+											cor={jogador.cor}
+											vez
+											className="sombra"
+										/>
+									)
+								);
+							})}
+						</div>
+						<p className="texto-contorno text-balance text-center text-ouro-claro text-titulo leading-none">
+							{frase(nomes(visao, mesa, vencedores))}{" "}
+							{vencedores.length > 1 ? "venceram" : "venceu"} a partida!
+						</p>
+						{ultimaRodada && (
+							<div className="text-balance text-center">
+								<p className="text-legenda text-marfim-sombra">
+									Rodada {ultimaRodada.numero}
+								</p>
+								<p>{comoAcabou(visao, mesa, ultimaRodada)}</p>
+							</div>
+						)}
+					</Painel>
+					<div className="flex flex-col gap-3 md:gap-6 deitado:gap-3">
+						<Painel titulo="Saldos">
+							<ListaDeSaldos
+								visao={visao}
+								mesa={mesa}
+								rotulo="Saldo de cada um no fim"
+								linhas={placar.map(({ id, saldo, situacao }) => ({
+									id,
+									valor: saldo,
+									eliminado: situacao === "ELIMINADO",
+								}))}
+							/>
+						</Painel>
+						<footer className="flex justify-center">
+							{visao.eu === visao.idLider ? (
+								<Botao
+									cor="verde"
+									onClick={() => setPedido(pedidoDeNovaPartida(visao))}
+								>
+									Nova partida
+								</Botao>
+							) : (
+								<Placa cor="cinza" pequena>
+									Esperando {lider?.apelido}
+								</Placa>
+							)}
+						</footer>
+					</div>
+				</div>
+			</div>
+			{pedido !== null && (
+				<Confirmacao
+					pedido={pedido}
+					bloqueado={bloqueado}
+					aoFechar={() => setPedido(null)}
+				/>
+			)}
+		</Fundo>
+	);
+}
+
+function pedidoDeNovaPartida({ configuracao, versao }: VisaoJogador): Pedido {
+	return {
+		titulo: "Nova partida?",
+		resumo: (
+			<>
+				<p>
+					A sala volta ao lobby, com os mesmos jogadores e a mesma configuração.
+				</p>
+				<p>
+					Todos recomeçam com <Valor>{configuracao.saldoInicial}</Valor>.
+				</p>
+			</>
+		),
+		rotulo: "Nova partida",
+		cor: "verde",
+		comando: { tipo: "NOVA_PARTIDA" },
+		versao,
+	};
+}

@@ -62,6 +62,8 @@ export default defineConfig({
 		{
 			command: `pnpm --filter @pixel-pot/app preview --port ${porta} --strictPort`,
 			url: `http://localhost:${porta}/api/saude`,
+			// A telemetria local do Miniflare não dá conta de tantas salas.
+			env: { X_LOCAL_OBSERVABILITY: "false" },
 			reuseExistingServer: !process.env.CI,
 		},
 		{

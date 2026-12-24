@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
 	aparelho,
 	entrar,
@@ -6,6 +6,7 @@ import {
 	salaCom,
 	semRolagem,
 	semRolagemLateral,
+	test,
 } from "./ajuda.ts";
 
 /** Os outros em volta da mesa, na ordem dos turnos a partir de quem olha. */
@@ -451,4 +452,272 @@ test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo 
 		await expect(pote(pagina)).toHaveText("Pote: 1.060");
 		await semRolagem(pagina);
 	}
+});
+
+/** Todos passam, um de cada vez, e a fase de apostas fecha. */
+async function todosPassam(paginas: readonly Page[]): Promise<void> {
+	for (const _ of paginas) {
+		const pagina = await daVez(paginas);
+		const modal = await abrirAcao(pagina, "Passar", "Passar a vez?");
+		await jogar(pagina, modal, "Passar");
+	}
+}
+
+/** Fecha o resultado da rodada em todos os aparelhos, depois de conferido. */
+async function lerResultado(
+	paginas: readonly Page[],
+	rodada: number,
+	conferir: (modal: Locator, i: number) => Promise<void>,
+): Promise<void> {
+	for (const [i, pagina] of paginas.entries()) {
+		const modal = pagina.getByRole("dialog", {
+			name: `Fim da rodada ${rodada}`,
+		});
+		await conferir(modal, i);
+		// VEN-05: a rodada seguinte já começou.
+		await expect(modal).toContainText(
+			`Rodada ${rodada + 1}: distribuam as cartas`,
+		);
+		await modal.getByRole("button", { name: "Continuar" }).click();
+		await expect(modal).toHaveCount(0);
+	}
+}
+
+/** O líder inicia a rodada real, marca quem venceu e confirma. */
+async function declarar(
+	lider: Page,
+	vencedores: readonly string[],
+	conferir: (modal: Locator) => Promise<void>,
+): Promise<void> {
+	await confirmar(
+		await abrirAcao(lider, "Iniciar rodada real", "Iniciar a rodada real?"),
+		"Iniciar",
+	);
+	const modal = await abrirAcao(lider, "Declarar vencedor", "Quem venceu?");
+	await expect(modal.getByRole("button", { name: "Declarar" })).toBeDisabled();
+	for (const vencedor of vencedores) {
+		await candidato(modal, vencedor).click();
+	}
+	await conferir(modal);
+	await confirmar(modal, "Declarar");
+}
+
+/** O botão de um jogador que pode ter vencido, com o saldo dele depois. */
+function candidato(modal: Locator, apelido: string): Locator {
+	return modal.getByRole("button", { name: apelido });
+}
+
+/** O saldo de um jogador numa lista de saldos. */
+function saldoDe(onde: Locator, apelido: string): Locator {
+	return onde.getByRole("listitem").filter({ hasText: apelido });
+}
+
+test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partida", async ({
+	browser,
+}) => {
+	test.slow();
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo, ana, beto] = paginas as [Page, Page, Page];
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+		"Começar",
+	);
+
+	await test.step("rodada 1: Ana vence (VEN-02)", async () => {
+		await todosPassam(paginas);
+		// VEN-01: só o líder inicia a rodada real.
+		await expect(
+			ana.getByText("Esperando Enzo iniciar a rodada real"),
+		).toBeVisible();
+		await expect(
+			ana.getByRole("button", { name: "Iniciar rodada real" }),
+		).toHaveCount(0);
+		await declarar(enzo, ["Ana"], async (modal) => {
+			// CONF-03: o saldo de cada um, já com o ante da rodada seguinte.
+			await expect(candidato(modal, "Ana")).toContainText("510");
+			await expect(candidato(modal, "Enzo")).toContainText("480");
+			await expect(candidato(modal, "Beto")).toContainText("480");
+		});
+		await lerResultado(paginas, 1, (modal, i) =>
+			expect(modal).toContainText(
+				i === 1 ? "Você venceu e levou 30." : "Ana venceu e levou 30.",
+			),
+		);
+		await expect(seuLugar(ana)).toContainText("510");
+		await expect(seuLugar(beto)).toContainText("480");
+	});
+
+	await test.step("rodada 2: empate (VEN-04)", async () => {
+		// APO-03: o teto é o saldo inteiro só de quem tem a menor pilha.
+		await expect(ana.getByRole("button", { name: "Máximo 480" })).toBeVisible();
+		await expect(
+			beto.getByRole("button", { name: "All-in 480" }),
+		).toBeVisible();
+		await todosPassam(paginas);
+		await declarar(enzo, ["Enzo", "Beto"], (modal) =>
+			expect(modal).toContainText("Empate: Beto e você dividem 30."),
+		);
+		await lerResultado(paginas, 2, async (modal, i) => {
+			await expect(modal).toContainText(
+				i === 1
+					? /Empate: (Enzo e Beto|Beto e Enzo) dividem 30\./
+					: /Empate: (Enzo|Beto) e você dividem 30\./,
+			);
+			await expect(saldoDe(modal, "Beto")).toContainText("+15");
+		});
+		await expect(seuLugar(enzo)).toContainText("485");
+	});
+
+	await test.step("rodada 3: anulada (VEN-06)", async () => {
+		await todosPassam(paginas);
+		await confirmar(
+			await abrirAcao(enzo, "Iniciar rodada real", "Iniciar a rodada real?"),
+			"Iniciar",
+		);
+		const anular = await abrirAcao(enzo, "Anular rodada", "Anular a rodada?");
+		await expect(saldoDe(anular, "Enzo")).toContainText("485");
+		await expect(saldoDe(anular, "Ana")).toContainText("500");
+		await confirmar(anular, "Anular");
+		await lerResultado(paginas, 3, (modal) =>
+			expect(modal).toContainText("Rodada anulada"),
+		);
+		await expect(seuLugar(enzo)).toContainText("485");
+	});
+
+	await test.step("rodada 4: tudo no pote, e Beto é eliminado (ELI-01)", async () => {
+		const primeiro = await daVez(paginas);
+		const maximo = await abrirAcao(
+			primeiro,
+			primeiro === ana ? "Máximo 485" : "All-in 485",
+			primeiro === ana ? "Apostar o máximo?" : "Ir all-in?",
+		);
+		await jogar(primeiro, maximo, "Aumentar para 485");
+		for (const _ of [1, 2]) {
+			const pagina = await daVez(paginas);
+			const cobrir = await abrirAcao(pagina, "Cobrir 485", "Cobrir 485?");
+			await jogar(pagina, cobrir, "Cobrir 485");
+		}
+		await declarar(enzo, ["Enzo"], async (modal) => {
+			await expect(candidato(modal, "Enzo")).toContainText("1.475");
+			await expect(candidato(modal, "Beto")).toContainText("eliminado");
+		});
+		await lerResultado(paginas, 4, (modal, i) =>
+			expect(modal).toContainText(
+				`${i === 2 ? "Você" : "Beto"} ficou com menos que o valor mínimo`,
+			),
+		);
+		// ELI-05: ele vê a mesa, sem ações; os outros o veem riscado.
+		await expect(beto.getByText("Fora da partida")).toBeVisible();
+		await expect(beto.getByRole("button")).toHaveCount(0);
+		await expect(outros(ana).filter({ hasText: "Beto" })).toContainText(
+			"eliminado",
+		);
+	});
+
+	await test.step("rodada 5: Ana fica sem o mínimo, e Enzo vence", async () => {
+		await todosPassam([enzo, ana]);
+		await declarar(enzo, ["Enzo"], (modal) =>
+			expect(modal).toContainText("A partida acaba: você vence."),
+		);
+		for (const [i, pagina] of paginas.entries()) {
+			await expect(
+				pagina.getByText(
+					i === 0 ? "Você venceu a partida!" : "Enzo venceu a partida!",
+				),
+			).toBeVisible();
+			await expect(
+				saldoDe(pagina.getByLabel("Saldo de cada um no fim"), "Enzo"),
+			).toContainText("1.495");
+			await semRolagemLateral(pagina);
+		}
+	});
+
+	await test.step("nova partida (SALA-14)", async () => {
+		await expect(ana.getByRole("button", { name: "Nova partida" })).toHaveCount(
+			0,
+		);
+		const nova = await abrirAcao(enzo, "Nova partida", "Nova partida?");
+		await expect(nova).toContainText("Todos recomeçam com 500.");
+		await confirmar(nova, "Nova partida");
+		for (const pagina of paginas) {
+			await expect(jogadores(pagina)).toHaveCount(3);
+			await expect(pagina.getByText("500")).toBeVisible();
+		}
+	});
+});
+
+test("APO-09: quem fica só na rodada vence na hora, sem rodada real", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
+	const [enzo] = paginas as [Page];
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 2 jogadores?"),
+		"Começar",
+	);
+	const quemSai = await daVez(paginas);
+	const sair = await abrirAcao(quemSai, "Sair", "Sair da rodada?");
+	await expect(sair).toContainText("fica só na rodada e leva o pote");
+	// Já com o ante da rodada seguinte: 500 - 10 - 10.
+	await expect(sair).toContainText("Você fica com 480");
+	await confirmar(sair, "Sair");
+	const quemFica = paginas.find((pagina) => pagina !== quemSai) as Page;
+	await lerResultado([quemFica, quemSai], 1, (modal, i) =>
+		expect(modal).toContainText(
+			i === 0
+				? "Só você continuou na rodada e levou 20."
+				: /Só (Enzo|Ana) continuou na rodada e levou 20\./,
+		),
+	);
+	await expect(seuLugar(quemFica)).toContainText("500");
+	await expect(seuLugar(quemSai)).toContainText("480");
+});
+
+test("LID-01: o líder eliminado não aposta mais, mas continua controlando a rodada", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo, , beto] = paginas as [Page, Page, Page];
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+		"Começar",
+	);
+	// Beto sai; Enzo e Ana põem tudo no pote, e Ana vence.
+	let apostou = false;
+	for (const _ of paginas) {
+		const pagina = await daVez(paginas);
+		if (pagina === beto) {
+			const sair = await abrirAcao(pagina, "Sair", "Sair da rodada?");
+			await jogar(pagina, sair, "Sair");
+		} else if (apostou) {
+			const cobrir = await abrirAcao(pagina, "Cobrir 490", "Cobrir 490?");
+			await jogar(pagina, cobrir, "Cobrir 490");
+		} else {
+			const maximo = await abrirAcao(pagina, "All-in 490", "Ir all-in?");
+			await jogar(pagina, maximo, "Aumentar para 490");
+			apostou = true;
+		}
+	}
+	await declarar(enzo, ["Ana"], async (modal) => {
+		// VEN-03: quem saiu da rodada não pode vencer, mas o saldo dele aparece.
+		await expect(candidato(modal, "Beto")).toHaveCount(0);
+		await expect(saldoDe(modal, "Beto")).toContainText("480");
+	});
+	await lerResultado(paginas, 1, (modal, i) =>
+		expect(modal).toContainText(
+			`${i === 0 ? "Você" : "Enzo"} ficou com menos que o valor mínimo`,
+		),
+	);
+
+	await expect(enzo.getByText("Fora da partida")).toBeVisible();
+	await todosPassam(paginas.slice(1));
+	await declarar(enzo, ["Beto"], async (modal) => {
+		await expect(candidato(modal, "Enzo")).toHaveCount(0);
+		await expect(saldoDe(modal, "Enzo")).toHaveCount(0);
+	});
+	await lerResultado(paginas, 2, (modal, i) =>
+		expect(modal).toContainText(
+			i === 2 ? "Você venceu e levou 20." : "Beto venceu e levou 20.",
+		),
+	);
 });

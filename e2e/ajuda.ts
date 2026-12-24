@@ -1,6 +1,29 @@
-import { type Browser, expect, type Page } from "@playwright/test";
+import {
+	type Browser,
+	test as base,
+	expect,
+	type Page,
+} from "@playwright/test";
 
 /** O que os testes de marco fazem em comum, pela tela, como uma pessoa. */
+
+/**
+ * Um teste de marco, que no fim fecha os aparelhos que abriu. O navegador
+ * serve a vários testes, e as partidas dos anteriores continuariam abertas,
+ * disputando a máquina com a atual. Se o teste falha, eles ficam para o trace,
+ * e o Playwright troca de navegador.
+ */
+export const test = base.extend<{ fecharAparelhos: undefined }>({
+	fecharAparelhos: [
+		async ({ browser }, usar, teste) => {
+			await usar(undefined);
+			if (teste.status === teste.expectedStatus) {
+				await Promise.all(browser.contexts().map((c) => c.close()));
+			}
+		},
+		{ auto: true },
+	],
+});
 
 /** Um aparelho novo, com o viewport do projeto e nada guardado. */
 export async function aparelho(browser: Browser): Promise<Page> {

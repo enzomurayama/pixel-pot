@@ -499,15 +499,40 @@ describe("CONF-03 pré-visualização da liquidação", () => {
 
 		// Depois do comando, a rodada 2 já cobrou o ante de quem continua.
 		expect(previaDeclararVencedores(visao, [a])).toEqual([
-			{ id: a, recebe: 30, saldo: 510, eliminado: false },
-			{ id: b, recebe: 0, saldo: 5, eliminado: true },
-			{ id: c, recebe: 0, saldo: 280, eliminado: false },
+			{ id: a, recebe: 30, saldo: 510, eliminado: false, vence: false },
+			{ id: b, recebe: 0, saldo: 5, eliminado: true, vence: false },
+			{ id: c, recebe: 0, saldo: 280, eliminado: false, vence: false },
 		]);
 		expect(previaAnularRodada(visao)).toEqual([
-			{ id: a, recebe: 10, saldo: 490, eliminado: false },
-			{ id: b, recebe: 10, saldo: 5, eliminado: false },
-			{ id: c, recebe: 10, saldo: 290, eliminado: false },
+			{ id: a, recebe: 10, saldo: 490, eliminado: false, vence: false },
+			{ id: b, recebe: 10, saldo: 5, eliminado: false, vence: false },
+			{ id: c, recebe: 10, saldo: 290, eliminado: false, vence: false },
 		]);
+	});
+
+	it("ELI-01 e ELI-08: diz quem vence a partida, se ela acaba", () => {
+		const vencem = (saldos: ReturnType<typeof previaAnularRodada>) =>
+			saldos.filter(({ vence }) => vence).map(({ id }) => id);
+
+		const dois = ateRodadaReal(rodadaCom(15, 15));
+		const { a, b } = assentos(dois);
+		const visao = visaoDoJogador(dois, lider);
+		expect(vencem(previaDeclararVencedores(visao, [a]))).toEqual([a]);
+		expect(vencem(previaAnularRodada(visao))).toEqual([]);
+
+		// As apostas voltam, mas ninguém fica com o mínimo: a vitória se divide.
+		const { mesa } = visao;
+		const semSaldo = {
+			...visao,
+			configuracao: { ...visao.configuracao, valorMinimo: 100 },
+			mesa: mesa && {
+				...mesa,
+				lugares: mesa.lugares.map((lugar) => ({ ...lugar, saldo: -20 })),
+			},
+		};
+		expect(vencem(previaAnularRodada(semSaldo)).toSorted()).toEqual(
+			[a, b].toSorted(),
+		);
 	});
 
 	it("sair com mais gente na rodada não muda o saldo", () => {
