@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* A Jersey 10, a fonte do tema final (guia visual, seção 3). */
+@import "@fontsource/jersey-10/latin-400.css";
 
 /*
  * O jogo tem um só visual. Os componentes trazem variantes dark:, que o
@@ -18,9 +20,9 @@
 );
 
 /*
- * Tema do Pixel Pot (VIS-04): cores e fontes só aqui, usadas pelos nomes
- * (bg-mesa, text-texto, text-destaque). Valores provisórios até a escolha da
- * paleta e da fonte no protótipo visual (E-06), aplicadas na E-13.
+ * As cores e a fonte provisórias das telas do Marco 1 (VIS-04), usadas pelos
+ * nomes (bg-mesa, text-texto, text-destaque). Saem na E-13, que passa as
+ * telas para o tema final, logo abaixo.
  */
 @theme {
 	--color-mesa: #1f3b2d;
@@ -29,6 +31,94 @@
 	--color-superficie: #2b4d3b;
 	--color-perigo: #c8553d;
 	--font-sans: system-ui, sans-serif;
+}
+
+/*
+ * O tema final (VIS-04, guia visual): a paleta AAP-64 (Adigun A. Polack, 64
+ * cores) e a Jersey 10, escolhidas no protótipo visual (E-06). Cada material
+ * tem a sua rampa, do mais escuro ao mais claro, com o matiz girando: a
+ * sombra puxa para o vermelho ou o roxo, a luz para o amarelo.
+ *
+ * O gerador de sprites (sprites/) lê as cores daqui: a arte só pode usar as
+ * dos blocos "@theme static", que emitem as variáveis usadas ou não.
+ */
+@theme static {
+	/* Contorno: quase preto, quente, em volta de tudo o que tem forma. */
+	--color-contorno: #141013;
+	/* Tapete do cassino, o fundo das telas. */
+	--color-tapete: #403353;
+	--color-tapete-sombra: #242234;
+	/*
+	 * Fora da AAP-64, que não tem um roxo tão perto do fundo: os brilhos do
+	 * tapete têm contraste de 1,13 com ele, para não chamar atenção.
+	 */
+	--color-tapete-brilho: #4a3a5e;
+	/* Feltro das mesas. */
+	--color-feltro-fundo: #122020;
+	--color-feltro-sombra: #24523b;
+	--color-feltro: #23674e;
+	--color-feltro-luz: #328464;
+	/* Mogno da borda das mesas. */
+	--color-madeira-sombra: #3b1725;
+	--color-madeira: #5b3138;
+	--color-madeira-luz: #8e5252;
+	/* Ouro: moedas, placas e o filete das mesas. */
+	--color-ouro-profundo: #bb7547;
+	--color-ouro-sombra: #fa6a0a;
+	--color-ouro: #f9a31b;
+	--color-ouro-claro: #ffd541;
+	--color-ouro-brilho: #fffc40;
+	/* Couro da bolsa de moedas (o saldo) e do seu cartão. */
+	--color-couro-sombra: #71413b;
+	--color-couro: #bb7547;
+	--color-couro-claro: #dba463;
+	--color-couro-brilho: #f4d29c;
+	/* A linha da costura: o tom do couro, mais claro, quase se fundindo. */
+	--color-couro-linha: #ba756a;
+	/* As cores dos botões e dos ícones (as fichas têm as suas, abaixo). */
+	--color-vermelho-profundo: #73172d;
+	--color-vermelho-sombra: #b4202a;
+	--color-vermelho: #df3e23;
+	--color-azul-profundo: #143464;
+	--color-azul-sombra: #285cc4;
+	--color-azul: #249fde;
+	--color-azul-claro: #20d6c7;
+	--color-verde-profundo: #1a7a3e;
+	--color-verde: #59c135;
+	--color-verde-claro: #9cdb43;
+	/* Cinza: o que está apagado (eliminado, botão sem ação). */
+	--color-cinza-profundo: #242234;
+	--color-cinza-sombra: #333941;
+	--color-cinza: #4a5462;
+	--color-cinza-claro: #6d758d;
+	--color-cinza-brilho: #8b93af;
+	/*
+	 * O risco do nome eliminado, a outra cor fora da AAP-64, que não tem um
+	 * cinza neutro: 1,7:1 sobre o nome (marfim-sombra).
+	 */
+	--color-risco: #a8a294;
+	/* Marfim: as listras das fichas e o texto. */
+	--color-marfim-escuro: #c7b08b;
+	--color-marfim-sombra: #e4d2aa;
+	--color-marfim: #fef3c0;
+	--color-vidro: #a6fcdb;
+	/* Papel das cartas e do convite: claro e neutro. */
+	--color-papel: #dae0ea;
+	--color-papel-sombra: #b3b9d1;
+
+	--font-titulo: "Jersey 10", system-ui, sans-serif;
+	--font-numero: "Jersey 10", system-ui, sans-serif;
+	/*
+	 * Só os tamanhos nítidos da Jersey 10, em que o pixel da fonte é inteiro:
+	 * 2, 2, 3, 4 e 6 vezes 9,333 px. São os valores da densidade inteira; o
+	 * pecas/pixel.ts os recalcula para a densidade do aparelho, e faz os
+	 * nomes crescerem com o pixel da arte.
+	 */
+	--text-legenda: 18.667px;
+	--text-nome: 18.667px;
+	--text-corpo: 28px;
+	--text-titulo: 37.333px;
+	--text-numero: 56px;
 }
 
 /*
@@ -127,4 +217,54 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+}
+
+/*
+ * O pixel da arte (guia visual, seção 4): 2 px no celular, 3 no tablet e 4 no
+ * monitor grande. A altura conta, porque a mesa cabe inteira na tela. Estes
+ * valores são o reserva: o pecas/pixel.ts põe no lugar o tamanho que é
+ * inteiro em pixels do aparelho, nos mesmos pontos de quebra.
+ */
+@layer base {
+	:root {
+		--u: 2px;
+	}
+
+	@media (min-width: 768px) and (min-height: 760px) {
+		:root {
+			--u: 3px;
+		}
+	}
+
+	@media (min-width: 1024px) and (min-height: 1000px) {
+		:root {
+			--u: 4px;
+		}
+	}
+}
+
+@layer components {
+	/*
+	 * Toda peça de arte: ampliada sem suavizar e com as cores dela também no
+	 * alto contraste do Windows, que apagaria as molduras e os fundos.
+	 */
+	.arte {
+		image-rendering: pixelated;
+		forced-color-adjust: none;
+	}
+
+	/*
+	 * A sombra que uma peça projeta, 1 pixel da arte para baixo e para a
+	 * direita (2 nos painéis), no tom escuro da superfície onde ela está,
+	 * que define a --sombra.
+	 */
+	.sombra {
+		filter: drop-shadow(var(--u) var(--u) 0 var(--sombra, transparent));
+	}
+
+	.sombra-grande {
+		filter: drop-shadow(
+			calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--sombra, transparent)
+		);
+	}
 }
