@@ -11,6 +11,12 @@ export type Comando = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "TROCAR_APELIDO"; apelido: string }
 	| { tipo: "CONFIGURAR_SALA"; configuracao: Configuracao }
 	| { tipo: "COMECAR_JOGO" }
+	| { tipo: "PASSAR" }
+	| { tipo: "COBRIR" }
+	/** O total apostado na fase depois da ação, sem o ante (APO-12). */
+	| { tipo: "AUMENTAR"; novoTotal: number }
+	| { tipo: "MAXIMO" }
+	| { tipo: "SAIR" }
 );
 
 /**

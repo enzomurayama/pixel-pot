@@ -11,7 +11,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 3;
+export const VERSAO_PROTOCOLO = 4;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -47,6 +47,11 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 		}),
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),
+	z.object({ tipo: z.literal("PASSAR") }),
+	z.object({ tipo: z.literal("COBRIR") }),
+	z.object({ tipo: z.literal("AUMENTAR"), novoTotal: z.number() }),
+	z.object({ tipo: z.literal("MAXIMO") }),
+	z.object({ tipo: z.literal("SAIR") }),
 ]);
 
 /** Cliente → servidor. */
@@ -80,6 +85,9 @@ const codigosErro = [
 	"SO_O_LIDER",
 	"CONFIGURACAO_INVALIDA",
 	"POUCOS_CONECTADOS",
+	"NAO_E_SUA_VEZ",
+	"ACAO_INDISPONIVEL",
+	"AUMENTO_INVALIDO",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
 ] as const satisfies readonly CodigoErro[];
@@ -93,9 +101,19 @@ const _todosOsCodigos: [
 
 const esquemaVisaoMesa = z.object({
 	rodada: z.number().int().positive(),
-	lugares: z.array(z.object({ id: z.string(), saldo: z.number() })),
+	lugares: z.array(
+		z.object({
+			id: z.string(),
+			saldo: z.number(),
+			aposta: z.number(),
+			situacao: z.enum(["ATIVO", "SAIU"]),
+		}),
+	),
 	ordem: z.array(z.string()),
 	pote: z.number(),
+	vez: z.string().nullable(),
+	teto: z.number(),
+	maiorAposta: z.number(),
 }) satisfies z.ZodType<VisaoMesa>;
 
 export const esquemaVisao = z.object({
