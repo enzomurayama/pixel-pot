@@ -1,34 +1,11 @@
 /*
  * Protótipo visual (E-06): dados falsos da mesa e do lobby. Nada aqui fala
- * com o servidor; a página existe só para escolher a versão da tela, a
- * paleta e as fontes.
+ * com o servidor; a página existe só para validar o visual da mesa e do lobby.
  */
 import type { CorFicha } from "./Sprites.tsx";
 
-export const VERSOES = [
-	{ id: "placar", nome: "Placar" },
-	{ id: "taverna", nome: "Taverna" },
-	{ id: "feltro", nome: "Feltro" },
-] as const;
-
-export const PALETAS = [
-	{ id: "lospec500", nome: "Lospec500" },
-	{ id: "aap-64", nome: "AAP-64" },
-	{ id: "fantasy-24", nome: "Fantasy 24" },
-	{ id: "endesga-64", nome: "Endesga 64" },
-] as const;
-
-export const FONTES = [
-	{ id: "placar", nome: "Jersey 10" },
-	{ id: "taverna", nome: "Jacquard 12 + Tiny5" },
-	{ id: "compacta", nome: "Micro 5" },
-] as const;
-
 export const QUANTIDADES = [3, 6, 10] as const;
 
-export type Versao = (typeof VERSOES)[number]["id"];
-export type Paleta = (typeof PALETAS)[number]["id"];
-export type Fonte = (typeof FONTES)[number]["id"];
 export type Quantidade = (typeof QUANTIDADES)[number];
 export type Tela = "mesa" | "lobby";
 
@@ -72,7 +49,7 @@ const LONGOS = [
 
 const SALDOS = [1250, 980, 2040, 610, 1500, 0, 870, 1320, 455, 1100];
 const APOSTAS = [50, 100, 100, 0, 100, 0, 0, 100, 0, 50];
-const CORES: CorFicha[] = ["vermelho", "azul", "verde", "ouro", "neutro"];
+const CORES: CorFicha[] = ["vermelho", "azul", "verde", "roxo", "ouro"];
 
 /**
  * A mesa na ordem sorteada, começando por quem segura o celular. Com
@@ -95,7 +72,7 @@ export function assentos(
 			lider: i === 1,
 			voce: i === 0,
 			vez: suaVez ? i === 0 : i === 2,
-			cor: CORES[i % CORES.length] ?? "neutro",
+			cor: CORES[i % CORES.length] ?? "cinza",
 		};
 	});
 }

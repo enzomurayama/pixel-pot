@@ -1,47 +1,209 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { type Assento, dinheiro, maiorAposta } from "./dados.ts";
-import { Coroa, Medalhao, Ornamentos } from "./Sprites.tsx";
+import {
+	espelhar,
+	Grade,
+	IconeAposta,
+	IconeSaldo,
+	inicioDoCanto,
+	Medalhao,
+	mapaCanto,
+	Seta,
+} from "./Sprites.tsx";
 
 /*
- * As peças comuns das três versões do protótipo (E-06). Só usam as classes
- * do prototipo.css e as variáveis do tema.css.
+ * As peças comuns da mesa e do lobby do protótipo (E-06). Só usam as
+ * classes do prototipo.css e as variáveis do tema.css.
  */
 
-export function Caixa({
-	tipo = "escura",
-	className = "",
-	children,
-}: {
-	tipo?: "escura" | "clara" | "mesa";
-	className?: string;
-	children: ReactNode;
-}) {
-	const classe = {
-		escura: "pp-caixa",
-		clara: "pp-caixa pp-caixa-clara",
-		mesa: "pp-caixa pp-caixa-mesa",
-	}[tipo];
-	return <div className={`${classe} ${className}`}>{children}</div>;
+const v = (nome: string) => `var(--color-${nome})`;
+
+/**
+ * Os anéis de cada moldura, de fora para dentro, um pixel cada. A mesa e os
+ * painéis do lobby são a mesma peça: borda de mogno, filete de ouro e
+ * feltro, para as telas conversarem entre si.
+ */
+export const ANEIS = {
+	mesa: [
+		"contorno",
+		"madeira-luz",
+		"madeira",
+		"madeira",
+		"madeira",
+		"madeira-sombra",
+		"ouro",
+		"feltro-sombra",
+	].map(v),
+	painel: [
+		"contorno",
+		"madeira-luz",
+		"madeira",
+		"madeira-sombra",
+		"ouro",
+		"feltro-sombra",
+	].map(v),
+	placa: ["contorno", "ouro-claro"].map(v),
+	placaVermelha: ["contorno", "vermelho"].map(v),
+	linha: ["feltro-linha"].map(v),
+	carta: ["contorno", "marfim-sombra"].map(v),
+};
+
+/** O caminho do clip-path com os cantos em degraus de pixel. */
+function recorte(raio: number): string {
+	const inicio = inicioDoCanto(raio);
+	const u = (n: number) => `calc(var(--u) * ${n})`;
+	const fim = (n: number) => `calc(100% - var(--u) * ${n})`;
+	const pontos: string[] = [];
+	for (let y = 0; y < raio; y++) {
+		const x = inicio[y] ?? 0;
+		pontos.push(`${fim(x)} ${u(y)}`, `${fim(x)} ${u(y + 1)}`);
+	}
+	for (let k = raio - 1; k >= 0; k--) {
+		const x = inicio[k] ?? 0;
+		pontos.push(`${fim(x)} ${fim(k + 1)}`, `${fim(x)} ${fim(k)}`);
+	}
+	for (let k = 0; k < raio; k++) {
+		const x = inicio[k] ?? 0;
+		pontos.push(`${u(x)} ${fim(k)}`, `${u(x)} ${fim(k + 1)}`);
+	}
+	for (let y = raio - 1; y >= 0; y--) {
+		const x = inicio[y] ?? 0;
+		pontos.push(`${u(x)} ${u(y + 1)}`, `${u(x)} ${u(y)}`);
+	}
+	return `polygon(${pontos.join(", ")})`;
 }
 
+const CANTOS = [
+	{ lugar: "left-0 top-0", h: false, v: false },
+	{ lugar: "right-0 top-0", h: true, v: false },
+	{ lugar: "bottom-0 left-0", h: false, v: true },
+	{ lugar: "right-0 bottom-0", h: true, v: true },
+];
+
+/**
+ * Moldura de cantos arredondados em pixel: os anéis retos são sombras
+ * internas, os cantos são sprites com os mesmos anéis no arco, e o
+ * clip-path corta o que fica de fora do arco. A sombra projetada fica no
+ * invólucro, porque o clip-path cortaria a dela.
+ */
 export function Moldura({
-	brasao = false,
+	aneis,
+	raio,
+	fundo,
+	feltro = false,
+	sombra = true,
+	titulo,
+	espaco = aneis.length + 2,
 	className = "",
+	interior = "",
 	children,
 }: {
-	brasao?: boolean;
+	aneis: string[];
+	raio: number;
+	fundo?: string;
+	feltro?: boolean;
+	sombra?: boolean;
+	titulo?: ReactNode;
+	espaco?: number;
 	className?: string;
+	interior?: string;
 	children: ReactNode;
 }) {
+	const canto = mapaCanto(aneis, raio);
+	const estilo: CSSProperties & Record<`--${string}`, string> = {
+		clipPath: recorte(raio),
+		background: fundo ?? (feltro ? v("feltro") : "transparent"),
+		boxShadow: aneis
+			.map((cor, i) => `inset 0 0 0 calc(var(--u) * ${i + 1}) ${cor}`)
+			.join(", "),
+		padding: `calc(var(--u) * ${espaco}) calc(var(--u) * ${espaco + 1})`,
+	};
+	if (feltro) estilo["--sombra"] = v("feltro-sombra");
 	return (
-		<div className={`pp-moldura ${className}`}>
-			<Ornamentos brasao={brasao} />
-			{children}
+		<div
+			className={`relative flex flex-col ${sombra ? "pp-sombra-grande" : ""} ${titulo ? "mt-[calc(var(--u)*9)]" : ""} ${className}`}
+		>
+			<div className={`relative flex-1 ${interior}`} style={estilo}>
+				{CANTOS.map((c) => (
+					<span
+						key={c.lugar}
+						className={`pointer-events-none absolute ${c.lugar}`}
+					>
+						<Grade mapa={espelhar(canto, c.h, c.v)} />
+					</span>
+				))}
+				{titulo && (
+					<div
+						style={{
+							height: `calc(var(--u) * ${Math.max(0, ALTURA_PLACA / 2 + 1 - espaco)})`,
+						}}
+					/>
+				)}
+				{children}
+			</div>
+			{titulo && (
+				<div
+					className="absolute inset-x-0 flex justify-center"
+					style={{ top: "calc(var(--u) * -7)" }}
+				>
+					{titulo}
+				</div>
+			)}
 		</div>
 	);
 }
 
-export type CorBotao = "ouro" | "azul" | "vermelho" | "verde" | "neutro";
+/**
+ * Altura da placa de título, em pixels da arte: 2 anéis e 3 de espaço de
+ * cada lado, mais 8 de texto. A placa fica metade fora, metade dentro da
+ * moldura, e o conteúdo começa logo abaixo dela.
+ */
+const ALTURA_PLACA = 18;
+
+/**
+ * Placa de metal com texto: títulos dos painéis e seu nome, com altura fixa;
+ * "livre" deixa a altura seguir o conteúdo, como no pote.
+ */
+export function Placa({
+	cor = "ouro",
+	livre = false,
+	className = "",
+	children,
+}: {
+	cor?: "ouro" | "vermelho";
+	livre?: boolean;
+	className?: string;
+	children: ReactNode;
+}) {
+	const ouro = cor === "ouro";
+	return (
+		<Moldura
+			aneis={ouro ? ANEIS.placa : ANEIS.placaVermelha}
+			raio={2}
+			fundo={ouro ? v("ouro") : v("vermelho-sombra")}
+			espaco={3}
+			className={className}
+			interior={`flex items-center gap-2 whitespace-nowrap leading-none ${ouro ? "text-contorno" : "text-marfim"}`}
+		>
+			<div
+				className={`flex items-center gap-2 ${livre ? "" : "text-detalhe md:text-corpo"}`}
+				style={{
+					[livre ? "minHeight" : "height"]: "calc(var(--u) * 8)",
+				}}
+			>
+				{children}
+			</div>
+		</Moldura>
+	);
+}
+
+export type CorBotao = "ouro" | "azul" | "vermelho" | "verde" | "cinza";
 
 export function Botao({
 	cor = "ouro",
@@ -69,122 +231,83 @@ export function Botao({
 	);
 }
 
-/** Um número grande com o rótulo em cima, como um placar. */
-export function Numero({
-	rotulo,
-	valor,
-	cor = "text-ouro",
-	className = "",
+/**
+ * O medalhão com o espaço da seta em cima, sempre reservado: a seta nunca
+ * fica embaixo do medalhão nem empurra a linha. No seu lugar não há seta:
+ * a placa "sua vez" e o aro de ouro já marcam a vez.
+ */
+export function Lugar({
+	assento,
+	seta = true,
 }: {
-	rotulo: string;
-	valor: string;
-	cor?: string;
-	className?: string;
+	assento: Assento;
+	seta?: boolean;
 }) {
 	return (
-		<div className={`flex flex-col items-center ${className}`}>
-			<span className="text-detalhe text-texto-suave">{rotulo}</span>
-			<span className={`font-numero text-numero leading-none ${cor}`}>
-				{valor}
-			</span>
-		</div>
-	);
-}
-
-/** Marca de quem joga agora, que pula se o aparelho permitir movimento. */
-export function SetaVez() {
-	return (
-		<span aria-hidden="true" className="pp-pulo inline-block text-ouro">
-			▼
+		<span className="flex flex-col items-center">
+			{seta && (
+				<span
+					className="flex items-end justify-center"
+					style={{ height: "calc(var(--u) * 9)" }}
+				>
+					{assento.vez && <Seta />}
+				</span>
+			)}
+			<Medalhao
+				apelido={assento.apelido}
+				cor={assento.situacao === "eliminado" ? "cinza" : assento.cor}
+				vez={assento.vez}
+			/>
 		</span>
 	);
 }
 
-/** Uma linha da lista de jogadores, com tudo o que se sabe de cada um. */
-export function LinhaJogador({ assento }: { assento: Assento }) {
-	const fora = assento.situacao !== "jogando";
-	return (
-		<li
-			className={`flex items-center gap-3 ${assento.situacao === "saiu" ? "opacity-60" : ""}`}
-		>
-			<Medalhao
-				apelido={assento.apelido}
-				cor={assento.cor}
-				destaque={assento.vez}
-			/>
-			<span className="flex min-w-0 flex-1 flex-col">
-				<span className="flex items-center gap-2 break-words">
-					{assento.apelido}
-					{assento.voce && <span className="text-texto-suave">(você)</span>}
-					{assento.lider && <Coroa />}
+/**
+ * Saldo e aposta, cada um com o seu ícone: a bolsa é o dinheiro que o
+ * jogador ainda tem, as fichas são o que ele já pôs na mesa nesta rodada.
+ * Grande (o seu) leva rótulo; pequeno (os outros) só ícone e número.
+ */
+export function Valores({
+	assento,
+	grande = false,
+}: {
+	assento: Assento;
+	grande?: boolean;
+}) {
+	if (assento.situacao === "eliminado")
+		return <span className="text-detalhe text-marfim-sombra">eliminado</span>;
+	const aposta =
+		assento.situacao === "saiu" ? "saiu" : dinheiro(assento.aposta);
+	if (!grande)
+		return (
+			<span className="flex flex-col items-start text-detalhe leading-none">
+				<span className="flex items-center gap-1 text-ouro-claro">
+					<IconeSaldo pequeno />
+					{dinheiro(assento.saldo)}
 				</span>
-				<span className="flex flex-wrap gap-x-3 text-detalhe">
-					{assento.situacao === "eliminado" ? (
-						<span className="bg-vermelho-escuro px-1 text-texto">
-							✕ eliminado
-						</span>
-					) : (
-						<span className="text-ouro">saldo {dinheiro(assento.saldo)}</span>
-					)}
-					{!fora && assento.aposta > 0 && (
-						<span>aposta {dinheiro(assento.aposta)}</span>
-					)}
-					{assento.situacao === "saiu" && <span>saiu da rodada</span>}
-					{assento.vez && <span className="text-ouro">▶ jogando</span>}
+				<span className="flex items-center gap-1 text-marfim">
+					<IconeAposta pequeno />
+					{aposta}
 				</span>
 			</span>
-		</li>
-	);
-}
-
-/**
- * A mesa inteira sob demanda: uma gaveta que sobe do rodapé no celular e
- * entra pela direita em telas largas.
- */
-export function GavetaMesa({
-	lista,
-	aberta,
-	aoFechar,
-	moldura,
-}: {
-	lista: Assento[];
-	aberta: boolean;
-	aoFechar: () => void;
-	moldura: boolean;
-}) {
-	if (!aberta) return null;
-	const conteudo = (
-		<div className="flex max-h-[75dvh] flex-col gap-3 overflow-y-auto p-4">
-			<div className="flex items-center justify-between gap-3">
-				<h2 className="font-titulo text-titulo text-ouro">A mesa</h2>
-				<Botao cor="neutro" onClick={aoFechar}>
-					Fechar
-				</Botao>
-			</div>
-			<ol aria-label="Ordem da mesa" className="flex flex-col gap-3">
-				{lista.map((a) => (
-					<LinhaJogador key={a.apelido} assento={a} />
-				))}
-			</ol>
-		</div>
-	);
+		);
 	return (
-		<div
-			role="dialog"
-			aria-modal="true"
-			aria-label="A mesa"
-			className="fixed inset-0 z-30 flex items-end justify-center bg-escuro/70 md:items-stretch md:justify-end"
-			onClick={(e) => e.target === e.currentTarget && aoFechar()}
-			onKeyDown={(e) => e.key === "Escape" && aoFechar()}
-		>
-			<div className="w-full md:w-[28rem] md:p-4">
-				{moldura ? (
-					<Moldura brasao>{conteudo}</Moldura>
-				) : (
-					<Caixa>{conteudo}</Caixa>
-				)}
-			</div>
-		</div>
+		<span className="flex flex-wrap items-end gap-x-6 gap-y-2">
+			<span className="flex flex-col">
+				<span className="flex items-center gap-2 text-detalhe">
+					<IconeSaldo /> saldo
+				</span>
+				<span className="font-numero text-numero leading-none text-ouro-claro">
+					{dinheiro(assento.saldo)}
+				</span>
+			</span>
+			<span className="flex flex-col">
+				<span className="flex items-center gap-2 text-detalhe">
+					<IconeAposta /> aposta
+				</span>
+				<span className="font-numero text-numero leading-none">{aposta}</span>
+			</span>
+		</span>
 	);
 }
 
@@ -194,15 +317,7 @@ type Pedido = { titulo: string; texto: string; rotulo: string; cor: CorBotao };
  * As ações da vez (APO), cada uma com o modal de confirmação (CONF-02).
  * Fora da vez, os botões ficam apagados e dizem de quem é a vez.
  */
-export function Acoes({
-	lista,
-	moldura,
-	colunas = "grid-cols-2",
-}: {
-	lista: Assento[];
-	moldura: boolean;
-	colunas?: string;
-}) {
+export function Acoes({ lista }: { lista: Assento[] }) {
 	const eu = lista[0];
 	const daVez = lista.find((a) => a.vez);
 	const minhaVez = eu?.vez ?? false;
@@ -214,11 +329,11 @@ export function Acoes({
 	return (
 		<div className="flex flex-col gap-2">
 			{!minhaVez && daVez && (
-				<p className="text-center text-texto-suave">
-					Vez de <span className="text-ouro">{daVez.apelido}</span>
+				<p className="pp-texto-contorno text-center">
+					Vez de <span className="text-ouro-claro">{daVez.apelido}</span>
 				</p>
 			)}
-			<div className={`grid gap-x-3 gap-y-1 ${colunas}`}>
+			<div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-4">
 				<Botao cor="azul" disabled={!minhaVez}>
 					Passar
 				</Botao>
@@ -265,11 +380,7 @@ export function Acoes({
 				</Botao>
 			</div>
 			{pedido && (
-				<Confirmacao
-					pedido={pedido}
-					moldura={moldura}
-					aoFechar={() => setPedido(null)}
-				/>
+				<Confirmacao pedido={pedido} aoFechar={() => setPedido(null)} />
 			)}
 		</div>
 	);
@@ -277,46 +388,44 @@ export function Acoes({
 
 function Confirmacao({
 	pedido,
-	moldura,
 	aoFechar,
 }: {
 	pedido: Pedido;
-	moldura: boolean;
 	aoFechar: () => void;
 }) {
 	const voltar = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		voltar.current?.querySelector("button")?.focus();
 	}, []);
-	const conteudo = (
-		<div className="flex flex-col gap-4 p-5 text-center">
-			<h2 className="font-titulo text-titulo text-ouro">{pedido.titulo}</h2>
-			<p>{pedido.texto}</p>
-			<div ref={voltar} className="grid grid-cols-2 gap-3">
-				<Botao cor="neutro" onClick={aoFechar}>
-					Voltar
-				</Botao>
-				<Botao cor={pedido.cor} onClick={aoFechar}>
-					{pedido.rotulo}
-				</Botao>
-			</div>
-		</div>
-	);
 	return (
 		<div
 			role="alertdialog"
 			aria-modal="true"
 			aria-label={pedido.titulo}
-			className="fixed inset-0 z-40 flex items-center justify-center bg-escuro/70 p-4"
+			className="fixed inset-0 z-40 flex items-center justify-center bg-contorno/70 p-4"
 			onKeyDown={(e) => e.key === "Escape" && aoFechar()}
 		>
-			<div className="w-full max-w-md">
-				{moldura ? (
-					<Moldura brasao>{conteudo}</Moldura>
-				) : (
-					<Caixa>{conteudo}</Caixa>
-				)}
-			</div>
+			<Moldura
+				aneis={ANEIS.painel}
+				raio={6}
+				feltro
+				className="w-full max-w-md"
+				titulo={<Placa>Confirmar</Placa>}
+				interior="flex flex-col gap-4 text-center"
+			>
+				<h2 className="pp-texto-contorno font-titulo text-titulo text-ouro-claro">
+					{pedido.titulo}
+				</h2>
+				<p>{pedido.texto}</p>
+				<div ref={voltar} className="grid grid-cols-2 gap-3">
+					<Botao cor="cinza" onClick={aoFechar}>
+						Voltar
+					</Botao>
+					<Botao cor={pedido.cor} onClick={aoFechar}>
+						{pedido.rotulo}
+					</Botao>
+				</div>
+			</Moldura>
 		</div>
 	);
 }

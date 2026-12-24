@@ -2,6 +2,10 @@
  * Protótipo visual (E-06): o kit de peças em pixel art, desenhado só com as
  * variáveis do tema.css. A unidade --u é um pixel da arte: 2 px no celular,
  * 3 px no tablet e 4 px no notebook (escala só por inteiros, VIS-02).
+ *
+ * Sombras: a sombra de um objeto é um tom da rampa dele; a sombra que ele
+ * projeta é --sombra, o tom escuro da superfície onde ele está (o tapete ou
+ * o feltro), sempre para baixo e para a direita (luz de cima e da esquerda).
  */
 /*
  * Na camada components, para os utilitários do Tailwind (mx-auto...) valerem.
@@ -28,182 +32,145 @@
 		}
 	}
 
+	/* O tapete do cassino: losangos no tom escuro, a cada 16 pixels. */
+	.pp-tapete {
+		--sombra: var(--color-tapete-sombra);
+		position: relative;
+		isolation: isolate;
+		background-color: var(--color-tapete);
+	}
+
+	.pp-tapete::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background-color: var(--color-tapete-sombra);
+		mask:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM8 0h1v1h-1zM1 1h1v1h-1zM15 1h1v1h-1zM2 2h1v1h-1zM14 2h1v1h-1zM3 3h1v1h-1zM13 3h1v1h-1zM4 4h1v1h-1zM12 4h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM5 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM13 13h1v1h-1zM2 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM15 15h1v1h-1z'/%3E%3C/svg%3E")
+			0 0 / calc(var(--u) * 16) calc(var(--u) * 16) repeat;
+	}
+
+	/* Sombra projetada de um sprite ou painel na superfície embaixo. */
+	.pp-sombra {
+		filter: drop-shadow(var(--u) var(--u) 0 var(--sombra, transparent));
+	}
+
+	.pp-sombra-grande {
+		filter: drop-shadow(
+			calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--sombra, transparent)
+		);
+	}
+
+	/* Texto com contorno de 1 pixel, para títulos e letras sobre sprites. */
+	.pp-texto-contorno {
+		text-shadow:
+			var(--u) 0 0 var(--color-contorno),
+			calc(var(--u) * -1) 0 0 var(--color-contorno),
+			0 var(--u) 0 var(--color-contorno),
+			0 calc(var(--u) * -1) 0 var(--color-contorno),
+			var(--u) var(--u) 0 var(--color-contorno);
+	}
+
 	/*
- * Caixa chanfrada: contorno escuro sem os cantos (o chanfro de 1 pixel), luz
- * em cima e sombra embaixo por dentro, e uma borda grossa embaixo, como uma
- * tecla. Luz de cima e da esquerda (guia visual, seção 6).
- */
-	.pp-caixa {
-		--cx-fundo: var(--color-painel);
-		--cx-luz: var(--color-painel-claro);
-		--cx-sombra: var(--color-escuro);
-		--cx-contorno: var(--color-escuro);
-		position: relative;
-		margin: var(--u);
-		margin-bottom: calc(var(--u) * 3);
-		background: var(--cx-fundo);
-		box-shadow:
-			inset 0 var(--u) 0 0 var(--cx-luz),
-			inset 0 calc(var(--u) * -1) 0 0 var(--cx-sombra),
-			0 calc(var(--u) * -1) 0 0 var(--cx-contorno),
-			0 var(--u) 0 0 var(--cx-contorno),
-			calc(var(--u) * -1) 0 0 0 var(--cx-contorno),
-			var(--u) 0 0 0 var(--cx-contorno),
-			0 calc(var(--u) * 3) 0 0 var(--cx-contorno);
-	}
-
-	.pp-caixa-clara {
-		--cx-fundo: var(--color-painel-claro);
-		--cx-luz: var(--color-texto-suave);
-		--cx-sombra: var(--color-painel);
-	}
-
-	.pp-caixa-mesa {
-		--cx-fundo: var(--color-mesa);
-		--cx-luz: var(--color-verde-escuro);
-		--cx-sombra: var(--color-mesa-escura);
-	}
-
-	/* Botão: a mesma caixa, com a borda de tecla maior, que afunda ao tocar. */
+	 * Botão: uma tecla com contorno de cantos chanfrados, luz em cima, sombra
+	 * embaixo e a borda grossa (o lábio) no tom mais escuro da cor dele.
+	 * Ao tocar, desce 2 pixels e o lábio encolhe.
+	 */
 	.pp-botao {
-		--cx-fundo: var(--color-ouro);
-		--cx-luz: var(--color-ouro-claro);
-		--cx-sombra: var(--color-ouro-escuro);
-		--cx-texto: var(--color-escuro);
+		--b-luz: var(--color-ouro-claro);
+		--b-base: var(--color-ouro);
+		--b-sombra: var(--color-ouro-sombra);
+		--b-profundo: var(--color-ouro-profundo);
+		--b-texto: var(--color-contorno);
+		--b-labio: calc(var(--u) * 3);
 		position: relative;
-		margin: var(--u);
-		margin-bottom: calc(var(--u) * 4);
-		padding: calc(var(--u) * 3) calc(var(--u) * 4);
-		background: var(--cx-fundo);
-		color: var(--cx-texto);
+		margin: var(--u) var(--u) calc(var(--u) * 5);
+		padding: calc(var(--u) * 3) calc(var(--u) * 5) calc(var(--u) * 4);
+		background: var(--b-base);
+		color: var(--b-texto);
 		cursor: pointer;
 		box-shadow:
-			inset 0 var(--u) 0 0 var(--cx-luz),
-			inset 0 calc(var(--u) * -2) 0 0 var(--cx-sombra),
-			0 calc(var(--u) * -1) 0 0 var(--color-escuro),
-			0 var(--u) 0 0 var(--color-escuro),
-			calc(var(--u) * -1) 0 0 0 var(--color-escuro),
-			var(--u) 0 0 0 var(--color-escuro),
-			0 calc(var(--u) * 3) 0 0 var(--cx-sombra),
-			0 calc(var(--u) * 4) 0 0 var(--color-escuro);
-		transition: transform 60ms steps(1);
+			inset 0 var(--u) 0 0 var(--b-luz),
+			inset 0 calc(var(--u) * -2) 0 0 var(--b-sombra),
+			0 calc(var(--u) * -1) 0 0 var(--color-contorno),
+			calc(var(--u) * -1) 0 0 0 var(--color-contorno),
+			var(--u) 0 0 0 var(--color-contorno),
+			0 var(--b-labio) 0 0 var(--b-profundo),
+			calc(var(--u) * -1) var(--b-labio) 0 0 var(--color-contorno),
+			var(--u) var(--b-labio) 0 0 var(--color-contorno),
+			0 calc(var(--b-labio) + var(--u)) 0 0 var(--color-contorno),
+			var(--u) calc(var(--b-labio) + var(--u) * 2) 0 0
+			var(--sombra, transparent);
 	}
 
 	.pp-botao:active:not(:disabled) {
+		--b-labio: var(--u);
 		transform: translateY(calc(var(--u) * 2));
 	}
 
 	.pp-botao:disabled {
+		--b-luz: var(--color-cinza);
+		--b-base: var(--color-cinza-sombra);
+		--b-sombra: var(--color-cinza-profundo);
+		--b-profundo: var(--color-contorno);
+		--b-texto: var(--color-cinza-brilho);
 		cursor: not-allowed;
-		--cx-fundo: var(--color-painel-claro);
-		--cx-luz: var(--color-painel-claro);
-		--cx-sombra: var(--color-painel);
-		--cx-texto: var(--color-texto-suave);
 	}
 
 	.pp-botao:focus-visible {
-		outline: var(--u) solid var(--color-texto);
+		outline: var(--u) solid var(--color-marfim);
 		outline-offset: calc(var(--u) * 3);
 	}
 
-	.pp-azul {
-		--cx-fundo: var(--color-azul-escuro);
-		--cx-luz: var(--color-azul);
-		--cx-sombra: var(--color-painel);
-		--cx-texto: var(--color-texto);
+	/* Vermelho e azul usam o tom escuro com texto claro (contraste AA). */
+	.pp-vermelho {
+		--b-luz: var(--color-vermelho);
+		--b-base: var(--color-vermelho-sombra);
+		--b-sombra: var(--color-vermelho-profundo);
+		--b-profundo: var(--color-madeira-sombra);
+		--b-texto: var(--color-marfim);
 	}
 
-	.pp-vermelho {
-		--cx-fundo: var(--color-vermelho-escuro);
-		--cx-luz: var(--color-vermelho);
-		--cx-sombra: var(--color-painel);
-		--cx-texto: var(--color-texto);
+	.pp-azul {
+		--b-luz: var(--color-azul);
+		--b-base: var(--color-azul-sombra);
+		--b-sombra: var(--color-azul-profundo);
+		--b-profundo: var(--color-cinza-profundo);
+		--b-texto: var(--color-marfim);
 	}
 
 	.pp-verde {
-		--cx-fundo: var(--color-verde);
-		--cx-luz: var(--color-ouro-claro);
-		--cx-sombra: var(--color-verde-escuro);
-		--cx-texto: var(--color-escuro);
+		--b-luz: var(--color-verde-claro);
+		--b-base: var(--color-verde);
+		--b-sombra: var(--color-verde-sombra);
+		--b-profundo: var(--color-verde-profundo);
+		--b-texto: var(--color-contorno);
 	}
 
-	.pp-neutro {
-		--cx-fundo: var(--color-painel-claro);
-		--cx-luz: var(--color-texto-suave);
-		--cx-sombra: var(--color-painel);
-		--cx-texto: var(--color-texto);
+	.pp-cinza {
+		--b-luz: var(--color-cinza-claro);
+		--b-base: var(--color-cinza);
+		--b-sombra: var(--color-cinza-sombra);
+		--b-profundo: var(--color-cinza-profundo);
+		--b-texto: var(--color-marfim);
 	}
 
-	/*
- * Moldura dourada: um aro de ouro com os cantos chanfrados, contorno escuro
- * por fora e um filete de ouro escuro por dentro. Os ornamentos dos cantos e
- * o brasão são sprites (Ornamentos.tsx).
- */
-	.pp-moldura {
-		position: relative;
-		margin: calc(var(--u) * 3);
-		background: var(--color-painel);
-		box-shadow:
-			inset 0 0 0 var(--u) var(--color-ouro-escuro),
-			inset 0 0 0 calc(var(--u) * 2) var(--color-escuro),
-			0 calc(var(--u) * -2) 0 0 var(--color-ouro),
-			0 calc(var(--u) * 2) 0 0 var(--color-ouro),
-			calc(var(--u) * -2) 0 0 0 var(--color-ouro),
-			calc(var(--u) * 2) 0 0 0 var(--color-ouro),
-			0 calc(var(--u) * -3) 0 0 var(--color-escuro),
-			0 calc(var(--u) * 3) 0 0 var(--color-escuro),
-			calc(var(--u) * -3) 0 0 0 var(--color-escuro),
-			calc(var(--u) * 3) 0 0 0 var(--color-escuro),
-			0 calc(var(--u) * 5) 0 0 var(--color-escuro);
-	}
-
-	/* Cartaz de papel, para os outros jogadores na versão Taverna. */
-	.pp-cartaz {
-		position: relative;
+	/* Campo de texto: um rebaixo no feltro, com a sombra em cima. */
+	.pp-campo {
 		margin: var(--u);
-		margin-bottom: calc(var(--u) * 3);
-		background: var(--color-ouro-claro);
-		color: var(--color-escuro);
+		padding: var(--u) calc(var(--u) * 3);
+		background: var(--color-feltro-fundo);
+		color: var(--color-marfim);
 		box-shadow:
-			inset calc(var(--u) * -1) calc(var(--u) * -1) 0 0 var(--color-ouro-escuro),
-			0 calc(var(--u) * -1) 0 0 var(--color-escuro),
-			0 var(--u) 0 0 var(--color-escuro),
-			calc(var(--u) * -1) 0 0 0 var(--color-escuro),
-			var(--u) 0 0 0 var(--color-escuro),
-			0 calc(var(--u) * 3) 0 0 var(--color-escuro);
+			inset 0 var(--u) 0 0 var(--color-contorno),
+			0 0 0 var(--u) var(--color-contorno),
+			0 calc(var(--u) * 2) 0 0 var(--color-feltro-luz);
 	}
 
-	/*
- * Fundos de área grande. A madeira da Taverna é o único lugar com dithering
- * (xadrez de 50% entre duas cores vizinhas, guia visual, seção 6); o feltro
- * é liso, com um filete por dentro, como a linha de uma mesa de jogo.
- */
-	.pp-fundo-taverna {
-		background-color: var(--color-fundo);
-		background-image: conic-gradient(
-			var(--color-painel) 25%,
-			transparent 0 50%,
-			var(--color-painel) 0 75%,
-			transparent 0
-		);
-		background-size: calc(var(--u) * 2) calc(var(--u) * 2);
-	}
-
-	.pp-fundo-feltro {
-		background-color: var(--color-mesa);
-		box-shadow:
-			inset 0 0 0 calc(var(--u) * 4) var(--color-mesa),
-			inset 0 0 0 calc(var(--u) * 5) var(--color-mesa-escura);
-	}
-
-	/* Fileira que rola de lado, sem barra visível. */
-	.pp-trilho {
-		scrollbar-width: none;
-		scroll-snap-type: x proximity;
-	}
-
-	.pp-trilho > * {
-		scroll-snap-align: start;
+	.pp-campo:focus-visible {
+		outline: var(--u) solid var(--color-ouro-claro);
+		outline-offset: calc(var(--u) * 2);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -215,16 +182,6 @@
 	@keyframes pp-pulo {
 		50% {
 			transform: translateY(calc(var(--u) * -2));
-		}
-	}
-
-	/* O feltro só a partir do tablet, atrás do bloco do jogador (versão Placar). */
-	@media (min-width: 768px) {
-		.pp-feltro-tablet {
-			background-color: var(--color-mesa);
-			box-shadow:
-				inset 0 0 0 calc(var(--u) * 4) var(--color-mesa),
-				inset 0 0 0 calc(var(--u) * 5) var(--color-mesa-escura);
 		}
 	}
 }

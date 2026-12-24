@@ -1,26 +1,10 @@
 import { type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
-import {
-	assentos,
-	FONTES,
-	type Fonte,
-	PALETAS,
-	type Paleta,
-	QUANTIDADES,
-	type Quantidade,
-	type Tela,
-	VERSOES,
-	type Versao,
-} from "./dados.ts";
+import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
 import { LobbyFalso } from "./LobbyFalso.tsx";
 import { VersaoFeltro } from "./VersaoFeltro.tsx";
-import { VersaoPlacar } from "./VersaoPlacar.tsx";
-import { VersaoTaverna } from "./VersaoTaverna.tsx";
 
 type Escolha = {
-	versao: Versao;
-	paleta: Paleta;
-	fonte: Fonte;
 	tela: Tela;
 	jogadores: Quantidade;
 	longos: boolean;
@@ -38,21 +22,6 @@ function de<T extends string | number>(
 function lerEscolha(): Escolha {
 	const p = new URLSearchParams(location.search);
 	return {
-		versao:
-			de(
-				VERSOES.map((v) => v.id),
-				p.get("versao"),
-			) ?? "placar",
-		paleta:
-			de(
-				PALETAS.map((x) => x.id),
-				p.get("paleta"),
-			) ?? "lospec500",
-		fonte:
-			de(
-				FONTES.map((x) => x.id),
-				p.get("fonte"),
-			) ?? "placar",
 		tela: p.get("tela") === "lobby" ? "lobby" : "mesa",
 		jogadores: de(QUANTIDADES, p.get("jogadores")) ?? 6,
 		longos: p.get("apelidos") === "longos",
@@ -62,9 +31,6 @@ function lerEscolha(): Escolha {
 
 function gravarEscolha(e: Escolha): void {
 	const p = new URLSearchParams({
-		versao: e.versao,
-		paleta: e.paleta,
-		fonte: e.fonte,
 		tela: e.tela,
 		jogadores: String(e.jogadores),
 		apelidos: e.longos ? "longos" : "curtos",
@@ -73,41 +39,29 @@ function gravarEscolha(e: Escolha): void {
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
 
-const FUNDO: Record<Versao, string> = {
-	placar: "bg-fundo",
-	taverna: "pp-fundo-taverna",
-	feltro: "bg-fundo",
-};
-
-/** Protótipo visual (E-06): três versões da mesa e o lobby, com dados falsos. */
+/**
+ * Protótipo visual (E-06): a mesa na versão Feltro, com a paleta AAP-64 e a
+ * fonte Jersey 10 escolhidas pelo dono, e o lobby, com dados falsos.
+ */
 export function Prototipo() {
 	const [escolha, setEscolha] = useState(lerEscolha);
 	const mudar = (parte: Partial<Escolha>) =>
 		setEscolha((atual) => ({ ...atual, ...parte }));
 
 	useEffect(() => {
-		const raiz = document.documentElement;
-		raiz.dataset.paleta = escolha.paleta;
-		raiz.dataset.fonte = escolha.fonte;
+		document.documentElement.dataset.prototipo = "";
 		gravarEscolha(escolha);
 	}, [escolha]);
 
 	const lista = assentos(escolha.jogadores, escolha.longos, escolha.suaVez);
-	const Versao = {
-		placar: VersaoPlacar,
-		taverna: VersaoTaverna,
-		feltro: VersaoFeltro,
-	}[escolha.versao];
 
 	return (
-		<main
-			className={`prototipo flex min-h-dvh flex-col gap-4 p-3 text-texto md:p-6 ${FUNDO[escolha.versao]}`}
-		>
+		<main className="prototipo pp-tapete flex min-h-dvh flex-col gap-4 p-3 text-texto md:p-6">
 			<Controles escolha={escolha} mudar={mudar} />
 			{escolha.tela === "mesa" ? (
-				<Versao lista={lista} />
+				<VersaoFeltro lista={lista} />
 			) : (
-				<LobbyFalso lista={lista} versao={escolha.versao} />
+				<LobbyFalso lista={lista} />
 			)}
 		</main>
 	);
@@ -120,51 +74,12 @@ function Controles({
 	escolha: Escolha;
 	mudar: (parte: Partial<Escolha>) => void;
 }) {
-	const nome = <T extends { id: string; nome: string }>(
-		lista: readonly T[],
-		id: string,
-	) => lista.find((x) => x.id === id)?.nome;
-
 	return (
-		<details className="bg-escuro p-2 text-detalhe">
+		<details className="bg-contorno p-2 text-detalhe">
 			<summary className="cursor-pointer">
-				Protótipo: {nome(VERSOES, escolha.versao)} ·{" "}
-				{nome(PALETAS, escolha.paleta)} · {nome(FONTES, escolha.fonte)}
+				Protótipo: Feltro · AAP-64 · Jersey 10
 			</summary>
 			<div className="mt-3 flex flex-col gap-3">
-				<Grupo titulo="Versão">
-					{VERSOES.map((v) => (
-						<Opcao
-							key={v.id}
-							ativa={escolha.versao === v.id}
-							ao={() => mudar({ versao: v.id })}
-						>
-							{v.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Paleta">
-					{PALETAS.map((p) => (
-						<Opcao
-							key={p.id}
-							ativa={escolha.paleta === p.id}
-							ao={() => mudar({ paleta: p.id })}
-						>
-							{p.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Fontes">
-					{FONTES.map((f) => (
-						<Opcao
-							key={f.id}
-							ativa={escolha.fonte === f.id}
-							ao={() => mudar({ fonte: f.id })}
-						>
-							{f.nome}
-						</Opcao>
-					))}
-				</Grupo>
 				<Grupo titulo="Tela">
 					<Opcao
 						ativa={escolha.tela === "mesa"}
@@ -234,7 +149,7 @@ function Opcao({
 			type="button"
 			aria-pressed={ativa}
 			onClick={ao}
-			className={`px-2 py-1 ${ativa ? "bg-ouro text-escuro" : "bg-painel-claro text-texto"}`}
+			className={`px-2 py-1 ${ativa ? "bg-ouro text-contorno" : "bg-cinza text-marfim"}`}
 		>
 			{children}
 		</button>

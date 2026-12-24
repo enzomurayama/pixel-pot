@@ -200,18 +200,9 @@ importers:
 
   apps/pixel-pot:
     dependencies:
-      '@fontsource/jacquard-12':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@fontsource/jersey-10':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/micro-5':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/tiny5':
-        specifier: ^5.3.2
-        version: 5.3.2
       '@pixel-pot/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -649,17 +640,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource/jacquard-12@5.3.1':
-    resolution: {integrity: sha512-F4hlGVg2EjxscOjAkdlbTRpS9u6WocFzoSoUTxjv8grEoOehmpagoXlXs3saPVT1HF5U/Yz47BaXb0NMcE7B6A==}
-
   '@fontsource/jersey-10@5.3.1':
     resolution: {integrity: sha512-tJhUYIMt3QXXpifrnu30Vd3INe4Pp6ReY8oNITJeNDXlyyN+BXGclkRDnvBHpfaMonF1LDol3uWXaNuYxii2Uw==}
-
-  '@fontsource/micro-5@5.3.1':
-    resolution: {integrity: sha512-jx6lbZZL9rBZICzRHJ76KIFqFMIJPOLdOSMY7VcLyHjJ8OMRkKlT3M91DGl+GfuGAeD1PRUxOI0GCEqthYm3Og==}
-
-  '@fontsource/tiny5@5.3.2':
-    resolution: {integrity: sha512-akrPmsSpBjetNu3RWP8px3c03xYgyHraJiDibDh72e/NCEATYOIhQNjUWPkISHUJcngRIgK/LwfZGqxersq1zw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2732,13 +2714,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource/jacquard-12@5.3.1': {}
-
   '@fontsource/jersey-10@5.3.1': {}
-
-  '@fontsource/micro-5@5.3.1': {}
-
-  '@fontsource/tiny5@5.3.2': {}
 
   '@img/colour@1.1.0': {}
 
