@@ -394,7 +394,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o teste do Marco 1 passa no CI nos três viewports;
   - no deploy: a tela inicial e o lobby aproveitam a largura do tablet e do notebook, sem a coluna estreita de celular, e continuam bons no celular.
-- **Status:** em andamento
+- **Status:** concluída ([PR #10](https://github.com/enzomurayama/pixel-pot/pull/10); conferência do dono pendente: a tela inicial e o lobby no deploy, no tablet, no notebook e no celular)
 
 ### E-12 · Começo do jogo no `engine`
 
