@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
 	aparelho,
 	entrar,
@@ -302,4 +302,153 @@ test("VIS-02: o jogo se declara escuro, e o tema do aparelho não muda as cores"
 	const escuro = await cores("dark");
 	expect(await cores("light")).toEqual(escuro);
 	expect(escuro.colorScheme).toBe("dark only");
+});
+
+/** Quem tem a vez, pela placa "sua vez" do lugar dele. */
+async function daVez(paginas: readonly Page[]): Promise<Page> {
+	const naVez = async () => {
+		const vezes = await Promise.all(
+			paginas.map((pagina) =>
+				seuLugar(pagina).getByText("sua vez", { exact: true }).isVisible(),
+			),
+		);
+		return vezes.flatMap((vez, i) => (vez ? [i] : []));
+	};
+	await expect.poll(async () => (await naVez()).length).toBe(1);
+	return paginas[(await naVez())[0] ?? 0] as Page;
+}
+
+/** Toca numa ação e devolve o modal dela. */
+async function abrirAcao(
+	pagina: Page,
+	acao: string,
+	titulo: string,
+): Promise<Locator> {
+	await pagina.getByRole("button", { name: acao, exact: true }).click();
+	await expect(pagina.getByRole("alertdialog", { name: titulo })).toBeVisible();
+	// Pelo papel, e não pelo título, que muda com o valor do aumento.
+	return pagina.getByRole("alertdialog");
+}
+
+async function confirmar(modal: Locator, rotulo: string): Promise<void> {
+	await modal.getByRole("button", { name: rotulo, exact: true }).click();
+	await expect(modal).toHaveCount(0);
+}
+
+/** Confirma uma ação de aposta, e espera a vez sair de quem agiu. */
+async function jogar(
+	pagina: Page,
+	modal: Locator,
+	rotulo: string,
+): Promise<void> {
+	await confirmar(modal, rotulo);
+	await expect(
+		seuLugar(pagina).getByText("sua vez", { exact: true }),
+	).toHaveCount(0);
+}
+
+test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo depois dela", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo] = paginas as [Page];
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+		"Começar",
+	);
+
+	// VEN-05: o lembrete, em todos os aparelhos.
+	for (const pagina of paginas) {
+		await expect(
+			pagina.getByText("Rodada 1: distribuam as cartas"),
+		).toBeVisible();
+	}
+
+	// APO-02: só quem tem a vez age. Ele passa.
+	const primeiro = await daVez(paginas);
+	for (const pagina of paginas) {
+		await expect(
+			pagina.getByRole("button", { name: "Passar", exact: true }),
+		).toBeEnabled({ enabled: pagina === primeiro });
+	}
+	const passar = await abrirAcao(primeiro, "Passar", "Passar a vez?");
+	await expect(passar).toContainText("continua com 490");
+	await jogar(primeiro, passar, "Passar");
+
+	// APO-12: o aumento é o novo total, de pelo menos o valor mínimo.
+	const segundo = await daVez(paginas);
+	const aumentar = await abrirAcao(segundo, "Aumentar", "Aumentar para 10?");
+	const total = aumentar.getByLabel("Novo total da sua aposta");
+	await total.fill("9");
+	await expect(aumentar).toContainText("Fora da faixa. De 10 a 490");
+	await expect(
+		aumentar.getByRole("button", { name: "Aumentar", exact: true }),
+	).toBeDisabled();
+	await total.fill("40");
+	await aumentar.getByRole("button", { name: "Mais 10" }).click();
+	await expect(aumentar).toContainText("Aumentar para 50?");
+	await expect(aumentar).toContainText("Você paga 50 e fica com 440.");
+	await jogar(segundo, aumentar, "Aumentar para 50");
+	await expect(seuLugar(segundo)).toContainText("440");
+	await expect(pote(segundo)).toHaveText("Pote: 80");
+
+	const terceiro = await daVez(paginas);
+	const cobrir = await abrirAcao(terceiro, "Cobrir 50", "Cobrir 50?");
+	await expect(cobrir).toContainText("Você paga 50 e fica com 440.");
+	await jogar(terceiro, cobrir, "Cobrir 50");
+	await expect(seuLugar(terceiro)).toContainText("440");
+
+	// APO-06: o aumento reabriu a vez de quem passou. Ele aumenta de novo.
+	expect(await daVez(paginas)).toBe(primeiro);
+	const outroAumento = await abrirAcao(
+		primeiro,
+		"Aumentar",
+		"Aumentar para 60?",
+	);
+	await outroAumento.getByLabel("Novo total da sua aposta").fill("100");
+	await jogar(primeiro, outroAumento, "Aumentar para 100");
+
+	// Quem já apostou 50 e aumenta para 150 paga só 100.
+	expect(await daVez(paginas)).toBe(segundo);
+	const terceiroAumento = await abrirAcao(
+		segundo,
+		"Aumentar",
+		"Aumentar para 110?",
+	);
+	await terceiroAumento.getByLabel("Novo total da sua aposta").fill("150");
+	await expect(terceiroAumento).toContainText("Você paga 100 e fica com 340.");
+	await jogar(segundo, terceiroAumento, "Aumentar para 150");
+	await expect(seuLugar(segundo)).toContainText("340");
+
+	// APO-11: quem sai perde o ante e o que apostou.
+	expect(await daVez(paginas)).toBe(terceiro);
+	const sair = await abrirAcao(terceiro, "Sair", "Sair da rodada?");
+	await expect(sair).toContainText("Você perde o que já pôs no pote: 60.");
+	await expect(sair).toContainText("Você fica com 440.");
+	await jogar(terceiro, sair, "Sair");
+	await expect(seuLugar(terceiro)).toContainText("saiu");
+	await expect(terceiro.getByText("Você saiu da rodada")).toBeVisible();
+	await expect(outros(primeiro).filter({ hasText: "saiu" })).toHaveCount(1);
+
+	// APO-03: o teto é o saldo inteiro de todos, e o máximo é all-in.
+	expect(await daVez(paginas)).toBe(primeiro);
+	const maximo = await abrirAcao(primeiro, "All-in 490", "Ir all-in?");
+	await expect(maximo).toContainText("Você paga 390 e fica com 0.");
+	await jogar(primeiro, maximo, "Aumentar para 490");
+
+	// APO-10: no teto, ninguém aumenta; cobrir fecha a fase (APO-06).
+	expect(await daVez(paginas)).toBe(segundo);
+	for (const acao of ["Aumentar", "All-in 490"]) {
+		await expect(
+			segundo.getByRole("button", { name: acao, exact: true }),
+		).toBeDisabled();
+	}
+	const ultimo = await abrirAcao(segundo, "Cobrir 340", "Cobrir 340?");
+	await expect(ultimo).toContainText("Você paga 340 e fica com 0.");
+	await jogar(segundo, ultimo, "Cobrir 340");
+	for (const pagina of paginas) {
+		await expect(pagina.getByText("Apostas fechadas")).toBeVisible();
+		await expect(pote(pagina)).toHaveText("Pote: 1.060");
+		await semRolagem(pagina);
+	}
 });
