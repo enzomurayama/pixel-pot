@@ -427,7 +427,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - **Para as telas:** a visão traz a vez, o teto, a maior aposta, a aposta de cada um e quem saiu; a pré-visualização dá, a partir da visão, as ações permitidas, os limites do aumento, se o máximo é all-in e o valor pago e o saldo depois de cada ação.
 - **Fora:** rodada real, vencedor e liquidação (E-16); prazo do turno (E-18); votação (E-23); `BLOQUEAR_AUMENTO` (E-32).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-16 · Liquidação no `engine`
 
