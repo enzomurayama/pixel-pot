@@ -8,5 +8,5 @@
 			"@/*": ["./src/client/*"]
 		}
 	},
-	"include": ["src/client"]
+	"include": ["src/client", "nitidez"]
 }

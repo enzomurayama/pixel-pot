@@ -1,0 +1,47 @@
+import type { CorFicha } from "@pixel-pot/engine";
+import { quadroDaInicial } from "./letras.ts";
+import { Sprite, u } from "./Sprite.tsx";
+
+/**
+ * O medalhão de um jogador: a ficha dele vista de cima, com a inicial do
+ * apelido. Na vez dele, o aro de ouro; eliminado, a ficha cinza e lisa. É
+ * enfeite para o leitor de tela: o apelido vem sempre ao lado.
+ */
+export function Medalhao({
+	apelido,
+	cor,
+	vez = false,
+	eliminado = false,
+	pequeno = false,
+	className = "",
+}: {
+	apelido: string;
+	cor: CorFicha;
+	vez?: boolean;
+	eliminado?: boolean;
+	pequeno?: boolean;
+	className?: string;
+}) {
+	// A letra tem um bloco de 16×16, no meio do bloco do medalhão.
+	const borda = pequeno ? 0 : 8;
+	return (
+		<span aria-hidden className={`relative block shrink-0 ${className}`}>
+			<Sprite
+				nome={pequeno ? "medalhao-pequeno" : "medalhao"}
+				cor={eliminado ? "eliminado" : cor}
+			/>
+			{vez && (
+				<span className="absolute top-0 left-0">
+					<Sprite nome={pequeno ? "medalhao-pequeno-aro" : "medalhao-aro"} />
+				</span>
+			)}
+			<span className="absolute" style={{ top: u(borda), left: u(borda) }}>
+				<Sprite
+					nome="letras"
+					cor={eliminado ? "eliminado" : "normal"}
+					quadro={quadroDaInicial(apelido)}
+				/>
+			</span>
+		</span>
+	);
+}
