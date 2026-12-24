@@ -36,7 +36,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 | Tipo | O que é | Branch | Como termina |
 |---|---|---|---|
-| **PR** | Código ou documentação versionada | `<tipo>/<descricao-curta>`, em inglês | Mesclada na `main` por squash |
+| **PR** | Código ou documentação versionada | `<tipo>/<descricao-curta>`, em inglês | Mesclada na `main` (squash, merge commit ou rebase) |
 | **Protótipo** | Código descartável para tomar uma decisão | `prototype/<descricao>` | Nunca mesclada; a decisão é registrada na especificação num commit de documentação na `main` |
 | **Sem PR** | Trabalho manual (contas, configurações, partidas de teste, revisões) | — | Quem fez registra o resultado num commit de documentação na `main` |
 
@@ -68,7 +68,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
-3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla por squash. O título da PR vira o commit na `main`. As branches nunca são apagadas.
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas.
 4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
 
 ### 2.6 Itens comuns do "Pronto quando"
@@ -180,7 +180,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
     - conta pessoal da Cloudflare no plano Free;
     - subdomínio `enzomurayama.workers.dev` registrado no painel (sem ele, o deploy do CI falha);
     - token pelo modelo "Edit Cloudflare Workers", limitado à conta, sem filtro de IP e sem expiração, salvo só como o segredo de repositório `CLOUDFLARE_API_TOKEN` (sem `CLOUDFLARE_ACCOUNT_ID` e sem GitHub Environment). O token nunca vai para um `.env`;
-    - merge só por squash, com "Default commit message: Pull request title"; merge commit, rebase e auto-merge desligados; "Automatically delete head branches" desligado, porque as branches nunca são apagadas.
+    - auto-merge desligado e "Automatically delete head branches" desligado, porque as branches nunca são apagadas; os modos de merge (squash, merge commit e rebase) ficam a critério do dono.
   - **Fase B, com a branch da E-02 pronta, antes do merge:**
     1. abrir a PR da E-02 e esperar o primeiro `check`;
     2. criar o ruleset da `main`: alvo na branch padrão, bloqueia force push e exclusão, exige PR com 0 aprovações e o status `check`, sem exigir branch atualizada, com bypass "Always" para o papel Repository admin (cobre os commits de documentação e o push do `start E-xx`);
@@ -191,7 +191,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - **Plano B** (plugin de Vite 1.x com `wrangler.jsonc` e `wrangler deploy`): só quando o `cf deploy` falha na fase B ou C por defeito do CLI, e não da configuração; conta como defeito do CLI quando o erro se repete na versão mais recente do `cf` e há uma issue aberta em `cloudflare/cf`, ou quando não há saída em uma sessão. Antes do merge, a troca se faz na própria branch da E-02; depois, numa PR `fix/deploy-plugin-v1`. A troca é registrada em T-09 e na seção 10 da especificação, e o `DEPLOY_ENABLED` fica desligado enquanto isso.
 - **Fora:** o conteúdo do `ci.yml` (E-02).
 - **Pronto quando:**
-  - `gh api repos/enzomurayama/pixel-pot` mostra só o squash ligado, com o título da PR como mensagem, e o apagar automático de branches desligado;
+  - `gh api repos/enzomurayama/pixel-pot` mostra o auto-merge e o apagar automático de branches desligados;
   - `gh api repos/enzomurayama/pixel-pot/rulesets` mostra o ruleset da `main` como descrito;
   - `gh secret list` mostra o `CLOUDFLARE_API_TOKEN`;
   - `gh variable list` mostra `DEPLOY_ENABLED` igual a `true`;

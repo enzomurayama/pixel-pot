@@ -24,7 +24,7 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Versões e compatibilidade da stack](issues/03-versoes-e-compatibilidade-da-stack.md): a stack se mantém, mas o Node passa a 26, o pool de testes virou `@cloudflare/vitest-plugin`, o 8bitcn depreciou a base Radix e o plugin de Vite 2.x troca o deploy para `cf deploy`.
 
-- [Fluxo de branch, PR e merge](issues/02-fluxo-de-branch-pr-e-merge.md): o agente implementa e commita, o dono faz push, PR e merge (squash, ruleset com CI `check` obrigatório e bypass do admin); deploy a cada push na `main`; branches, commits e PRs em inglês; o commit `start E-xx` na `main` reserva a etapa e é o único push do agente.
+- [Fluxo de branch, PR e merge](issues/02-fluxo-de-branch-pr-e-merge.md): o agente implementa e commita, o dono faz push, PR e merge (modo de merge livre, ruleset com CI `check` obrigatório e bypass do admin); deploy a cada push na `main`; branches, commits e PRs em inglês; o commit `start E-xx` na `main` reserva a etapa e é o único push do agente.
 
 - [Debate da pesquisa da stack](issues/04-debate-da-pesquisa-da-stack.md): Node 26, plugin de Vite 2.x com `cloudflare.config.ts` e `cf deploy`, 8bitcn `radix/` com shadcn/ui onde faltar, Vitest 5 com `@cloudflare/vitest-plugin`; cuidados do PartyServer em ARQ-08 e ARQ-09 e riscos em T-09 da especificação.
 
@@ -38,7 +38,7 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Divisão do servidor e da interface em etapas](issues/09-divisao-do-servidor-e-da-interface-em-etapas.md): servidor como cano genérico (só alarme, presença e reatribuição voltam a ele), sala criada por `POST /api/salas`, token (SALA-08) no Marco 1 com a tabela `sessoes`, 8bitcn instalado logo após o esqueleto, interface intercalada com a fila do `engine` (5 etapas no Marco 2, 3 no 3, 3 mais a E-N do histórico no 4, 1 no 5) e o termo Visitante no glossário.
 
-- [Pré-requisitos do primeiro deploy](issues/10-pre-requisitos-do-primeiro-deploy.md): "Ferramentas locais" (Node 26 pelo nvm, pnpm pelo npm, `gh` autenticado) e "Cloudflare e GitHub" em três fases (conta e subdomínio `workers.dev`, token "Edit Cloudflare Workers" como segredo `CLOUDFLARE_API_TOKEN`; `cf deploy` manual por OAuth e ruleset antes do merge do esqueleto; o merge publica), squash só com o título, branches nunca apagadas, plano B só por defeito do CLI.
+- [Pré-requisitos do primeiro deploy](issues/10-pre-requisitos-do-primeiro-deploy.md): "Ferramentas locais" (Node 26 pelo nvm, pnpm pelo npm, `gh` autenticado) e "Cloudflare e GitHub" em três fases (conta e subdomínio `workers.dev`, token "Edit Cloudflare Workers" como segredo `CLOUDFLARE_API_TOKEN`; `cf deploy` manual por OAuth e ruleset antes do merge do esqueleto; o merge publica), modo de merge livre (o squash deixou de ser obrigatório), branches nunca apagadas, plano B só por defeito do CLI.
 
 - [Etapas do Acabamento](issues/11-etapas-do-acabamento.md): sete etapas no Marco 6 (revisão das skills Sem PR, protótipo dos sons, ícones, animações, efeitos, sons e PWA por último), arte gerada pelo agente com `codixel` e `pixelfx`, 13 sons com regra de quem ouve, botão de som, Wake Lock na página da sala, convite para instalar só na tela inicial, conferência à mão em Android e iPhone e sem partida de teste 3.
 

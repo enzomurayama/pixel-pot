@@ -41,7 +41,7 @@ Fatos do CLI `cf`, levantados por um subagente em fontes primárias ([CI](https:
    - **C:** mescla a PR. O job `deploy` publica, e isso confere o último item do "Pronto quando" da primeira PR.
    - A URL `pixel-pot.enzomurayama.workers.dev` fica registrada no README e no cabeçalho do roteiro.
 3. **Repositório:**
-   - **Merge:** só squash, com "Default commit message: Pull request title" (só o título; o corpo do modelo de PR não vai para o histórico). Merge commit, rebase e auto-merge ficam desligados.
+   - **Merge:** só squash, com "Default commit message: Pull request title" (só o título; o corpo do modelo de PR não vai para o histórico). Merge commit, rebase e auto-merge ficam desligados. ⚠ Em 23/12/2026 o dono tirou a exigência do squash: o modo de merge é livre e só o auto-merge fica desligado. Vale o texto do roteiro.
    - **Branches:** nunca são apagadas, nem automaticamente nem à mão. "Automatically delete head branches" fica **desligado**. ⚠ Isso substitui o "com a branch apagada depois do merge" do item 2 de [Fluxo de branch, PR e merge](02-fluxo-de-branch-pr-e-merge.md).
    - **Ruleset da `main`:**
      - alvo na branch padrão;
