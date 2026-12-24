@@ -452,7 +452,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - O tema final: a paleta e a fonte escolhidas na E-06 entram no `tema.css`, e a fonte é servida pelo Fontsource.
   - O formulário do `CONFIGURAR_SALA` no lobby, com o esquema Zod compartilhado e o aviso da SALA-05 (saldo inicial abaixo de 10 vezes o mínimo).
   - "Começar jogo" com o modal e o resumo da configuração.
-  - A mesa com a ordem sorteada (na versão Feltro, VIS-02, com a disposição escolhida no protótipo), os saldos, o pote e o ante, cada jogador na sua cor de ficha (VIS-07).
+  - A mesa com a ordem sorteada (na versão Feltro, VIS-02, com os outros ao redor, na borda da mesa), os saldos, o pote e o ante, cada jogador na sua cor de ficha (VIS-07).
 - **Fora:** ações de aposta (E-15); custo da votação no formulário (E-24); catálogo no lobby (E-29); animações (E-42).
 - **Pronto quando:**
   - o `tema.css` tem a paleta e a fonte da seção 11 da especificação, sem valores provisórios;

@@ -109,7 +109,7 @@ A proposta da E-05 (mesa circular até 6 jogadores, oval ou lista acima disso) d
 
 - **Mesa:** um feltro de borda de mogno com filete de ouro, visto de cima, do tamanho da tela. A tela do jogo nunca rola, do celular de 360×640, em pé ou deitado, ao notebook.
 - **Você:** embaixo, num cartão de couro próprio (seção 8). Deitado, o cartão vai para a coluna da direita, com as ações.
-- **Os outros:** na ordem sorteada, no sentido dos turnos a partir de você. A disposição ainda está em escolha entre três propostas: fileiras no alto da mesa, ao redor (sempre na borda) e placar (uma linha por jogador).
+- **Os outros:** na ordem sorteada, no sentido dos turnos a partir de você. Ficam ao redor, sentados na borda da mesa, em volta do pote (seção 8), escolha do dono entre três propostas (fileiras no alto da mesa, ao redor e placar).
 - **Pote:** o valor em ouro, com a moeda ao lado, e uma pilha de fichas da cor de cada jogador que apostou. No celular em pé, numa bandeja no trilho de cima da mesa.
 - **Vez de quem joga:** a seta de ouro acima do assento, o aro de ouro no medalhão e o nome em ouro, nunca só pela cor.
 - **Ações:** num rodapé, embaixo da mesa (no celular deitado, na coluna da direita), ao alcance do polegar.
@@ -136,7 +136,7 @@ Valem para toda a arte: sprites, ícones, efeitos e telas.
 
 - A paleta: decidida, a AAP-64 (seção 2).
 - A fonte: decidida, a Jersey 10 (seção 3).
-- O layout de cada tela no celular, no tablet e no notebook: decididos os pontos de quebra, a escala dos sprites e o lugar da barra de ações (seções 4 e 5). Falta escolher a disposição dos outros jogadores na mesa (seção 8).
+- O layout de cada tela no celular, no tablet e no notebook: decididos os pontos de quebra, a escala dos sprites e o lugar da barra de ações e a disposição dos outros jogadores, ao redor, na borda da mesa (seções 4, 5 e 8).
 - Os ajustes deste guia que o protótipo mostrar, registrados na seção 8 e na VIS-05.
 - Falta o dono testar a página no celular com os amigos.
 
@@ -148,8 +148,8 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 - **Sem rolagem:** a tela do jogo cabe inteira, em pé e deitado, a partir de 360×640. Quando não cabe, a mesa aperta em degraus, um de cada vez: os espaços descem um degrau; os valores dos outros ficam do tamanho dos nomes e o seu cartão vai para uma linha só; os valores descem a 18,7 px; e, como último recurso, só a lista dos outros rola, com um assento cortado pela metade para mostrar que continua. O lobby e a configuração do líder podem rolar.
 - **Espaços**, na grade de 4 px do celular, que cresce com o pixel da arte: 4 px entre um ícone e o seu texto, 8 px entre as linhas de um item, 12 px entre itens irmãos (assentos, botões), 16 px entre blocos e por dentro da borda do feltro.
-- **Ao redor, sempre na borda:** os outros sentados à mesma distância da borda da mesa, num U em volta do pote, aberto embaixo, onde você senta, com o mesmo espaço entre um e outro. Quando a borda não cabe (10 jogadores num celular de 360 px), entra uma reserva: uma fileira no alto e os lados embaixo dela.
-- **Assentos de uma fileira alinhados por cima:** os nomes ficam na mesma linha, em todas as disposições.
+- **Os outros ao redor, sempre na borda:** os outros sentados à mesma distância da borda da mesa, num U em volta do pote, aberto embaixo, onde você senta, com o mesmo espaço entre um e outro. Quando a borda não cabe (10 jogadores num celular de 360 px), entra uma reserva: uma fileira no alto e os lados embaixo dela.
+- **Assentos de uma fileira alinhados por cima:** os nomes ficam na mesma linha, também na reserva.
 - **Pote:** a versão com a moeda, o valor em ouro direto no feltro, sem placa, e uma pilha por jogador que apostou, da cor dele, com a altura pela aposta. No celular em pé, o pote fica sempre numa bandeja de mogno no trilho de cima da mesa; deitado e em telas maiores, no meio, com as pilhas.
 - **Ações:** 12 px entre os botões e 16 px da mesa. Todas as sombras seguem o mesmo padrão: a faixa de baixo e o lábio são tons mais escuros da cor do próprio botão.
 
@@ -163,7 +163,7 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 ### Os outros jogadores
 
 - **Nomes:** 2 pixels da Jersey 10 por pixel da arte: 18,7 px no celular, 28 px no tablet e 37,3 px no monitor grande, e no mínimo 28 px a partir de 1024 px de largura. Numa linha só, cortados com reticências se não couberem (12 caracteres cabem quase sempre).
-- **Saldo e aposta:** ícones de 8×8, os valores alinhados à esquerda. No placar, os números ficam alinhados à direita, em colunas, para comparar os valores, como num placar.
+- **Saldo e aposta:** ícones de 8×8, os valores alinhados à esquerda.
 - **Líder:** uma chave de ouro (argola vazada, haste fina e dentes) antes do nome. Na mesa, só a chave; no lobby, a chave com a palavra "líder".
 - **Eliminado:** o nome riscado em `risco` (`#a8a294`), um cinza neutro no matiz do nome, 1,7:1 sobre ele, com a espessura de 1 pixel da fonte, na altura onde cairia o risco da fonte, passando 1 pixel da fonte para cada lado do nome; embaixo, só o medalhão cinza e liso, no meio, sem valores. A palavra "eliminado" não aparece; o leitor de tela a ouve.
 - **Saiu da rodada:** o texto em `marfim-sombra`, a arte a 60% e "saiu" no lugar da aposta.
@@ -183,5 +183,4 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 ### Em aberto
 
-- A disposição dos outros jogadores (fileiras, ao redor ou placar) e os ajustes de cada uma.
 - Se o "Modo escuro forçado" do Samsung Internet continuar mudando as cores, avisar o jogador na tela.
