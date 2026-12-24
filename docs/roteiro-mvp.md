@@ -394,7 +394,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o teste do Marco 1 passa no CI nos três viewports;
   - no deploy: a tela inicial e o lobby aproveitam a largura do tablet e do notebook, sem a coluna estreita de celular, e continuam bons no celular.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-12 · Começo do jogo no `engine`
 
