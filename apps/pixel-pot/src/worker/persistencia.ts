@@ -88,20 +88,15 @@ export class Persistencia {
 		return linha?.token ?? null;
 	}
 
-	/**
-	 * CONF-04: o jogador de um idComando já aplicado, ou null se o comando
-	 * ainda não foi aplicado.
-	 */
-	autorDoComando(idComando: string): string | null {
+	/** CONF-04: o comando já aplicado com este idComando, ou null. */
+	comandoAplicado(idComando: string): Comando | null {
 		const linha = this.#storage.sql
 			.exec<{ comando: string }>(
 				"SELECT comando FROM eventos WHERE id_comando = ?",
 				idComando,
 			)
 			.toArray()[0];
-		return linha === undefined
-			? null
-			: (JSON.parse(linha.comando) as Comando).idJogador;
+		return linha === undefined ? null : JSON.parse(linha.comando);
 	}
 
 	/** Grava o estado, o evento e a sessão, se houver, numa só transação. */

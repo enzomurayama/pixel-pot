@@ -135,7 +135,12 @@ export class Sala extends Server {
 	 * assento e recebe o token de novo (SALA-08). O idComando só é conhecido
 	 * de quem o gerou.
 	 */
-	#repetido(conexao: Conexao, estado: Estado, autor: IdJogador): void {
+	#repetido(conexao: Conexao, estado: Estado, comando: Comando): void {
+		// Os comandos do servidor, como o TEMPO_ESGOTADO, não têm jogador.
+		if (!("idJogador" in comando)) {
+			return;
+		}
+		const { idJogador: autor } = comando;
 		if (sentado(estado, idJogadorDe(conexao)) || !sentado(estado, autor)) {
 			return;
 		}
@@ -159,9 +164,9 @@ export class Sala extends Server {
 	): void {
 		const { idComando, versao, comando: pedido } = mensagem;
 		// CONF-04: um comando repetido (toque duplo, reenvio) não é aplicado.
-		const autor = this.persistencia.autorDoComando(idComando);
-		if (autor !== null) {
-			this.#repetido(conexao, estado, autor);
+		const aplicado = this.persistencia.comandoAplicado(idComando);
+		if (aplicado !== null) {
+			this.#repetido(conexao, estado, aplicado);
 			return;
 		}
 		const idJogador = idJogadorDe(conexao);
