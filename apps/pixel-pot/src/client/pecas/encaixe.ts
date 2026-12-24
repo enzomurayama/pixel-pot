@@ -43,30 +43,64 @@ function agendar(): void {
 function encaixar(): void {
 	const densidade = devicePixelRatio;
 	const medidas = Array.from(pecas, ([peca, { caixa, esticar }]) => {
-		const { left, top, right, bottom } = caixa.getBoundingClientRect();
+		const { left, top } = caixa.getBoundingClientRect();
 		const x = sobraAte(left, densidade);
 		const y = sobraAte(top, densidade);
+		if (!esticar) {
+			return { peca, x, y, tamanho: null };
+		}
+		// O tamanho do layout, e não o do retângulo, que uma animação de escala
+		// em volta mudaria.
+		const { width, height } = getComputedStyle(caixa);
+		const direita = left + Number.parseFloat(width);
+		const embaixo = top + Number.parseFloat(height);
 		return {
 			peca,
-			esticar,
 			x,
 			y,
-			largura: right + sobraAte(right, densidade) - (left + x),
-			altura: bottom + sobraAte(bottom, densidade) - (top + y),
+			tamanho: {
+				largura: direita + sobraAte(direita, densidade) - (left + x),
+				altura: embaixo + sobraAte(embaixo, densidade) - (top + y),
+			},
 		};
 	});
-	for (const { peca, esticar, x, y, largura, altura } of medidas) {
+	for (const { peca, x, y, tamanho } of medidas) {
 		peca.style.margin = `${y}px 0 0 ${x}px`;
-		if (esticar) {
-			peca.style.width = `${largura}px`;
-			peca.style.height = `${altura}px`;
+		if (tamanho !== null) {
+			peca.style.width = `${tamanho.largura}px`;
+			peca.style.height = `${tamanho.altura}px`;
 		}
 	}
 }
 
-// Uma caixa que muda de tamanho empurra as vizinhas.
-const observador =
-	typeof ResizeObserver === "undefined" ? null : new ResizeObserver(agendar);
+/**
+ * Tudo o que pode empurrar uma peça sem ela mudar: uma caixa que muda de
+ * tamanho, uma vizinha que muda de conteúdo, de classe ou de estilo, a fonte
+ * que chega e o fim de uma animação.
+ */
+function observarTela(): ResizeObserver {
+	new MutationObserver((mudancas) => {
+		// O próprio encaixe escreve nas peças, e não pode pedir outro.
+		if (mudancas.some(({ target }) => !pecas.has(target as HTMLElement))) {
+			agendar();
+		}
+	}).observe(document.body, {
+		subtree: true,
+		childList: true,
+		characterData: true,
+		attributeFilter: ["class", "style"],
+	});
+	for (const evento of ["resize", "transitionend", "animationend"]) {
+		window.addEventListener(evento, agendar);
+	}
+	document.fonts.addEventListener("loadingdone", agendar);
+	const observador = new ResizeObserver(agendar);
+	observador.observe(document.body);
+	return observador;
+}
+
+/** Começa com a primeira peça da tela, e vale até o fim. */
+let observador: ResizeObserver | null = null;
 
 /**
  * Encaixa a peça na grade enquanto ela está na tela. A caixa, que não se
@@ -84,24 +118,13 @@ export function useEncaixe(
 		if (daCaixa === null || daPeca === null) {
 			return;
 		}
-		const observados = [daCaixa, daCaixa.parentElement, document.body];
+		observador ??= observarTela();
+		observador.observe(daCaixa);
 		pecas.set(daPeca, { caixa: daCaixa, esticar });
-		for (const elemento of observados) {
-			if (elemento !== null) {
-				observador?.observe(elemento);
-			}
-		}
 		agendar();
 		return () => {
 			pecas.delete(daPeca);
 			observador?.unobserve(daCaixa);
 		};
 	}, [caixa, peca, esticar]);
-	// A cada mudança na peça, o lugar dela pode ter mudado também.
-	useLayoutEffect(agendar);
-}
-
-if (typeof window !== "undefined") {
-	window.addEventListener("resize", agendar);
-	document.fonts?.ready.then(agendar);
 }
