@@ -16,7 +16,7 @@ export default defineConfig({
 				test: {
 					name: "cliente",
 					root: "apps/pixel-pot",
-					include: ["src/client/**/*.test.ts"],
+					include: ["src/client/**/*.test.ts", "sprites/**/*.test.ts"],
 					environment: "node",
 				},
 			},
@@ -26,7 +26,8 @@ export default defineConfig({
 			include: [
 				"packages/engine/src/**",
 				"apps/pixel-pot/src/worker/**",
-				"apps/pixel-pot/src/client/**",
+				"apps/pixel-pot/src/client/**/*.{ts,tsx}",
+				"apps/pixel-pot/sprites/**/*.ts",
 			],
 			exclude: [
 				"**/*.test.ts",
