@@ -25,13 +25,23 @@ export function Inicio() {
 
 	return (
 		<Moldura>
-			<div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-				<h1 className="text-4xl text-destaque">Pixel Pot</h1>
-				<p>
-					As fichas ficam no celular; o baralho, na mesa. Crie a sala e mande o
-					link para o grupo.
-				</p>
-				<Button onClick={criarSala} disabled={criando}>
+			{/* No celular em pé, uma coluna; deitado e em telas largas, o nome e o
+			    texto de um lado e a ação do outro. */}
+			<div className="grid flex-1 content-center items-center justify-items-center gap-6 text-center md:grid-cols-[3fr_2fr] md:gap-10 md:text-start deitado:grid-cols-[3fr_2fr] deitado:text-start">
+				<div className="flex flex-col gap-4 md:gap-6">
+					<h1 className="text-4xl text-destaque md:text-6xl lg:text-7xl">
+						Pixel Pot
+					</h1>
+					<p className="max-w-prose md:text-xl lg:text-2xl">
+						As fichas ficam no celular; o baralho, na mesa. Crie a sala e mande
+						o link para o grupo.
+					</p>
+				</div>
+				<Button
+					onClick={criarSala}
+					disabled={criando}
+					className="md:h-14 md:px-8 md:text-xl"
+				>
 					{criando ? "Criando…" : "Criar sala"}
 				</Button>
 			</div>

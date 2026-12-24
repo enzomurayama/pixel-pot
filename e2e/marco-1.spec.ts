@@ -1,18 +1,14 @@
 import {
 	type Browser,
-	devices,
 	expect,
+	type Locator,
 	type Page,
 	test,
 } from "@playwright/test";
 
-/** Um celular novo: um contexto próprio, sem nada guardado. */
-async function celular(browser: Browser, baseURL: string | undefined) {
-	const { defaultBrowserType: _, ...pixel7 } = devices["Pixel 7"];
-	const contexto = await browser.newContext({
-		...pixel7,
-		...(baseURL === undefined ? {} : { baseURL }),
-	});
+/** Um aparelho novo, com o viewport do projeto e nada guardado. */
+async function aparelho(browser: Browser) {
+	const contexto = await browser.newContext();
 	return contexto.newPage();
 }
 
@@ -41,12 +37,11 @@ function coresDeFicha(pagina: Page) {
 		);
 }
 
-test("Marco 1: dois celulares criam a sala, entram com o apelido e veem o lobby", async ({
+test("Marco 1: dois aparelhos criam a sala, entram com o apelido e veem o lobby", async ({
 	browser,
-	baseURL,
 }) => {
-	const enzo = await celular(browser, baseURL);
-	const ana = await celular(browser, baseURL);
+	const enzo = await aparelho(browser);
+	const ana = await aparelho(browser);
 
 	const link = await criarSala(enzo);
 	await entrar(enzo, "Enzo");
@@ -61,7 +56,7 @@ test("Marco 1: dois celulares criam a sala, entram com o apelido e veem o lobby"
 	await expect(jogadores(ana)).toHaveText([/Enzo.*líder/, /Ana.*você/]);
 	await expect(jogadores(enzo)).toHaveText([/Enzo.*líder.*você/, /Ana/]);
 	await expect(jogadores(enzo).nth(1)).not.toContainText("você");
-	// VIS-07: cada um com a sua cor de ficha, a mesma nos dois celulares.
+	// VIS-07: cada um com a sua cor de ficha, a mesma nos dois aparelhos.
 	const cores = await coresDeFicha(enzo);
 	expect(new Set(cores).size).toBe(2);
 	expect(await coresDeFicha(ana)).toEqual(cores);
@@ -69,9 +64,8 @@ test("Marco 1: dois celulares criam a sala, entram com o apelido e veem o lobby"
 
 test("SALA-02: o campo aceita um apelido de 12 caracteres e recusa um de 13", async ({
 	browser,
-	baseURL,
 }) => {
-	const pagina = await celular(browser, baseURL);
+	const pagina = await aparelho(browser);
 	await criarSala(pagina);
 
 	await pagina.getByLabel("Entrar na sala").fill("B".repeat(13));
@@ -84,10 +78,9 @@ test("SALA-02: o campo aceita um apelido de 12 caracteres e recusa um de 13", as
 
 test("SALA-02: trocar o apelido aparece para todos, e um apelido em uso é recusado só para quem tentou", async ({
 	browser,
-	baseURL,
 }) => {
-	const enzo = await celular(browser, baseURL);
-	const ana = await celular(browser, baseURL);
+	const enzo = await aparelho(browser);
+	const ana = await aparelho(browser);
 	const link = await criarSala(enzo);
 	await entrar(enzo, "Enzo");
 	await ana.goto(link);
@@ -106,11 +99,8 @@ test("SALA-02: trocar o apelido aparece para todos, e um apelido em uso é recus
 	await expect(jogadores(enzo)).toHaveText([/Enzo/, /Aninha/]);
 });
 
-test("SALA-08: recarregar a página mantém o assento", async ({
-	browser,
-	baseURL,
-}) => {
-	const enzo = await celular(browser, baseURL);
+test("SALA-08: recarregar a página mantém o assento", async ({ browser }) => {
+	const enzo = await aparelho(browser);
 	await criarSala(enzo);
 	await entrar(enzo, "Enzo");
 	await expect(jogadores(enzo)).toHaveText([/Enzo.*você/]);
@@ -138,4 +128,54 @@ test("SALA_INEXISTENTE: um link de sala que não existe mostra o aviso", async (
 
 	await page.getByRole("button", { name: "Criar outra sala" }).click();
 	await expect(page.getByRole("button", { name: "Criar sala" })).toBeVisible();
+});
+
+/**
+ * A página não passa da largura da tela. A medida é o clientWidth: num
+ * celular, o innerWidth cresce junto com o que transborda.
+ */
+async function semRolagemLateral(pagina: Page) {
+	const sobra = await pagina.evaluate(() => {
+		const { scrollWidth, clientWidth } = document.documentElement;
+		return scrollWidth - clientWidth;
+	});
+	expect(sobra).toBeLessThanOrEqual(0);
+}
+
+async function caixa(alvo: Locator) {
+	const medida = await alvo.boundingBox();
+	if (medida === null) {
+		throw new Error("o elemento não está na tela");
+	}
+	return medida;
+}
+
+test("VIS-02: a tela inicial e o lobby aproveitam a largura da tela", async ({
+	browser,
+}) => {
+	const pagina = await aparelho(browser);
+	await pagina.goto("/");
+	const largura = pagina.viewportSize()?.width ?? 0;
+	const larga = largura >= 768;
+
+	const titulo = await caixa(
+		pagina.getByRole("heading", { name: "Pixel Pot" }),
+	);
+	const botao = await caixa(pagina.getByRole("button", { name: "Criar sala" }));
+	// Em telas largas, o botão fica ao lado do nome; no celular, embaixo.
+	expect(botao.x > titulo.x + titulo.width).toBe(larga);
+	await semRolagemLateral(pagina);
+
+	await criarSala(pagina);
+	await entrar(pagina, "Conceição Sá");
+	const lista = pagina.getByRole("list", { name: "Jogadores" });
+	await expect(lista.getByText("Conceição Sá")).toBeVisible();
+	const convite = await caixa(pagina.getByLabel("Link de convite"));
+	const jogadoresNaTela = await caixa(lista);
+	// Em telas largas, os jogadores ficam ao lado do convite.
+	expect(jogadoresNaTela.x > convite.x + convite.width).toBe(larga);
+	expect(jogadoresNaTela.x + jogadoresNaTela.width - convite.x).toBeGreaterThan(
+		Math.min(largura, 1024) * 0.7,
+	);
+	await semRolagemLateral(pagina);
 });
