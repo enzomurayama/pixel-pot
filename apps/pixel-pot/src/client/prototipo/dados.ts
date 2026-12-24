@@ -1,28 +1,36 @@
 /*
  * Protótipo visual (E-06): dados falsos da mesa e do lobby. Nada aqui fala
- * com o servidor; a página existe só para escolher a paleta, a fonte e os
- * layouts por tamanho de tela.
+ * com o servidor; a página existe só para escolher a versão da tela, a
+ * paleta e as fontes.
  */
+import type { CorFicha } from "./Sprites.tsx";
+
+export const VERSOES = [
+	{ id: "placar", nome: "Placar" },
+	{ id: "taverna", nome: "Taverna" },
+	{ id: "feltro", nome: "Feltro" },
+] as const;
 
 export const PALETAS = [
-	{ id: "endesga-32", nome: "Endesga 32" },
-	{ id: "resurrect-64", nome: "Resurrect 64" },
-	{ id: "apollo", nome: "Apollo" },
+	{ id: "lospec500", nome: "Lospec500" },
+	{ id: "aap-64", nome: "AAP-64" },
+	{ id: "fantasy-24", nome: "Fantasy 24" },
+	{ id: "endesga-64", nome: "Endesga 64" },
 ] as const;
 
 export const FONTES = [
-	{ id: "pixelify-sans", nome: "Pixelify Sans" },
-	{ id: "press-start-2p", nome: "Press Start 2P" },
-	{ id: "vt323", nome: "VT323" },
+	{ id: "placar", nome: "Jersey 10" },
+	{ id: "taverna", nome: "Jacquard 12 + Tiny5" },
+	{ id: "compacta", nome: "Micro 5" },
 ] as const;
 
 export const QUANTIDADES = [3, 6, 10] as const;
 
+export type Versao = (typeof VERSOES)[number]["id"];
 export type Paleta = (typeof PALETAS)[number]["id"];
 export type Fonte = (typeof FONTES)[number]["id"];
 export type Quantidade = (typeof QUANTIDADES)[number];
 export type Tela = "mesa" | "lobby";
-export type Layout = "auto" | "mesa" | "lista";
 
 export type Assento = {
 	apelido: string;
@@ -32,6 +40,7 @@ export type Assento = {
 	lider: boolean;
 	voce: boolean;
 	vez: boolean;
+	cor: CorFicha;
 };
 
 const CURTOS = [
@@ -62,10 +71,18 @@ const LONGOS = [
 ];
 
 const SALDOS = [1250, 980, 2040, 610, 1500, 0, 870, 1320, 455, 1100];
-const APOSTAS = [50, 50, 100, 0, 100, 0, 0, 100, 0, 50];
+const APOSTAS = [50, 100, 100, 0, 100, 0, 0, 100, 0, 50];
+const CORES: CorFicha[] = ["vermelho", "azul", "verde", "ouro", "neutro"];
 
-/** A mesa na ordem sorteada, começando por quem segura o celular. */
-export function assentos(quantidade: Quantidade, longos: boolean): Assento[] {
+/**
+ * A mesa na ordem sorteada, começando por quem segura o celular. Com
+ * "suaVez", a vez é de quem segura o celular; senão, a do terceiro.
+ */
+export function assentos(
+	quantidade: Quantidade,
+	longos: boolean,
+	suaVez: boolean,
+): Assento[] {
 	const nomes = longos ? LONGOS : CURTOS;
 	return Array.from({ length: quantidade }, (_, i) => {
 		const eliminado = quantidade >= 6 && i === 5;
@@ -77,7 +94,8 @@ export function assentos(quantidade: Quantidade, longos: boolean): Assento[] {
 			situacao: eliminado ? "eliminado" : saiu ? "saiu" : "jogando",
 			lider: i === 1,
 			voce: i === 0,
-			vez: i === 0,
+			vez: suaVez ? i === 0 : i === 2,
+			cor: CORES[i % CORES.length] ?? "neutro",
 		};
 	});
 }
@@ -85,6 +103,10 @@ export function assentos(quantidade: Quantidade, longos: boolean): Assento[] {
 export function pote(lista: Assento[]): number {
 	const ante = 10 * lista.filter((a) => a.situacao !== "eliminado").length;
 	return lista.reduce((soma, assento) => soma + assento.aposta, 0) + ante;
+}
+
+export function maiorAposta(lista: Assento[]): number {
+	return Math.max(...lista.map((a) => a.aposta));
 }
 
 const formato = new Intl.NumberFormat("pt-BR");

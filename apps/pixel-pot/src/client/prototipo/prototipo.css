@@ -1,0 +1,230 @@
+/*
+ * Protótipo visual (E-06): o kit de peças em pixel art, desenhado só com as
+ * variáveis do tema.css. A unidade --u é um pixel da arte: 2 px no celular,
+ * 3 px no tablet e 4 px no notebook (escala só por inteiros, VIS-02).
+ */
+/*
+ * Na camada components, para os utilitários do Tailwind (mx-auto...) valerem.
+ * A ordem das camadas é a do Tailwind, declarada aqui porque este arquivo
+ * pode ser carregado antes do tema.css.
+ */
+@layer theme, base, components, utilities;
+
+@layer components {
+	.prototipo {
+		--u: 2px;
+		image-rendering: pixelated;
+	}
+
+	@media (min-width: 768px) {
+		.prototipo {
+			--u: 3px;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.prototipo {
+			--u: 4px;
+		}
+	}
+
+	/*
+ * Caixa chanfrada: contorno escuro sem os cantos (o chanfro de 1 pixel), luz
+ * em cima e sombra embaixo por dentro, e uma borda grossa embaixo, como uma
+ * tecla. Luz de cima e da esquerda (guia visual, seção 6).
+ */
+	.pp-caixa {
+		--cx-fundo: var(--color-painel);
+		--cx-luz: var(--color-painel-claro);
+		--cx-sombra: var(--color-escuro);
+		--cx-contorno: var(--color-escuro);
+		position: relative;
+		margin: var(--u);
+		margin-bottom: calc(var(--u) * 3);
+		background: var(--cx-fundo);
+		box-shadow:
+			inset 0 var(--u) 0 0 var(--cx-luz),
+			inset 0 calc(var(--u) * -1) 0 0 var(--cx-sombra),
+			0 calc(var(--u) * -1) 0 0 var(--cx-contorno),
+			0 var(--u) 0 0 var(--cx-contorno),
+			calc(var(--u) * -1) 0 0 0 var(--cx-contorno),
+			var(--u) 0 0 0 var(--cx-contorno),
+			0 calc(var(--u) * 3) 0 0 var(--cx-contorno);
+	}
+
+	.pp-caixa-clara {
+		--cx-fundo: var(--color-painel-claro);
+		--cx-luz: var(--color-texto-suave);
+		--cx-sombra: var(--color-painel);
+	}
+
+	.pp-caixa-mesa {
+		--cx-fundo: var(--color-mesa);
+		--cx-luz: var(--color-verde-escuro);
+		--cx-sombra: var(--color-mesa-escura);
+	}
+
+	/* Botão: a mesma caixa, com a borda de tecla maior, que afunda ao tocar. */
+	.pp-botao {
+		--cx-fundo: var(--color-ouro);
+		--cx-luz: var(--color-ouro-claro);
+		--cx-sombra: var(--color-ouro-escuro);
+		--cx-texto: var(--color-escuro);
+		position: relative;
+		margin: var(--u);
+		margin-bottom: calc(var(--u) * 4);
+		padding: calc(var(--u) * 3) calc(var(--u) * 4);
+		background: var(--cx-fundo);
+		color: var(--cx-texto);
+		cursor: pointer;
+		box-shadow:
+			inset 0 var(--u) 0 0 var(--cx-luz),
+			inset 0 calc(var(--u) * -2) 0 0 var(--cx-sombra),
+			0 calc(var(--u) * -1) 0 0 var(--color-escuro),
+			0 var(--u) 0 0 var(--color-escuro),
+			calc(var(--u) * -1) 0 0 0 var(--color-escuro),
+			var(--u) 0 0 0 var(--color-escuro),
+			0 calc(var(--u) * 3) 0 0 var(--cx-sombra),
+			0 calc(var(--u) * 4) 0 0 var(--color-escuro);
+		transition: transform 60ms steps(1);
+	}
+
+	.pp-botao:active:not(:disabled) {
+		transform: translateY(calc(var(--u) * 2));
+	}
+
+	.pp-botao:disabled {
+		cursor: not-allowed;
+		--cx-fundo: var(--color-painel-claro);
+		--cx-luz: var(--color-painel-claro);
+		--cx-sombra: var(--color-painel);
+		--cx-texto: var(--color-texto-suave);
+	}
+
+	.pp-botao:focus-visible {
+		outline: var(--u) solid var(--color-texto);
+		outline-offset: calc(var(--u) * 3);
+	}
+
+	.pp-azul {
+		--cx-fundo: var(--color-azul-escuro);
+		--cx-luz: var(--color-azul);
+		--cx-sombra: var(--color-painel);
+		--cx-texto: var(--color-texto);
+	}
+
+	.pp-vermelho {
+		--cx-fundo: var(--color-vermelho-escuro);
+		--cx-luz: var(--color-vermelho);
+		--cx-sombra: var(--color-painel);
+		--cx-texto: var(--color-texto);
+	}
+
+	.pp-verde {
+		--cx-fundo: var(--color-verde);
+		--cx-luz: var(--color-ouro-claro);
+		--cx-sombra: var(--color-verde-escuro);
+		--cx-texto: var(--color-escuro);
+	}
+
+	.pp-neutro {
+		--cx-fundo: var(--color-painel-claro);
+		--cx-luz: var(--color-texto-suave);
+		--cx-sombra: var(--color-painel);
+		--cx-texto: var(--color-texto);
+	}
+
+	/*
+ * Moldura dourada: um aro de ouro com os cantos chanfrados, contorno escuro
+ * por fora e um filete de ouro escuro por dentro. Os ornamentos dos cantos e
+ * o brasão são sprites (Ornamentos.tsx).
+ */
+	.pp-moldura {
+		position: relative;
+		margin: calc(var(--u) * 3);
+		background: var(--color-painel);
+		box-shadow:
+			inset 0 0 0 var(--u) var(--color-ouro-escuro),
+			inset 0 0 0 calc(var(--u) * 2) var(--color-escuro),
+			0 calc(var(--u) * -2) 0 0 var(--color-ouro),
+			0 calc(var(--u) * 2) 0 0 var(--color-ouro),
+			calc(var(--u) * -2) 0 0 0 var(--color-ouro),
+			calc(var(--u) * 2) 0 0 0 var(--color-ouro),
+			0 calc(var(--u) * -3) 0 0 var(--color-escuro),
+			0 calc(var(--u) * 3) 0 0 var(--color-escuro),
+			calc(var(--u) * -3) 0 0 0 var(--color-escuro),
+			calc(var(--u) * 3) 0 0 0 var(--color-escuro),
+			0 calc(var(--u) * 5) 0 0 var(--color-escuro);
+	}
+
+	/* Cartaz de papel, para os outros jogadores na versão Taverna. */
+	.pp-cartaz {
+		position: relative;
+		margin: var(--u);
+		margin-bottom: calc(var(--u) * 3);
+		background: var(--color-ouro-claro);
+		color: var(--color-escuro);
+		box-shadow:
+			inset calc(var(--u) * -1) calc(var(--u) * -1) 0 0 var(--color-ouro-escuro),
+			0 calc(var(--u) * -1) 0 0 var(--color-escuro),
+			0 var(--u) 0 0 var(--color-escuro),
+			calc(var(--u) * -1) 0 0 0 var(--color-escuro),
+			var(--u) 0 0 0 var(--color-escuro),
+			0 calc(var(--u) * 3) 0 0 var(--color-escuro);
+	}
+
+	/*
+ * Fundos de área grande. A madeira da Taverna é o único lugar com dithering
+ * (xadrez de 50% entre duas cores vizinhas, guia visual, seção 6); o feltro
+ * é liso, com um filete por dentro, como a linha de uma mesa de jogo.
+ */
+	.pp-fundo-taverna {
+		background-color: var(--color-fundo);
+		background-image: conic-gradient(
+			var(--color-painel) 25%,
+			transparent 0 50%,
+			var(--color-painel) 0 75%,
+			transparent 0
+		);
+		background-size: calc(var(--u) * 2) calc(var(--u) * 2);
+	}
+
+	.pp-fundo-feltro {
+		background-color: var(--color-mesa);
+		box-shadow:
+			inset 0 0 0 calc(var(--u) * 4) var(--color-mesa),
+			inset 0 0 0 calc(var(--u) * 5) var(--color-mesa-escura);
+	}
+
+	/* Fileira que rola de lado, sem barra visível. */
+	.pp-trilho {
+		scrollbar-width: none;
+		scroll-snap-type: x proximity;
+	}
+
+	.pp-trilho > * {
+		scroll-snap-align: start;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.pp-pulo {
+			animation: pp-pulo 0.8s steps(2) infinite;
+		}
+	}
+
+	@keyframes pp-pulo {
+		50% {
+			transform: translateY(calc(var(--u) * -2));
+		}
+	}
+
+	/* O feltro só a partir do tablet, atrás do bloco do jogador (versão Placar). */
+	@media (min-width: 768px) {
+		.pp-feltro-tablet {
+			background-color: var(--color-mesa);
+			box-shadow:
+				inset 0 0 0 calc(var(--u) * 4) var(--color-mesa),
+				inset 0 0 0 calc(var(--u) * 5) var(--color-mesa-escura);
+		}
+	}
+}

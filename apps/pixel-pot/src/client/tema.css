@@ -1,9 +1,9 @@
 @import "tailwindcss";
-/* E-06: as fontes candidatas do guia visual, servidas pelo Fontsource. */
-@import "@fontsource/pixelify-sans/latin-400.css";
-@import "@fontsource/pixelify-sans/latin-700.css";
-@import "@fontsource/press-start-2p/latin-400.css";
-@import "@fontsource/vt323/latin-400.css";
+/* E-06: as fontes candidatas do protótipo visual, servidas pelo Fontsource. */
+@import "@fontsource/jersey-10/latin-400.css";
+@import "@fontsource/jacquard-12/latin-400.css";
+@import "@fontsource/tiny5/latin-400.css";
+@import "@fontsource/micro-5/latin-400.css";
 
 /*
  * O jogo tem um só visual. Os componentes trazem variantes dark:, que o
@@ -24,6 +24,28 @@
 	--color-superficie: #2b4d3b;
 	--color-perigo: #c8553d;
 	--color-escuro: #14141a;
+	/* Papéis novos do protótipo visual (E-06); provisórios até a escolha. */
+	--color-fundo: #2b1b1e;
+	--color-mesa-escura: #173025;
+	--color-painel: #14141a;
+	--color-painel-claro: #33334a;
+	--color-texto-suave: #b8b0a0;
+	--color-ouro: #f2c14e;
+	--color-ouro-claro: #f7dc8c;
+	--color-ouro-escuro: #a5702e;
+	--color-vermelho: #d9453b;
+	--color-vermelho-escuro: #9c2a2a;
+	--color-azul: #3a8ad6;
+	--color-azul-escuro: #2d5aa8;
+	--color-verde: #5ab552;
+	--color-verde-escuro: #2a7a45;
+	--color-madeira: #6e4c30;
+	--font-titulo: system-ui, sans-serif;
+	--font-numero: system-ui, sans-serif;
+	--text-detalhe: 14px;
+	--text-corpo: 16px;
+	--text-titulo: 24px;
+	--text-numero: 32px;
 	--font-sans: system-ui, sans-serif;
 }
 
@@ -77,80 +99,157 @@
 }
 
 /*
- * Protótipo visual (E-06): as paletas e as fontes candidatas do guia visual,
- * escolhidas pelos atributos data-paleta e data-fonte do <html>. Os
- * componentes não mudam: só as variáveis acima recebem outros valores.
+ * Protótipo visual (E-06): as paletas e as fontes candidatas, escolhidas pelos
+ * atributos data-paleta e data-fonte do <html>. Os componentes não mudam: só
+ * as variáveis recebem outros valores. Todas as cores vêm da paleta do Lospec.
  */
-:root[data-paleta="endesga-32"] {
-	--color-mesa: #193c3e;
-	--color-superficie: #265c42;
-	--color-texto: #ead4aa;
-	--color-destaque: #feae34;
-	--color-perigo: #e43b44;
-	--color-escuro: #181425;
+:root[data-paleta] {
+	--color-superficie: var(--color-painel-claro);
+	--color-destaque: var(--color-ouro);
+	--color-perigo: var(--color-vermelho);
 }
 
-:root[data-paleta="resurrect-64"] {
-	--color-mesa: #165a4c;
-	--color-superficie: #313638;
-	--color-texto: #ffffff;
-	--color-destaque: #f9c22b;
-	--color-perigo: #e83b3b;
-	--color-escuro: #2e222f;
+/* Lospec500 (coletiva da comunidade do Lospec, 42 cores). */
+:root[data-paleta="lospec500"] {
+	--color-fundo: #2c1e31;
+	--color-mesa: #006554;
+	--color-mesa-escura: #1e4044;
+	--color-painel: #10121c;
+	--color-painel-claro: #3e3b65;
+	--color-texto: #f6e8e0;
+	--color-texto-suave: #b0a7b8;
+	--color-ouro: #f3a833;
+	--color-ouro-claro: #e8d282;
+	--color-ouro-escuro: #a26d3f;
+	--color-vermelho: #ec273f;
+	--color-vermelho-escuro: #ac2847;
+	--color-azul: #3388de;
+	--color-azul-escuro: #3859b3;
+	--color-verde: #5ab552;
+	--color-verde-escuro: #26854c;
+	--color-madeira: #6e4c30;
+	--color-escuro: #10121c;
 }
 
-:root[data-paleta="apollo"] {
-	--color-mesa: #19332d;
-	--color-superficie: #25562e;
-	--color-texto: #ebede9;
-	--color-destaque: #e8c170;
-	--color-perigo: #cf573c;
-	--color-escuro: #090a14;
+/* AAP-64 (Adigun A. Polack, 64 cores). */
+:root[data-paleta="aap-64"] {
+	--color-fundo: #422433;
+	--color-mesa: #1a7a3e;
+	--color-mesa-escura: #24523b;
+	--color-painel: #221c1a;
+	--color-painel-claro: #4a5462;
+	--color-texto: #fef3c0;
+	--color-texto-suave: #b3b9d1;
+	--color-ouro: #f9a31b;
+	--color-ouro-claro: #ffd541;
+	--color-ouro-escuro: #bb7547;
+	--color-vermelho: #df3e23;
+	--color-vermelho-escuro: #b4202a;
+	--color-azul: #249fde;
+	--color-azul-escuro: #285cc4;
+	--color-verde: #59c135;
+	--color-verde-escuro: #14a02e;
+	--color-madeira: #71413b;
+	--color-escuro: #060608;
+}
+
+/* Fantasy 24 (24 cores, tons de madeira e couro: a mais "taverna"). */
+:root[data-paleta="fantasy-24"] {
+	--color-fundo: #36170c;
+	--color-mesa: #276468;
+	--color-mesa-escura: #183f39;
+	--color-painel: #2a1d0d;
+	--color-painel-claro: #684c3c;
+	--color-texto: #efd8a1;
+	--color-texto-suave: #927e6a;
+	--color-ouro: #efac28;
+	--color-ouro-claro: #efb775;
+	--color-ouro-escuro: #ab5c1c;
+	--color-vermelho: #ef3a0c;
+	--color-vermelho-escuro: #9b1a0a;
+	--color-azul: #3c9f9c;
+	--color-azul-escuro: #276468;
+	--color-verde: #a58c27;
+	--color-verde-escuro: #39571c;
+	--color-madeira: #724113;
+	--color-escuro: #300f0a;
+}
+
+/* Endesga 64 (ENDESGA, 64 cores: a mais saturada). */
+:root[data-paleta="endesga-64"] {
+	--color-fundo: #391f21;
+	--color-mesa: #1e6f50;
+	--color-mesa-escura: #134c4c;
+	--color-painel: #1c121c;
+	--color-painel-claro: #2a2f4e;
+	--color-texto: #f9e6cf;
+	--color-texto-suave: #c7cfdd;
+	--color-ouro: #ffc825;
+	--color-ouro-claro: #ffeb57;
+	--color-ouro-escuro: #ed7614;
+	--color-vermelho: #c64524;
+	--color-vermelho-escuro: #8e251d;
+	--color-azul: #0098dc;
+	--color-azul-escuro: #0069aa;
+	--color-verde: #5ac54f;
+	--color-verde-escuro: #33984b;
+	--color-madeira: #8a4836;
+	--color-escuro: #0e071b;
 }
 
 /*
- * Cada fonte só nos tamanhos nítidos dela (guia visual, seção 3): todos os
- * tamanhos do Tailwind caem num deles, para nenhum componente sair borrado.
+ * Os conjuntos de fontes, cada um só nos tamanhos nítidos da grade dele:
+ * todos os tamanhos do Tailwind caem num deles, para nada sair borrado.
  */
-:root[data-fonte="pixelify-sans"] {
-	--font-sans: "Pixelify Sans", system-ui, sans-serif;
-	--text-xs: 20px;
-	--text-sm: 20px;
-	--text-base: 20px;
-	--text-lg: 20px;
-	--text-xl: 30px;
-	--text-2xl: 30px;
-	--text-3xl: 30px;
-	--text-4xl: 40px;
+
+/* Placar: Jersey 10 em tudo (pixel da arte = 9,33 px de fonte). */
+:root[data-fonte="placar"] {
+	--font-sans: "Jersey 10", system-ui, sans-serif;
+	--font-titulo: "Jersey 10", system-ui, sans-serif;
+	--font-numero: "Jersey 10", system-ui, sans-serif;
+	--text-detalhe: 18.667px;
+	--text-corpo: 28px;
+	--text-titulo: 37.333px;
+	--text-numero: 56px;
 }
 
-:root[data-fonte="press-start-2p"] {
-	--font-sans: "Press Start 2P", system-ui, sans-serif;
-	--text-xs: 16px;
-	--text-sm: 16px;
-	--text-base: 16px;
-	--text-lg: 16px;
-	--text-xl: 24px;
-	--text-2xl: 24px;
-	--text-3xl: 24px;
-	--text-4xl: 32px;
+/* Taverna: Jacquard 12 nos títulos, Tiny5 no texto e nos números. */
+:root[data-fonte="taverna"] {
+	--font-sans: "Tiny5", system-ui, sans-serif;
+	--font-titulo: "Jacquard 12", serif;
+	--font-numero: "Tiny5", system-ui, sans-serif;
+	--text-detalhe: 16px;
+	--text-corpo: 24px;
+	--text-titulo: 42px;
+	--text-numero: 40px;
 }
 
-:root[data-fonte="vt323"] {
-	--font-sans: "VT323", system-ui, sans-serif;
-	--text-xs: 25px;
-	--text-sm: 25px;
-	--text-base: 25px;
-	--text-lg: 25px;
-	--text-xl: 25px;
-	--text-2xl: 50px;
-	--text-3xl: 50px;
-	--text-4xl: 50px;
+/* Compacta: Micro 5 em tudo, a mais estreita (cabe mais por linha). */
+:root[data-fonte="compacta"] {
+	--font-sans: "Micro 5", system-ui, sans-serif;
+	--font-titulo: "Micro 5", system-ui, sans-serif;
+	--font-numero: "Micro 5", system-ui, sans-serif;
+	--text-detalhe: 22px;
+	--text-corpo: 22px;
+	--text-titulo: 33px;
+	--text-numero: 44px;
+}
+
+:root[data-fonte] {
+	--text-xs: var(--text-detalhe);
+	--text-sm: var(--text-corpo);
+	--text-base: var(--text-corpo);
+	--text-lg: var(--text-corpo);
+	--text-xl: var(--text-titulo);
+	--text-2xl: var(--text-titulo);
+	--text-3xl: var(--text-titulo);
+	--text-4xl: var(--text-numero);
 }
 
 :root[data-fonte] body {
 	font-family: var(--font-sans);
-	/* Sem negrito inventado pelo navegador nas fontes que só têm o peso 400. */
+	font-size: var(--text-corpo);
+	line-height: 1.25;
+	/* Sem negrito inventado pelo navegador: as fontes só têm o peso 400. */
 	font-synthesis: none;
-	font-size: var(--text-base);
 }

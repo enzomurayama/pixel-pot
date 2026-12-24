@@ -1,79 +1,85 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Badge } from "@/components/ui/8bit/badge.tsx";
-import { Button } from "@/components/ui/8bit/button.tsx";
+import "./prototipo.css";
 import {
-	Card,
-	CardContent,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/8bit/card.tsx";
-import { Input } from "@/components/ui/8bit/input.tsx";
-import { Label } from "@/components/ui/8bit/label.tsx";
-import {
-	APRIMORAMENTOS,
-	type Assento,
 	assentos,
-	dinheiro,
 	FONTES,
 	type Fonte,
-	type Layout,
 	PALETAS,
 	type Paleta,
-	pote,
 	QUANTIDADES,
 	type Quantidade,
 	type Tela,
+	VERSOES,
+	type Versao,
 } from "./dados.ts";
-import { Ficha } from "./Ficha.tsx";
-import { Mesa } from "./Mesa.tsx";
+import { LobbyFalso } from "./LobbyFalso.tsx";
+import { VersaoFeltro } from "./VersaoFeltro.tsx";
+import { VersaoPlacar } from "./VersaoPlacar.tsx";
+import { VersaoTaverna } from "./VersaoTaverna.tsx";
 
 type Escolha = {
+	versao: Versao;
 	paleta: Paleta;
 	fonte: Fonte;
-	jogadores: Quantidade;
 	tela: Tela;
-	layout: Layout;
+	jogadores: Quantidade;
 	longos: boolean;
+	suaVez: boolean;
 };
+
+function de<T extends string | number>(
+	lista: readonly T[],
+	valor: string | null,
+): T | undefined {
+	return lista.find((item) => String(item) === valor);
+}
 
 /** A escolha fica na URL, para mandar a mesma combinação aos amigos. */
 function lerEscolha(): Escolha {
 	const p = new URLSearchParams(location.search);
-	const de = <T extends string | number>(
-		lista: readonly T[],
-		valor: string | null,
-	): T | undefined => lista.find((item) => String(item) === valor);
 	return {
+		versao:
+			de(
+				VERSOES.map((v) => v.id),
+				p.get("versao"),
+			) ?? "placar",
 		paleta:
 			de(
 				PALETAS.map((x) => x.id),
 				p.get("paleta"),
-			) ?? "endesga-32",
+			) ?? "lospec500",
 		fonte:
 			de(
 				FONTES.map((x) => x.id),
 				p.get("fonte"),
-			) ?? "pixelify-sans",
-		jogadores: de(QUANTIDADES, p.get("jogadores")) ?? 6,
+			) ?? "placar",
 		tela: p.get("tela") === "lobby" ? "lobby" : "mesa",
-		layout: de(["auto", "mesa", "lista"] as const, p.get("layout")) ?? "auto",
+		jogadores: de(QUANTIDADES, p.get("jogadores")) ?? 6,
 		longos: p.get("apelidos") === "longos",
+		suaVez: p.get("vez") !== "outro",
 	};
 }
 
 function gravarEscolha(e: Escolha): void {
 	const p = new URLSearchParams({
+		versao: e.versao,
 		paleta: e.paleta,
 		fonte: e.fonte,
-		jogadores: String(e.jogadores),
 		tela: e.tela,
-		layout: e.layout,
+		jogadores: String(e.jogadores),
 		apelidos: e.longos ? "longos" : "curtos",
+		vez: e.suaVez ? "sua" : "outro",
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
 
-/** Protótipo visual (E-06): a mesa e o lobby com dados falsos. */
+const FUNDO: Record<Versao, string> = {
+	placar: "bg-fundo",
+	taverna: "pp-fundo-taverna",
+	feltro: "bg-fundo",
+};
+
+/** Protótipo visual (E-06): três versões da mesa e o lobby, com dados falsos. */
 export function Prototipo() {
 	const [escolha, setEscolha] = useState(lerEscolha);
 	const mudar = (parte: Partial<Escolha>) =>
@@ -86,15 +92,22 @@ export function Prototipo() {
 		gravarEscolha(escolha);
 	}, [escolha]);
 
-	const lista = assentos(escolha.jogadores, escolha.longos);
+	const lista = assentos(escolha.jogadores, escolha.longos, escolha.suaVez);
+	const Versao = {
+		placar: VersaoPlacar,
+		taverna: VersaoTaverna,
+		feltro: VersaoFeltro,
+	}[escolha.versao];
 
 	return (
-		<main className="flex min-h-dvh flex-col gap-4 bg-mesa p-3 text-texto md:p-6">
+		<main
+			className={`prototipo flex min-h-dvh flex-col gap-4 p-3 text-texto md:p-6 ${FUNDO[escolha.versao]}`}
+		>
 			<Controles escolha={escolha} mudar={mudar} />
 			{escolha.tela === "mesa" ? (
-				<Mesa lista={lista} layout={escolha.layout} pote={pote(lista)} />
+				<Versao lista={lista} />
 			) : (
-				<LobbyFalso lista={lista} />
+				<LobbyFalso lista={lista} versao={escolha.versao} />
 			)}
 		</main>
 	);
@@ -107,15 +120,29 @@ function Controles({
 	escolha: Escolha;
 	mudar: (parte: Partial<Escolha>) => void;
 }) {
-	const paleta = PALETAS.find((p) => p.id === escolha.paleta)?.nome;
-	const fonte = FONTES.find((f) => f.id === escolha.fonte)?.nome;
+	const nome = <T extends { id: string; nome: string }>(
+		lista: readonly T[],
+		id: string,
+	) => lista.find((x) => x.id === id)?.nome;
 
 	return (
-		<details className="border-4 border-escuro bg-superficie p-2">
+		<details className="bg-escuro p-2 text-detalhe">
 			<summary className="cursor-pointer">
-				Protótipo: {paleta} · {fonte} · {escolha.jogadores} jogadores
+				Protótipo: {nome(VERSOES, escolha.versao)} ·{" "}
+				{nome(PALETAS, escolha.paleta)} · {nome(FONTES, escolha.fonte)}
 			</summary>
 			<div className="mt-3 flex flex-col gap-3">
+				<Grupo titulo="Versão">
+					{VERSOES.map((v) => (
+						<Opcao
+							key={v.id}
+							ativa={escolha.versao === v.id}
+							ao={() => mudar({ versao: v.id })}
+						>
+							{v.nome}
+						</Opcao>
+					))}
+				</Grupo>
 				<Grupo titulo="Paleta">
 					{PALETAS.map((p) => (
 						<Opcao
@@ -127,7 +154,7 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Fonte">
+				<Grupo titulo="Fontes">
 					{FONTES.map((f) => (
 						<Opcao
 							key={f.id}
@@ -163,32 +190,20 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Mesa">
-					<Opcao
-						ativa={escolha.layout === "auto"}
-						ao={() => mudar({ layout: "auto" })}
-					>
-						Automática
-					</Opcao>
-					<Opcao
-						ativa={escolha.layout === "mesa"}
-						ao={() => mudar({ layout: "mesa" })}
-					>
-						Desenhada
-					</Opcao>
-					<Opcao
-						ativa={escolha.layout === "lista"}
-						ao={() => mudar({ layout: "lista" })}
-					>
-						Lista compacta
-					</Opcao>
-				</Grupo>
 				<Grupo titulo="Apelidos">
 					<Opcao ativa={!escolha.longos} ao={() => mudar({ longos: false })}>
 						Curtos
 					</Opcao>
 					<Opcao ativa={escolha.longos} ao={() => mudar({ longos: true })}>
 						16 letras
+					</Opcao>
+				</Grupo>
+				<Grupo titulo="Vez">
+					<Opcao ativa={escolha.suaVez} ao={() => mudar({ suaVez: true })}>
+						Sua
+					</Opcao>
+					<Opcao ativa={!escolha.suaVez} ao={() => mudar({ suaVez: false })}>
+						De outro
 					</Opcao>
 				</Grupo>
 			</div>
@@ -198,8 +213,8 @@ function Controles({
 
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 	return (
-		<fieldset className="flex flex-wrap items-center gap-3">
-			<legend className="mb-1">{titulo}</legend>
+		<fieldset className="flex flex-wrap items-center gap-2">
+			<legend className="mb-1 text-texto-suave">{titulo}</legend>
 			{children}
 		</fieldset>
 	);
@@ -215,102 +230,13 @@ function Opcao({
 	children: ReactNode;
 }) {
 	return (
-		<Button
-			variant={ativa ? "default" : "secondary"}
+		<button
+			type="button"
 			aria-pressed={ativa}
 			onClick={ao}
+			className={`px-2 py-1 ${ativa ? "bg-ouro text-escuro" : "bg-painel-claro text-texto"}`}
 		>
 			{children}
-		</Button>
-	);
-}
-
-/**
- * O lobby em telas largas: duas colunas no tablet (md) e três no notebook
- * (lg), em vez da coluna estreita de celular da E-11.
- */
-function LobbyFalso({ lista }: { lista: Assento[] }) {
-	return (
-		<div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
-			<header className="flex items-center gap-3">
-				<Ficha />
-				<h1 className="text-2xl text-destaque">Lobby</h1>
-			</header>
-
-			<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-				<div className="flex flex-col gap-4">
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="convite">Link de convite</Label>
-						<div className="flex gap-2">
-							<Input
-								id="convite"
-								readOnly
-								value="pixel-pot.enzomurayama.workers.dev/s/LKKhbKY59J2zqfg3sLQJlg"
-							/>
-							<Button>Copiar</Button>
-						</div>
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="apelido">Trocar apelido</Label>
-						<div className="flex gap-2">
-							<Input id="apelido" defaultValue={lista[0]?.apelido} />
-							<Button>Trocar</Button>
-						</div>
-					</div>
-					<Card>
-						<CardHeader>
-							<CardTitle>Configuração</CardTitle>
-						</CardHeader>
-						<CardContent className="flex flex-col gap-1">
-							<span>Saldo inicial: {dinheiro(1000)}</span>
-							<span>Valor mínimo: {dinheiro(10)}</span>
-							<span>Prazo do turno: 60 s</span>
-						</CardContent>
-					</Card>
-				</div>
-
-				<Card>
-					<CardHeader>
-						<CardTitle>Jogadores ({lista.length} de 10)</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<ul aria-label="Jogadores" className="flex flex-col gap-3">
-							{lista.map((assento) => (
-								<li key={assento.apelido} className="flex items-center gap-2">
-									<span className="flex-1 break-words">{assento.apelido}</span>
-									{assento.lider && <Badge>líder</Badge>}
-									{assento.voce && <Badge>você</Badge>}
-								</li>
-							))}
-						</ul>
-					</CardContent>
-				</Card>
-
-				<div className="flex flex-col gap-4 md:col-span-2 lg:col-span-1">
-					{APRIMORAMENTOS.map((a) => (
-						<Card key={a.nome}>
-							<CardHeader>
-								<CardTitle>
-									{a.nome} · {dinheiro(a.preco)}
-								</CardTitle>
-							</CardHeader>
-							<CardContent>{a.descricao}</CardContent>
-						</Card>
-					))}
-					<Card>
-						<CardHeader>
-							<CardTitle>Amostra da fonte</CardTitle>
-						</CardHeader>
-						<CardContent className="flex flex-col gap-1">
-							<span>ã õ á é í ó ú â ê ô à ç</span>
-							<span>Ã Õ Á É Í Ó Ú Â Ê Ô À Ç</span>
-							<span>0 1 2 3 4 5 6 7 8 9 · 1.250</span>
-						</CardContent>
-					</Card>
-				</div>
-			</div>
-
-			<Button className="self-center">Começar jogo</Button>
-		</div>
+		</button>
 	);
 }
