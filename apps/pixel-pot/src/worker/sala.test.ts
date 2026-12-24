@@ -278,7 +278,11 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 		const idSala = await criarSala();
 		const stub = await stubDa(idSala);
 		const inicial = estadoInicial(idSala);
-		const novo = { ...inicial, versao: 1 };
+		const novo: Estado = {
+			...inicial,
+			versao: 1,
+			jogadores: [{ id: "j1", apelido: "Enzo", cor: "azul" }],
+		};
 		const evento = {
 			idComando: "c1",
 			comando: {
@@ -463,6 +467,12 @@ describe("INA-04 e LID-03 controles do líder", () => {
 			tipo: "ERRO",
 			erro: "SESSAO_INVALIDA",
 		});
+
+		// Pela mesma conexão, ele pode entrar de novo, com um token novo.
+		ana.comando(3, { tipo: "ENTRAR", apelido: "Ana" });
+		expect(await sessaoDe(ana)).not.toBe(token);
+		await visaoDe(ana);
+		expect(await contar(await stubDa(idSala), "sessoes")).toBe(2);
 	});
 
 	it("a liderança não passa a quem fechou a conexão", async () => {
