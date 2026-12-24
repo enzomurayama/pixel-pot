@@ -5,6 +5,7 @@ import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import type { Assento } from "./assentos.ts";
 import { useConsulta } from "./consulta.ts";
+import { NomeRiscavel } from "./ListaDeSaldos.tsx";
 
 /** Uma tela mais larga que alta, em que cabem mais assentos no alto da mesa. */
 const LARGA = "(min-aspect-ratio: 6/5)";
@@ -97,7 +98,8 @@ function Reserva({
 
 /**
  * Um dos outros: o nome e, embaixo, o medalhão ao lado do saldo e da aposta.
- * Na vez dele, a seta, o aro e o nome em ouro; quem saiu da rodada fica apagado.
+ * Na vez dele, a seta, o aro e o nome em ouro; quem saiu da rodada fica
+ * apagado, e quem foi eliminado, riscado, só com o medalhão cinza.
  */
 function AssentoDoOutro({
 	assento: { apelido, cor, lider, saldo, aposta, situacao, vez },
@@ -107,6 +109,7 @@ function AssentoDoOutro({
 	className: string;
 }) {
 	const saiu = situacao === "SAIU";
+	const eliminado = situacao === "ELIMINADO";
 	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<li
@@ -136,39 +139,40 @@ function AssentoDoOutro({
 						className="sombra"
 					/>
 				)}
-				{/* Relativo, para o texto escondido se cortar com o nome. */}
-				<span className="relative min-w-0 truncate">
+				<NomeRiscavel riscado={eliminado} falado={vez ? ", é a vez" : ""}>
 					{apelido}
-					{vez && <span className="sr-only">, é a vez</span>}
-				</span>
+				</NomeRiscavel>
 			</span>
 			<span className="flex items-center gap-1">
 				<Medalhao
 					apelido={apelido}
 					cor={cor}
 					vez={vez}
+					eliminado={eliminado}
 					pequeno
 					className={arte}
 				/>
-				<span className="assento-valores grid grid-cols-[auto_auto] items-center gap-1 tabular-nums">
-					<Sprite
-						nome="bolsa-saldo-pequena"
-						caixa={8}
-						rotulo="saldo"
-						className={arte}
-					/>
-					<span className={saiu ? "" : "text-ouro-claro"}>
-						{dinheiro(saldo)}
+				{!eliminado && (
+					<span className="assento-valores grid grid-cols-[auto_auto] items-center gap-1 tabular-nums">
+						<Sprite
+							nome="bolsa-saldo-pequena"
+							caixa={8}
+							rotulo="saldo"
+							className={arte}
+						/>
+						<span className={saiu ? "" : "text-ouro-claro"}>
+							{dinheiro(saldo)}
+						</span>
+						<Sprite
+							nome="aposta-pequena"
+							cor={cor}
+							caixa={8}
+							rotulo="aposta"
+							className={arte}
+						/>
+						<span>{saiu ? "saiu" : dinheiro(aposta)}</span>
 					</span>
-					<Sprite
-						nome="aposta-pequena"
-						cor={cor}
-						caixa={8}
-						rotulo="aposta"
-						className={arte}
-					/>
-					<span>{saiu ? "saiu" : dinheiro(aposta)}</span>
-				</span>
+				)}
 			</span>
 		</li>
 	);

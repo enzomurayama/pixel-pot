@@ -1,0 +1,70 @@
+import type {
+	IdJogador,
+	Jogador,
+	ResultadoRodada,
+	VisaoJogador,
+	VisaoMesa,
+} from "@pixel-pot/engine";
+import { dinheiro } from "../dinheiro.ts";
+
+/*
+ * O que a tela diz da liquidação (VEN-02 a VEN-06, APO-09, ELI-01), sem a
+ * tela. Quem lê é "você"; os outros, pelo apelido.
+ */
+
+/** Um jogador da partida, também quem o líder já tirou da sala. */
+export function jogadorDe(
+	visao: Pick<VisaoJogador, "jogadores">,
+	mesa: Pick<VisaoMesa, "removidos">,
+	id: IdJogador,
+): Jogador | undefined {
+	return [...visao.jogadores, ...mesa.removidos].find(
+		(jogador) => jogador.id === id,
+	);
+}
+
+const lista = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
+/** "Ana, Beto e você": quem lê vem por último, em minúscula. */
+export function nomes(
+	visao: Pick<VisaoJogador, "jogadores" | "eu">,
+	mesa: Pick<VisaoMesa, "removidos">,
+	ids: readonly IdJogador[],
+): string {
+	const dosOutros = ids
+		.filter((id) => id !== visao.eu)
+		.map((id) => jogadorDe(visao, mesa, id)?.apelido ?? "alguém");
+	const comigo = ids.some((id) => id === visao.eu);
+	return lista.format(comigo ? [...dosOutros, "você"] : dosOutros);
+}
+
+/** Uma frase começa com maiúscula, também quando é "você" que a abre. */
+export function frase(texto: string): string {
+	return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Como acabou uma rodada, numa frase. */
+export function comoAcabou(
+	visao: Pick<VisaoJogador, "jogadores" | "eu">,
+	mesa: Pick<VisaoMesa, "removidos">,
+	{ tipo, recebidos }: ResultadoRodada,
+): string {
+	const quem = nomes(
+		visao,
+		mesa,
+		recebidos.map(({ id }) => id),
+	);
+	const total = dinheiro(
+		recebidos.reduce((soma, { valor }) => soma + valor, 0),
+	);
+	switch (tipo) {
+		case "VITORIA":
+			return frase(`${quem} venceu e levou ${total}.`);
+		case "VITORIA_AUTOMATICA":
+			return `Só ${quem} continuou na rodada e levou ${total}.`;
+		case "EMPATE":
+			return `Empate: ${quem} dividem ${total}.`;
+		case "ANULADA":
+			return "Rodada anulada: cada um recebeu de volta o que pôs no pote.";
+	}
+}

@@ -112,6 +112,26 @@
 	}
 
 	/*
+	 * O nome de quem foi eliminado, riscado na grade da fonte: 1 pixel da Jersey
+	 * 10 de espessura, 4 abaixo do alto da linha, e 1 além do nome de cada lado.
+	 */
+	.riscado {
+		position: relative;
+	}
+
+	.riscado::after {
+		--px: calc(1em * 3 / 28);
+		content: "";
+		position: absolute;
+		top: calc(var(--px) * 4);
+		right: calc(var(--px) * -1);
+		left: calc(var(--px) * -1);
+		height: var(--px);
+		background: var(--color-risco);
+		pointer-events: none;
+	}
+
+	/*
 	 * A seta da vez, 1 pixel acima do assento: o desenho tem 6 pixels de altura
 	 * no meio de uma caixa de 10.
 	 */

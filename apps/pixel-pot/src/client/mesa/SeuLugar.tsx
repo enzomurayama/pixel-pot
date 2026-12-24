@@ -15,6 +15,7 @@ import type { Assento } from "./assentos.ts";
 export function SeuLugar({ eu }: { eu: Assento }) {
 	const { apelido, cor, lider, saldo, aposta, situacao, vez } = eu;
 	const saiu = situacao === "SAIU";
+	const eliminado = situacao === "ELIMINADO";
 	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<section
@@ -27,30 +28,42 @@ export function SeuLugar({ eu }: { eu: Assento }) {
 				className="cartao-couro sombra-grande @container"
 			>
 				<div className="flex items-center gap-3 [--sombra:var(--color-madeira-sombra)]">
-					<Medalhao apelido={apelido} cor={cor} vez={vez} className={arte} />
-					<div
-						data-valores
-						className={cn(
-							"cartao-valores flex min-w-0 flex-1 items-end tabular-nums",
-							saiu && "text-marfim-sombra",
-						)}
-					>
-						<Valor
-							icone={<Sprite nome="bolsa-saldo" caixa={10} className={arte} />}
-							rotulo="saldo"
-							className={saiu ? "" : "text-ouro-claro"}
+					<Medalhao
+						apelido={apelido}
+						cor={cor}
+						vez={vez}
+						eliminado={eliminado}
+						className={arte}
+					/>
+					{eliminado ? (
+						<span className="sr-only">eliminado</span>
+					) : (
+						<div
+							data-valores
+							className={cn(
+								"cartao-valores flex min-w-0 flex-1 items-end tabular-nums",
+								saiu && "text-marfim-sombra",
+							)}
 						>
-							{dinheiro(saldo)}
-						</Valor>
-						<Valor
-							icone={
-								<Sprite nome="aposta" cor={cor} caixa={10} className={arte} />
-							}
-							rotulo="aposta"
-						>
-							{saiu ? "saiu" : dinheiro(aposta)}
-						</Valor>
-					</div>
+							<Valor
+								icone={
+									<Sprite nome="bolsa-saldo" caixa={10} className={arte} />
+								}
+								rotulo="saldo"
+								className={saiu ? "" : "text-ouro-claro"}
+							>
+								{dinheiro(saldo)}
+							</Valor>
+							<Valor
+								icone={
+									<Sprite nome="aposta" cor={cor} caixa={10} className={arte} />
+								}
+								rotulo="aposta"
+							>
+								{saiu ? "saiu" : dinheiro(aposta)}
+							</Valor>
+						</div>
+					)}
 				</div>
 			</Moldura>
 			<div className="sobre-couro absolute inset-x-0 top-0 flex items-center justify-between gap-3 px-(--e-borda)">
