@@ -12,6 +12,9 @@ import type { VisaoJogador, VisaoLugar } from "./visao.ts";
 
 export type SaldoPrevisto = { id: IdJogador; saldo: number };
 
+/** O que as prévias da mesa leem da visão. */
+type VisaoDaMesa = Pick<VisaoJogador, "mesa" | "configuracao">;
+
 /** O saldo de cada um depois de começar o jogo, já com o ante pago (APO-11). */
 export function previaComecarJogo(
 	visao: Pick<VisaoJogador, "jogadores">,
@@ -93,26 +96,22 @@ export function acoesDeAposta(
 		cobrir: maiorAposta > 0 ? previaAumentar(visao, maiorAposta) : null,
 		aumentar,
 		maximo: maximo && { ...maximo, allIn: maximo.saldo === 0 },
-		sair: { ...semPagar, ...depoisDeSair(visao, meu) },
+		sair: { ...semPagar, ...previaSair(visao, meu) },
 	};
 }
 
-function depoisDeSair(
-	visao: Pick<VisaoJogador, "mesa" | "configuracao">,
+function previaSair(
+	visao: VisaoDaMesa,
 	meu: VisaoLugar,
 ): Pick<PreviaDeSair, "saldo" | "vencedor" | "eliminado"> {
-	const [outro, ...demais] = (visao.mesa?.lugares ?? []).filter(
-		({ id, situacao }) => id !== meu.id && situacao === "ATIVO",
-	);
-	if (outro === undefined || demais.length > 0) {
-		return { saldo: meu.saldo, vencedor: null, eliminado: false };
-	}
-	const depois = previaDeclararVencedores(visao, [outro.id]).find(
-		({ id }) => id === meu.id,
-	);
+	const { saldos, vencedor } = previaDaSaida(visao, {
+		...meu,
+		situacao: "SAIU",
+	});
+	const depois = saldos.find(({ id }) => id === meu.id);
 	return {
 		saldo: depois?.saldo ?? meu.saldo,
-		vencedor: outro.id,
+		vencedor,
 		eliminado: depois?.eliminado ?? false,
 	};
 }
@@ -131,7 +130,7 @@ export type SaldoDaLiquidacao = SaldoPrevisto & {
  * no mesmo comando.
  */
 export function previaDeclararVencedores(
-	visao: Pick<VisaoJogador, "mesa" | "configuracao">,
+	visao: VisaoDaMesa,
 	vencedores: readonly IdJogador[],
 ): SaldoDaLiquidacao[] {
 	const { mesa } = visao;
@@ -141,25 +140,97 @@ export function previaDeclararVencedores(
 }
 
 /** O saldo de cada um depois de anular a rodada (VEN-06), como acima. */
-export function previaAnularRodada(
-	visao: Pick<VisaoJogador, "mesa" | "configuracao">,
-): SaldoDaLiquidacao[] {
-	const { mesa, configuracao } = visao;
-	const apostas = (mesa?.lugares ?? []).filter(({ id }) =>
-		mesa?.ordem.includes(id),
-	);
-	return previaDaLiquidacao(
-		visao,
-		apostas.map(({ id, aposta }) => ({
+export function previaAnularRodada(visao: VisaoDaMesa): SaldoDaLiquidacao[] {
+	return previaDaLiquidacao(visao, devolucoes(visao));
+}
+
+/** O ante e a aposta de cada um que pagou a rodada (VEN-06). */
+function devolucoes({ mesa, configuracao }: VisaoDaMesa): Valor[] {
+	return (mesa?.lugares ?? [])
+		.filter(({ id }) => mesa?.ordem.includes(id))
+		.map(({ id, aposta }) => ({
 			id,
 			valor: configuracao.valorMinimo + aposta,
-		})),
+		}));
+}
+
+/**
+ * O saldo de cada um depois de declarar o vencedor da partida: a rodada é
+ * anulada antes, e não há próximo ante (ELI-07).
+ */
+export function previaDeclararVencedorDaPartida(
+	visao: VisaoDaMesa,
+	vencedor: IdJogador,
+): SaldoDaLiquidacao[] {
+	return previaDaLiquidacao(visao, devolucoes(visao), vencedor);
+}
+
+/** O que acontece quando alguém deixa a rodada (APO-09). */
+export type PreviaDaSaida = {
+	/** O saldo de cada um que continua na sala. */
+	saldos: SaldoDaLiquidacao[];
+	/** Quem vence a rodada na hora, por ser o único que resta. */
+	vencedor: IdJogador | null;
+};
+
+/** A prévia de eliminar um jogador: o saldo dele sai do jogo (ELI-06). */
+export function previaEliminar(
+	visao: VisaoDaMesa,
+	jogador: IdJogador,
+): PreviaDaSaida {
+	const lugar = visao.mesa?.lugares.find(({ id }) => id === jogador);
+	return previaDaSaida(
+		visao,
+		lugar && { ...lugar, saldo: 0, situacao: "ELIMINADO" },
 	);
 }
 
+/** A prévia de remover um jogador da sala, sem ele na lista (INA-04). */
+export function previaRemover(
+	visao: VisaoDaMesa,
+	jogador: IdJogador,
+): PreviaDaSaida {
+	const { saldos, vencedor } = previaEliminar(visao, jogador);
+	return { saldos: saldos.filter(({ id }) => id !== jogador), vencedor };
+}
+
+/** A mesa com o lugar de quem saiu já mudado, e a rodada fechada se acabou. */
+function previaDaSaida(
+	visao: VisaoDaMesa,
+	quemSaiu: VisaoLugar | undefined,
+): PreviaDaSaida {
+	if (visao.mesa === null) {
+		return { saldos: [], vencedor: null };
+	}
+	const lugares = visao.mesa.lugares.map((lugar) =>
+		lugar.id === quemSaiu?.id ? quemSaiu : lugar,
+	);
+	const [ativo, ...outros] = lugares.filter(
+		({ id, situacao }) =>
+			situacao === "ATIVO" && visao.mesa?.ordem.includes(id),
+	);
+	if (ativo !== undefined && outros.length === 0) {
+		const depois = { ...visao, mesa: { ...visao.mesa, lugares } };
+		return {
+			saldos: previaDeclararVencedores(depois, [ativo.id]),
+			vencedor: ativo.id,
+		};
+	}
+	return {
+		saldos: lugares.map(({ id, saldo }) => ({
+			id,
+			saldo,
+			recebe: 0,
+			eliminado: false,
+		})),
+		vencedor: null,
+	};
+}
+
 function previaDaLiquidacao(
-	{ mesa, configuracao }: Pick<VisaoJogador, "mesa" | "configuracao">,
+	{ mesa, configuracao }: VisaoDaMesa,
 	recebidos: readonly Valor[],
+	vencedorDaPartida?: IdJogador,
 ): SaldoDaLiquidacao[] {
 	if (mesa === null) {
 		return [];
@@ -176,6 +247,7 @@ function previaDaLiquidacao(
 			valorMinimo,
 		},
 		recebidos,
+		vencedorDaPartida,
 	);
 	return saldos.map(({ id, saldo }) => ({
 		id,

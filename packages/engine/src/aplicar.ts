@@ -1,5 +1,6 @@
 import { agir, esgotarTempo } from "./apostas.ts";
 import type { Comando, Contexto } from "./comandos.ts";
+import { controlarPartida } from "./controles.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
 import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
@@ -57,6 +58,11 @@ function executar(
 			return controlarRodadaReal(estado, comando, contexto);
 		case "NOVA_PARTIDA":
 			return novaPartida(estado, comando);
+		case "ELIMINAR_JOGADOR":
+		case "DECLARAR_VENCEDOR_PARTIDA":
+		case "REMOVER_JOGADOR":
+		case "PASSAR_LIDERANCA":
+			return controlarPartida(estado, comando, contexto);
 		case "TEMPO_ESGOTADO":
 			return esgotarTempo(estado, contexto);
 	}

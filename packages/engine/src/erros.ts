@@ -29,6 +29,14 @@ export type CodigoErro =
 	| "PRAZO_ABERTO"
 	/** Vencedor que não está na rodada, repetido, ou nenhum (VEN-03). */
 	| "VENCEDOR_INVALIDO"
+	/** O jogador do comando já foi eliminado ou não está na mesa. */
+	| "JOGADOR_FORA_DA_PARTIDA"
+	/** O jogador do comando não tem assento na sala. */
+	| "JOGADOR_FORA_DA_SALA"
+	/** Para sair, o líder passa a liderança antes (INA-04). */
+	| "LIDER_NAO_SE_REMOVE"
+	/** A liderança só passa a quem está na sala e conectado (LID-03). */
+	| "NOVO_LIDER_DESCONECTADO"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
 	| "MENSAGEM_INVALIDA"
 	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */

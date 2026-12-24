@@ -34,12 +34,16 @@ export { proximoPrazo } from "./prazos.ts";
 export {
 	type AcoesDeAposta,
 	acoesDeAposta,
+	type PreviaDaSaida,
 	type PreviaDeAposta,
 	type PreviaDeSair,
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
+	previaDeclararVencedorDaPartida,
 	previaDeclararVencedores,
+	previaEliminar,
+	previaRemover,
 	type SaldoDaLiquidacao,
 	type SaldoPrevisto,
 } from "./previas.ts";

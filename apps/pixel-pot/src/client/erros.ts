@@ -30,6 +30,11 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	PRAZO_ABERTO: "O tempo do turno ainda não acabou.",
 	VENCEDOR_INVALIDO:
 		"Escolha pelo menos um vencedor, entre quem continua na rodada.",
+	JOGADOR_FORA_DA_PARTIDA: "Esse jogador não está mais na partida.",
+	JOGADOR_FORA_DA_SALA: "Esse jogador não está mais na sala.",
+	LIDER_NAO_SE_REMOVE: "Para sair da sala, passe a liderança antes.",
+	NOVO_LIDER_DESCONECTADO:
+		"Esse jogador está desconectado. A liderança só passa a quem está conectado.",
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",
 	SESSAO_INVALIDA:
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",

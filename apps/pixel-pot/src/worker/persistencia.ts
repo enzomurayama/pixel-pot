@@ -99,7 +99,10 @@ export class Persistencia {
 		return linha === undefined ? null : JSON.parse(linha.comando);
 	}
 
-	/** Grava o estado, o evento e a sessão, se houver, numa só transação. */
+	/**
+	 * Grava o estado, o evento e a sessão, se houver, numa só transação. As
+	 * sessões de quem perdeu o assento (INA-04) saem junto.
+	 */
 	gravar(estado: Estado, evento: Evento, sessao?: Sessao): void {
 		this.#storage.transactionSync(() => {
 			const sql = this.#storage.sql;
@@ -123,6 +126,10 @@ export class Persistencia {
 					sessao.idJogador,
 				);
 			}
+			sql.exec(
+				"DELETE FROM sessoes WHERE id_jogador NOT IN (SELECT value FROM json_each(?))",
+				JSON.stringify(estado.jogadores.map(({ id }) => id)),
+			);
 		});
 	}
 

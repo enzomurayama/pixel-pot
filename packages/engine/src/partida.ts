@@ -44,6 +44,7 @@ export function comecarJogo(
 			...comecarRodada(lugares, ordem, 1, configuracao, contexto.agora),
 			ultimaRodada: null,
 			vencedores: [],
+			removidos: [],
 		},
 	};
 }

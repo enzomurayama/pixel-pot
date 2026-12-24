@@ -1,7 +1,12 @@
 import * as fc from "fast-check";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
-import { type Estado, estadoInicial, MAXIMO_JOGADORES } from "./estado.ts";
+import {
+	type Estado,
+	estadoInicial,
+	MAXIMO_JOGADORES,
+	MINIMO_CONECTADOS,
+} from "./estado.ts";
 import { proximoPrazo } from "./prazos.ts";
 import { acoesDeAposta } from "./previas.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
@@ -55,17 +60,25 @@ export const roteiros: fc.Arbitrary<Roteiro> = fc.record({
 /** Os comandos que o engine tem de aceitar no estado atual. */
 function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 	const lider = estado.idLider ?? "";
+	// Os controles do líder valem em quase toda fase; um passo em cada dez.
+	const controles = valor % 10 === 0 ? controlesPossiveis(estado, valor) : [];
+	if (controles.length > 0) {
+		return controles;
+	}
 	const algum = estado.jogadores[valor % estado.jogadores.length]?.id ?? "";
 	switch (estado.fase) {
 		case "LOBBY": {
 			const entrar: SemVersao = {
 				tipo: "ENTRAR",
-				idJogador: `j${estado.jogadores.length + 1}`,
-				apelido: `P${estado.jogadores.length + 1}`,
+				// A versão não se repete: um id novo, mesmo depois de uma remoção.
+				idJogador: `v${estado.versao}`,
+				apelido: `V${estado.versao}`,
 			};
 			return [
 				...(estado.jogadores.length < MAXIMO_JOGADORES ? [entrar] : []),
-				{ tipo: "COMECAR_JOGO", idJogador: lider },
+				...(estado.jogadores.length >= MINIMO_CONECTADOS
+					? [{ tipo: "COMECAR_JOGO", idJogador: lider } as const]
+					: []),
 				{
 					tipo: "CONFIGURAR_SALA",
 					idJogador: lider,
@@ -106,6 +119,35 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 		case "FIM":
 			return [{ tipo: "NOVA_PARTIDA", idJogador: lider }];
 	}
+}
+
+/** Eliminar, remover, declarar o vencedor da partida e passar a liderança. */
+function controlesPossiveis(estado: Estado, valor: number): SemVersao[] {
+	const lider = estado.idLider ?? "";
+	const sorteado = <T>(lista: readonly T[]): T | undefined =>
+		lista[(valor / 10) % lista.length];
+	const outro = sorteado(estado.jogadores.filter(({ id }) => id !== lider));
+	const naPartida = sorteado(
+		estado.fase === "FIM"
+			? []
+			: (estado.mesa?.lugares.filter(({ eliminado }) => !eliminado) ?? []),
+	);
+	const controles: SemVersao[] = [];
+	if (outro) {
+		const alvo = { idJogador: lider, jogador: outro.id };
+		controles.push(
+			{ tipo: "REMOVER_JOGADOR", ...alvo },
+			{ tipo: "PASSAR_LIDERANCA", ...alvo },
+		);
+	}
+	if (naPartida) {
+		const alvo = { idJogador: lider, jogador: naPartida.id };
+		controles.push(
+			{ tipo: "ELIMINAR_JOGADOR", ...alvo },
+			{ tipo: "DECLARAR_VENCEDOR_PARTIDA", ...alvo },
+		);
+	}
+	return controles;
 }
 
 /** As ações que a pré-visualização promete a quem tem a vez (CONF-03). */
