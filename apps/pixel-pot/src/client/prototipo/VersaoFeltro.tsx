@@ -8,7 +8,7 @@ import { type Assento, dinheiro, pote } from "./dados.ts";
 import {
 	Acoes,
 	ANEIS,
-	type Costura,
+	type Cartao,
 	estiloCartao,
 	MedalhaoDe,
 	Moldura,
@@ -16,7 +16,7 @@ import {
 	type PlacaVez,
 	Valores,
 } from "./Kit.tsx";
-import { Icone, IconeAposta, Pote, Seta } from "./Sprites.tsx";
+import { Icone, IconeAposta, IconeLider, Pote, Seta } from "./Sprites.tsx";
 
 /** As três propostas de disposição dos outros jogadores. */
 export const DISPOSICOES = [
@@ -32,8 +32,7 @@ export type Disposicao = (typeof DISPOSICOES)[number]["id"];
  * - fileiras: em linha (assento mais baixo, valores numa linha), placas
  *   (cada assento num tampo escuro, mais juntos) e acima e abaixo (metade
  *   em cima do pote, metade embaixo);
- * - ao redor: na borda (todos à mesma distância da borda da mesa, com o
- *   mesmo espaço entre eles);
+ * - ao redor: sempre na borda (decisão do dono), sem ajustes;
  * - placar: listrado (uma faixa escura a cada duas linhas), ícones (a
  *   bolsa e a pilha em cada linha, sem cabeçalho) e pote ao lado.
  */
@@ -44,10 +43,7 @@ export const AJUSTES = {
 		{ id: "b", nome: "Placas" },
 		{ id: "c", nome: "Acima e abaixo" },
 	],
-	redor: [
-		{ id: "atual", nome: "Atual" },
-		{ id: "a", nome: "Na borda" },
-	],
+	redor: [],
 	placar: [
 		{ id: "atual", nome: "Atual" },
 		{ id: "a", nome: "Listrado" },
@@ -58,12 +54,47 @@ export const AJUSTES = {
 
 export type Ajuste = (typeof AJUSTES)[Disposicao][number]["id"];
 
+/**
+ * Onde o pote fica no celular em pé, onde o meio da mesa é estreito, para
+ * o dono comparar. Deitado e em telas maiores, fica sempre no meio.
+ * - centro: no meio dos outros, com as pilhas (o de antes);
+ * - compacto: no meio, só a moeda e o valor;
+ * - faixa: fora do meio, numa faixa pintada no feltro, logo acima do seu
+ *   cartão, com pilhas baixas ao lado do valor;
+ * - trilho: numa bandeja de fichas encaixada no trilho de cima da mesa,
+ *   como a do crupiê;
+ * - acoes: na bandeja, fora da mesa, logo acima dos botões.
+ */
+export const POTES_CELULAR = [
+	{ id: "centro", nome: "No meio (atual)" },
+	{ id: "compacto", nome: "No meio, sem pilhas" },
+	{ id: "faixa", nome: "Faixa no feltro" },
+	{ id: "trilho", nome: "Bandeja no trilho" },
+	{ id: "acoes", nome: "Sobre os botões" },
+] as const;
+
+export type PoteCelular = (typeof POTES_CELULAR)[number]["id"];
+
 export type Visual = {
 	disposicao: Disposicao;
 	ajuste: Ajuste;
-	costura: Costura;
+	cartao: Cartao;
 	placaVez: PlacaVez;
+	pote: PoteCelular;
 };
+
+const CELULAR = "(orientation: portrait) and (max-width: 767px)";
+
+function useCelular(): boolean {
+	return useSyncExternalStore(
+		(avisar) => {
+			const consulta = matchMedia(CELULAR);
+			consulta.addEventListener("change", avisar);
+			return () => consulta.removeEventListener("change", avisar);
+		},
+		() => matchMedia(CELULAR).matches,
+	);
+}
 
 /**
  * Os degraus de aperto, do mais leve ao último recurso, um de cada vez,
@@ -129,6 +160,7 @@ export function VersaoFeltro({
 }) {
 	const [eu, ...outros] = lista;
 	const conteudo = useRef<HTMLDivElement>(null);
+	const celular = useCelular();
 
 	// Mede a cada render (a disposição muda o conteúdo sem mudar o tamanho)
 	// e quando o tamanho muda ou a fonte termina de carregar.
@@ -186,30 +218,30 @@ export function VersaoFeltro({
 
 	if (!eu) return null;
 	const { disposicao, ajuste } = visual;
-	const areaPote = <AreaPote lista={lista} />;
+	const lugarPote = celular ? visual.pote : "centro";
+	const areaPote =
+		lugarPote === "centro" || lugarPote === "compacto" ? (
+			<AreaPote lista={lista} pilhas={lugarPote === "centro"} />
+		) : null;
 	const seuLugar = (
-		<SeuLugar eu={eu} costura={visual.costura} placaVez={visual.placaVez} />
+		<SeuLugar eu={eu} cartao={visual.cartao} placaVez={visual.placaVez} />
 	);
-	const poteEmbaixo = (outrosJogadores: ReactNode) => (
-		<>
-			{outrosJogadores}
-			<div
-				className="flex flex-1 flex-col"
-				style={{ minHeight: "var(--altura-pote)" }}
-			>
-				{areaPote}
-			</div>
-		</>
-	);
+	const poteEmbaixo = (outrosJogadores: ReactNode) =>
+		areaPote && (
+			<>
+				{outrosJogadores}
+				<div
+					className="flex flex-1 flex-col"
+					style={{ minHeight: "var(--altura-pote)" }}
+				>
+					{areaPote}
+				</div>
+			</>
+		);
 
 	let mesa: ReactNode;
 	if (disposicao === "redor")
-		mesa =
-			ajuste === "a" ? (
-				<Borda outros={outros} centro={areaPote} />
-			) : (
-				<AoRedor outros={outros} centro={areaPote} />
-			);
+		mesa = <Borda outros={outros} centro={areaPote} />;
 	else if (disposicao === "fileiras")
 		mesa =
 			ajuste === "c" ? (
@@ -234,12 +266,17 @@ export function VersaoFeltro({
 				espaco={ANEIS.mesa.length}
 				className="min-h-0"
 				interior="flex flex-col"
+				titulo={
+					lugarPote === "trilho" ? <BandejaPote lista={lista} /> : undefined
+				}
+				alturaTitulo={ALTURA_BANDEJA}
 			>
 				<div
 					ref={conteudo}
 					className="pp-conteudo flex min-h-0 flex-1 flex-col gap-(--e-bloco) p-(--e-borda) pt-(--topo-mesa)"
 				>
 					{mesa}
+					{lugarPote === "faixa" && <FaixaPote lista={lista} />}
 					<div className="shrink-0 deitado:hidden">{seuLugar}</div>
 				</div>
 			</Moldura>
@@ -249,6 +286,7 @@ export function VersaoFeltro({
 				<div className="pp-apertada pp-compacta hidden deitado:block">
 					{seuLugar}
 				</div>
+				{lugarPote === "acoes" && <BandejaPote lista={lista} />}
 				<div className="mx-auto w-full max-w-3xl">
 					<Acoes lista={lista} />
 				</div>
@@ -456,6 +494,7 @@ function posicionarBorda(caixa: HTMLElement): boolean {
 	const assentos = [...lista.children] as HTMLElement[];
 	const n = assentos.length;
 	if (n === 0) return true;
+	const comPote = centro.querySelector(".pp-area-pote") !== null;
 	const w = Math.max(...assentos.map((a) => a.offsetWidth));
 	const h = Math.max(...assentos.map((a) => a.offsetHeight));
 	// A vaga de um assento na altura: ele e a seta em cima.
@@ -501,9 +540,10 @@ function posicionarBorda(caixa: HTMLElement): boolean {
 		if (ponta && n > 1) espacos.push((altura - (ponta.y + h)) * 2);
 		if (espacos.some((e) => e < folga)) continue;
 		// O pote: entre os lados e abaixo do alto.
+		// O pote: entre os lados e abaixo do alto, se ele fica no meio.
 		const poteL = lados > 0 ? util - w * 2 - folga * 2 : largura;
 		const poteA = altura - (alto > 0 ? h + folga : 0);
-		if (poteL < u * 30 || poteA < minimoPote) continue;
+		if (comPote && (poteL < u * 30 || poteA < minimoPote)) continue;
 		const nota =
 			espacos.length > 0 ? Math.max(...espacos) / Math.min(...espacos) : 1;
 		if (nota < melhorNota) {
@@ -713,7 +753,7 @@ function Nome({ assento }: { assento: Assento }) {
 		>
 			{assento.lider && (
 				<span className="flex shrink-0">
-					<Icone nome="chave" />
+					<IconeLider />
 				</span>
 			)}
 			<span className="relative min-w-0 truncate">
@@ -820,45 +860,38 @@ function AssentoLinha({ assento }: { assento: Assento }) {
  */
 function SeuLugar({
 	eu,
-	costura,
+	cartao,
 	placaVez,
 }: {
 	eu: Assento;
-	costura: Costura;
+	cartao: Cartao;
 	placaVez: PlacaVez;
 }) {
-	const estilo = estiloCartao(costura);
+	const estilo = estiloCartao(cartao);
+	// Um bloco de espaço entre o conteúdo e a borda (a costura fica nos 2
+	// pixels logo dentro dos anéis).
 	return (
 		<Moldura
 			aneis={estilo.aneis}
 			raio={4}
 			fundo={estilo.fundo}
 			costura={estilo.costura}
-			preenchimento={`calc(var(--u) * ${estilo.aneis.length + 2} + var(--e-item))`}
+			padrao={estilo.padrao}
+			franjas={estilo.franjas}
+			preenchimento={`calc(var(--u) * ${estilo.aneis.length + (estilo.costura ? 2 : 0)} + var(--e-bloco))`}
 			className="mx-auto w-full max-w-xl"
 			titulo={
 				<div className="flex w-full items-center justify-between gap-3 px-(--e-borda)">
 					<Placa>
-						{eu.lider && <Icone nome="chave" />}
+						{eu.lider && <IconeLider />}
 						<span className="truncate">{eu.apelido}</span>
 					</Placa>
-					{eu.vez &&
-						(placaVez === "sem" ? (
-							// Sem placa, o texto fica no feltro, logo acima da borda do
-							// cartão: centrado nela, a borda cortaria as letras.
-							<span
-								className="pp-texto-contorno flex shrink-0 items-center gap-1 text-corpo leading-none text-ouro-claro"
-								style={{ translate: "0 calc(-50% - var(--u))" }}
-							>
-								<Seta />
-								sua vez
-							</span>
-						) : (
-							<Placa cor={placaVez} className="shrink-0">
-								<Seta />
-								sua vez
-							</Placa>
-						))}
+					{eu.vez && (
+						<Placa cor={placaVez} className="shrink-0">
+							<Seta />
+							sua vez
+						</Placa>
+					)}
 				</div>
 			}
 			interior="flex items-center gap-(--e-item)"
@@ -874,10 +907,14 @@ function SeuLugar({
  * de cada jogador que apostou. A área ocupa a altura que sobra; sem
  * altura, fica só o valor.
  */
-function AreaPote({ lista }: { lista: Assento[] }) {
-	const apostas = lista
-		.filter((a) => a.situacao !== "eliminado")
-		.map((a) => ({ cor: a.cor, valor: a.aposta }));
+function AreaPote({
+	lista,
+	pilhas = true,
+}: {
+	lista: Assento[];
+	pilhas?: boolean;
+}) {
+	const apostas = apostasDe(lista);
 	const area = useRef<HTMLDivElement>(null);
 
 	// As pilhas nunca encolhem (pixel em escala quebrada fica torto): se não
@@ -905,10 +942,71 @@ function AreaPote({ lista }: { lista: Assento[] }) {
 			<div>
 				<ValorPote valor={pote(lista)} />
 			</div>
-			<div className="pp-pilhas">
-				<Pote apostas={apostas} />
-			</div>
+			{pilhas && (
+				<div className="pp-pilhas">
+					<Pote apostas={apostas} />
+				</div>
+			)}
 		</div>
+	);
+}
+
+function apostasDe(lista: Assento[]) {
+	return lista
+		.filter((a) => a.situacao !== "eliminado")
+		.map((a) => ({ cor: a.cor, valor: a.aposta }));
+}
+
+/** O pote numa linha: pilhas baixas, a moeda e o valor. */
+function LinhaPote({ lista }: { lista: Assento[] }) {
+	return (
+		<span className="flex items-center gap-(--e-item)">
+			<Pote apostas={apostasDe(lista)} baixo />
+			<ValorPote valor={pote(lista)} />
+		</span>
+	);
+}
+
+/** A altura da bandeja do pote: o valor e os anéis, para o título da mesa. */
+const ALTURA_BANDEJA = "(var(--text-titulo) + var(--u) * 10)";
+
+/**
+ * A bandeja do pote: um porta-fichas de madeira com feltro escuro, como o
+ * do crupiê. Fica encaixada no trilho de cima da mesa ou acima dos botões.
+ */
+function BandejaPote({ lista }: { lista: Assento[] }) {
+	return (
+		<Moldura
+			aneis={["contorno", "madeira-luz", "madeira"].map(
+				(cor) => `var(--color-${cor})`,
+			)}
+			raio={3}
+			fundo="var(--color-feltro-sombra)"
+			preenchimento="calc(var(--u) * 5) calc(var(--u) * 8)"
+			className="mx-auto"
+			interior="flex items-center"
+		>
+			<LinhaPote lista={lista} />
+		</Moldura>
+	);
+}
+
+/**
+ * A faixa do pote: uma linha pintada no feltro, como as das mesas de
+ * cassino, entre os outros e o seu cartão.
+ */
+function FaixaPote({ lista }: { lista: Assento[] }) {
+	return (
+		<Moldura
+			aneis={["var(--color-feltro-linha)"]}
+			raio={3}
+			sombra={false}
+			preenchimento="calc(var(--u) * 3) calc(var(--u) * 8)"
+			className="mx-auto shrink-0"
+			interior="flex items-center"
+		>
+			<LinhaPote lista={lista} />
+		</Moldura>
 	);
 }
 

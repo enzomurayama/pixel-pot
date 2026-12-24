@@ -1,3 +1,5 @@
+import { createContext, useContext } from "react";
+
 /*
  * Sprites do protótipo visual (E-06), desenhados em código (VIS-04). Cada
  * pixel da arte tem o tamanho --u, então a escala é sempre inteira e a
@@ -239,15 +241,23 @@ export function IconeAposta({ cor }: { cor: CorFicha }) {
  */
 export function Pote({
 	apostas,
+	baixo = false,
 	className = "",
 }: {
 	apostas: { cor: CorFicha; valor: number }[];
+	/** Pilhas pequenas e baixas, para caber numa linha ao lado do valor. */
+	baixo?: boolean;
 	className?: string;
 }) {
 	const maior = Math.max(1, ...apostas.map((a) => a.valor));
 	const pilhas = apostas
 		.filter((a) => a.valor > 0)
 		.map((a, i) => {
+			if (baixo) {
+				const quantas = Math.max(1, Math.round((a.valor / maior) * 3));
+				const mapa = contornar(mapaPilha(a.cor, quantas, 10, 2));
+				return { mapa, x: i * 7, base: i % 2 === 1 ? 0 : 3 };
+			}
 			const quantas = Math.max(2, Math.round((a.valor / maior) * 7));
 			const mapa = contornar(mapaPilha(a.cor, quantas, 14, 3));
 			return { mapa, x: i * 9, base: i % 2 === 1 ? 0 : 6 };
@@ -373,6 +383,42 @@ const ICONES = {
 		"...OOOO...",
 	]),
 	gira: mapaGira(),
+	// Os candidatos do dono ao ícone do líder, no tema cassino e taverna.
+	coroa: icone([
+		".O..OO..O.",
+		"OYOOYYOOYO",
+		"OYYOYYOYYO",
+		"OYBYYYYGGO",
+		"OYYYYGGGRO",
+		"OGCGGGGCRO",
+		"OGGGGGGGRO",
+		"ORRRRRRRRO",
+		"OOOOOOOOOO",
+	]),
+	dealer: icone([
+		"..OOOOOO..",
+		".OWWWWWWO.",
+		"OWWOOOWWWO",
+		"OWWOWWOWWO",
+		"OWWOWWOWWO",
+		"OWWOOOWWWO",
+		"OHWWWWWWHO",
+		"OLHHHHHHLO",
+		".OLLLLLLO.",
+		"..OOOOOO..",
+	]),
+	caneca: icone([
+		".OOOOOO...",
+		"OWWWWWWO..",
+		"OWHWWHWO..",
+		"OGYYYYGOOO",
+		"OLMMMMPO.O",
+		"OLMMMMPO.O",
+		"OLMMMMPOOO",
+		"OGYYYYGO..",
+		"OLMMMMPO..",
+		"OOOOOOOO..",
+	]),
 } as const;
 
 export type NomeIcone = keyof typeof ICONES;
@@ -381,6 +427,9 @@ const ROTULO: Record<NomeIcone, string> = {
 	saldo: "saldo",
 	moeda: "preço",
 	chave: "líder",
+	coroa: "líder",
+	dealer: "líder",
+	caneca: "líder",
 	prazo: "prazo do turno",
 	espelho: "Espelho",
 	gira: "Gira a mesa",
@@ -395,6 +444,23 @@ export function Icone({ nome }: { nome: NomeIcone }) {
 			className="pp-sombra"
 		/>
 	);
+}
+
+/** Os ícones que o dono compara para o líder da sala. */
+export const ICONES_LIDER = [
+	{ id: "chave", nome: "Chave (atual)" },
+	{ id: "coroa", nome: "Coroa" },
+	{ id: "dealer", nome: "Botão do dealer" },
+	{ id: "caneca", nome: "Caneca" },
+] as const;
+
+export type IconeDoLider = (typeof ICONES_LIDER)[number]["id"];
+
+/** O ícone do líder escolhido no painel, para todas as telas. */
+export const LiderContexto = createContext<IconeDoLider>("chave");
+
+export function IconeLider() {
+	return <Icone nome={useContext(LiderContexto)} />;
 }
 
 const SETA = icone([

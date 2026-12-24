@@ -1,14 +1,17 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
 import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
-import { COSTURAS, type Costura, PLACAS_VEZ, type PlacaVez } from "./Kit.tsx";
+import { CARTOES, type Cartao, PLACAS_VEZ, type PlacaVez } from "./Kit.tsx";
 import { LobbyFalso } from "./LobbyFalso.tsx";
+import { ICONES_LIDER, type IconeDoLider, LiderContexto } from "./Sprites.tsx";
 import {
 	AJUSTES,
 	type Ajuste,
 	DISPOSICOES,
 	type Disposicao,
+	POTES_CELULAR,
+	type PoteCelular,
 	VersaoFeltro,
 } from "./VersaoFeltro.tsx";
 
@@ -20,23 +23,21 @@ type Escolha = {
 	voceLider: boolean;
 	disposicao: Disposicao;
 	ajuste: Ajuste;
-	costura: Costura;
+	cartao: Cartao;
 	placaVez: PlacaVez;
-	tapete: Tapete;
+	pote: PoteCelular;
+	lider: IconeDoLider;
+	brilho: Brilho;
 };
 
-/** Os padrões do tapete roxo, para o dono comparar (prototipo.css). */
-const TAPETES = [
-	{ id: "losangos", nome: "Losangos (atual)" },
-	{ id: "naipes", nome: "Naipes" },
-	{ id: "estrelas", nome: "Brilhos" },
-	{ id: "trelica", nome: "Treliça" },
-	{ id: "escamas", nome: "Escamas" },
-	{ id: "bolinhas", nome: "Bolinhas" },
-	{ id: "listras", nome: "Listras" },
+/** O tom dos brilhos do tapete, para o dono comparar (prototipo.css). */
+const BRILHOS = [
+	{ id: "ameixa", nome: "Ameixa" },
+	{ id: "grafite", nome: "Grafite" },
+	{ id: "atual", nome: "Anterior" },
 ] as const;
 
-type Tapete = (typeof TAPETES)[number]["id"];
+type Brilho = (typeof BRILHOS)[number]["id"];
 
 const TELAS: { id: Tela; nome: string }[] = [
 	{ id: "mesa", nome: "Mesa" },
@@ -74,21 +75,31 @@ function lerEscolha(): Escolha {
 				AJUSTES.fileiras.map((a) => a.id),
 				p.get("ajuste"),
 			) ?? "atual",
-		costura:
+		cartao:
 			de(
-				COSTURAS.map((c) => c.id),
-				p.get("costura"),
-			) ?? "caramelo",
+				CARTOES.map((c) => c.id),
+				p.get("cartao"),
+			) ?? "couro",
 		placaVez:
 			de(
 				PLACAS_VEZ.map((c) => c.id),
 				p.get("placa"),
-			) ?? "roxa",
-		tapete:
+			) ?? "vermelho",
+		pote:
 			de(
-				TAPETES.map((t) => t.id),
-				p.get("tapete"),
-			) ?? "losangos",
+				POTES_CELULAR.map((c) => c.id),
+				p.get("pote"),
+			) ?? "centro",
+		lider:
+			de(
+				ICONES_LIDER.map((c) => c.id),
+				p.get("icone"),
+			) ?? "chave",
+		brilho:
+			de(
+				BRILHOS.map((c) => c.id),
+				p.get("brilho"),
+			) ?? "ameixa",
 	};
 }
 
@@ -101,9 +112,11 @@ function gravarEscolha(e: Escolha): void {
 		lider: e.voceLider ? "voce" : "outro",
 		disposicao: e.disposicao,
 		ajuste: e.ajuste,
-		costura: e.costura,
+		cartao: e.cartao,
 		placa: e.placaVez,
-		tapete: e.tapete,
+		pote: e.pote,
+		icone: e.lider,
+		brilho: e.brilho,
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
@@ -134,22 +147,30 @@ export function Prototipo() {
 
 	return (
 		<main
-			className={`prototipo pp-tapete pp-tapete-${escolha.tapete} flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
+			className={`prototipo pp-tapete pp-padrao-estrelas flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
+			style={
+				{
+					"--brilho": `var(--color-brilho-${escolha.brilho})`,
+				} as CSSProperties
+			}
 		>
-			<Controles escolha={escolha} mudar={mudar} />
-			{escolha.tela === "mesa" && (
-				<VersaoFeltro
-					lista={lista}
-					visual={{
-						disposicao: escolha.disposicao,
-						ajuste: escolha.ajuste,
-						costura: escolha.costura,
-						placaVez: escolha.placaVez,
-					}}
-				/>
-			)}
-			{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
-			{escolha.tela === "cartas" && <Cartas />}
+			<LiderContexto value={escolha.lider}>
+				<Controles escolha={escolha} mudar={mudar} />
+				{escolha.tela === "mesa" && (
+					<VersaoFeltro
+						lista={lista}
+						visual={{
+							disposicao: escolha.disposicao,
+							ajuste: escolha.ajuste,
+							cartao: escolha.cartao,
+							placaVez: escolha.placaVez,
+							pote: escolha.pote,
+						}}
+					/>
+				)}
+				{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
+				{escolha.tela === "cartas" && <Cartas />}
+			</LiderContexto>
 		</main>
 	);
 }
@@ -187,23 +208,25 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Ajuste da disposição">
-					{AJUSTES[escolha.disposicao].map((a) => (
-						<Opcao
-							key={a.id}
-							ativa={escolha.ajuste === a.id}
-							ao={() => mudar({ ajuste: a.id })}
-						>
-							{a.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Costura do couro">
-					{COSTURAS.map((c) => (
+				{AJUSTES[escolha.disposicao].length > 0 && (
+					<Grupo titulo="Ajuste da disposição">
+						{AJUSTES[escolha.disposicao].map((a) => (
+							<Opcao
+								key={a.id}
+								ativa={escolha.ajuste === a.id}
+								ao={() => mudar({ ajuste: a.id })}
+							>
+								{a.nome}
+							</Opcao>
+						))}
+					</Grupo>
+				)}
+				<Grupo titulo="Seu lugar">
+					{CARTOES.map((c) => (
 						<Opcao
 							key={c.id}
-							ativa={escolha.costura === c.id}
-							ao={() => mudar({ costura: c.id })}
+							ativa={escolha.cartao === c.id}
+							ao={() => mudar({ cartao: c.id })}
 						>
 							{c.nome}
 						</Opcao>
@@ -220,14 +243,36 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Tapete">
-					{TAPETES.map((t) => (
+				<Grupo titulo="Pote no celular em pé">
+					{POTES_CELULAR.map((c) => (
 						<Opcao
-							key={t.id}
-							ativa={escolha.tapete === t.id}
-							ao={() => mudar({ tapete: t.id })}
+							key={c.id}
+							ativa={escolha.pote === c.id}
+							ao={() => mudar({ pote: c.id })}
 						>
-							{t.nome}
+							{c.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Ícone do líder">
+					{ICONES_LIDER.map((c) => (
+						<Opcao
+							key={c.id}
+							ativa={escolha.lider === c.id}
+							ao={() => mudar({ lider: c.id })}
+						>
+							{c.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Brilho do tapete">
+					{BRILHOS.map((c) => (
+						<Opcao
+							key={c.id}
+							ativa={escolha.brilho === c.id}
+							ao={() => mudar({ brilho: c.id })}
+						>
+							{c.nome}
 						</Opcao>
 					))}
 				</Grupo>

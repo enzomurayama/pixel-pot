@@ -87,6 +87,8 @@
 	/* Tapete do cassino, o fundo das telas. */
 	--color-tapete: #403353;
 	--color-tapete-sombra: #242234;
+	/* Os brilhos do tapete: perto do fundo, para não chamar atenção. */
+	--color-tapete-brilho: #422433;
 	/* Feltro das mesas. */
 	--color-feltro-fundo: #122020;
 	--color-feltro-sombra: #24523b;
@@ -108,6 +110,8 @@
 	--color-couro: #bb7547;
 	--color-couro-claro: #dba463;
 	--color-couro-brilho: #f4d29c;
+	/* A linha da costura: o tom do couro, mais claro, quase se fundindo. */
+	--color-couro-linha: #ba756a;
 	/* As cores dos botões e dos ícones (as fichas têm as suas, abaixo). */
 	--color-vermelho-profundo: #73172d;
 	--color-vermelho-sombra: #b4202a;

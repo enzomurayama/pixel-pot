@@ -8,7 +8,7 @@ import {
 	Moldura,
 	Placa,
 } from "./Kit.tsx";
-import { Icone, Medalhao } from "./Sprites.tsx";
+import { Icone, IconeLider, Medalhao } from "./Sprites.tsx";
 
 /**
  * O lobby feito das mesmas peças da mesa: cada bloco é uma mesinha de mogno
@@ -83,7 +83,7 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 										<span className="flex items-center gap-1 whitespace-nowrap text-legenda text-marfim-sombra">
 											{a.lider && (
 												<>
-													<Icone nome="chave" /> líder
+													<IconeLider /> líder
 												</>
 											)}
 											{a.lider && a.voce && " · "}

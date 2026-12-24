@@ -55,32 +55,68 @@ export const ANEIS = {
 };
 
 /**
- * A linha da costura do seu cartão, de couro (decisão do dono). O dono
- * quer a costura perto da cor do couro, quase se fundindo, como uma
- * costura de verdade. Da mais visível à mais fundida.
+ * O seu lugar: o couro é a decisão do dono; os tapetes são a ideia nova
+ * que ele quer testar, o tapete do jogador no lugar do couro, com padrão
+ * no miolo e franjas nas pontas:
+ * - persa: vermelho com friso de ouro e losangos;
+ * - cassino: o roxo do tapete da casa, com os naipes;
+ * - taverna: lã listrada nas bordas, como um tapete rústico.
  */
-export const COSTURAS = [
-	{ id: "marfim", nome: "Marfim (antiga)", linha: "linha-marfim" },
-	{ id: "caramelo", nome: "Caramelo (atual)", linha: "linha-caramelo" },
-	{ id: "couro", nome: "Couro", linha: "linha-couro" },
-	{ id: "rosada", nome: "Rosada", linha: "linha-rosada" },
-	{ id: "fundida", nome: "Quase fundida", linha: "linha-fundida" },
+export const CARTOES = [
+	{ id: "couro", nome: "Couro (decidido)" },
+	{ id: "persa", nome: "Tapete persa" },
+	{ id: "cassino", nome: "Tapete do cassino" },
+	{ id: "taverna", nome: "Tapete da taverna" },
 ] as const;
 
-export type Costura = (typeof COSTURAS)[number]["id"];
+export type Cartao = (typeof CARTOES)[number]["id"];
 
-/** O seu cartão: a almofada de couro da beira da mesa, com costura. */
-export function estiloCartao(costura: Costura): {
+export type EstiloCartao = {
 	aneis: string[];
 	fundo: string;
-	costura: string;
-} {
-	const escolhida = COSTURAS.find((c) => c.id === costura) ?? COSTURAS[1];
-	return {
-		aneis: ["contorno", "couro-claro", "couro"].map(v),
-		fundo: v("couro-sombra"),
-		costura: v(escolhida.linha),
-	};
+	/** A costura tracejada do couro, no tom dele (decisão do dono). */
+	costura?: string;
+	/** O padrão do miolo: uma classe pp-padrao-* e a cor dos pixels. */
+	padrao?: { classe: string; cor: string };
+	/** A cor dos fios das franjas, nas pontas. */
+	franjas?: string;
+};
+
+export function estiloCartao(cartao: Cartao): EstiloCartao {
+	switch (cartao) {
+		case "couro":
+			return {
+				aneis: ["contorno", "couro-claro", "couro"].map(v),
+				fundo: v("couro-sombra"),
+				costura: v("couro-linha"),
+			};
+		case "persa":
+			return {
+				aneis: ["contorno", "ouro", "vermelho-sombra", "ouro-profundo"].map(v),
+				fundo: v("vermelho-profundo"),
+				padrao: { classe: "pp-padrao-losangos", cor: v("vermelho-sombra") },
+				franjas: v("marfim"),
+			};
+		case "cassino":
+			return {
+				aneis: ["contorno", "ouro-claro", "tapete-roxo-claro"].map(v),
+				fundo: v("tapete-roxo"),
+				padrao: { classe: "pp-padrao-naipes", cor: v("tapete") },
+				franjas: v("ouro-claro"),
+			};
+		case "taverna":
+			return {
+				aneis: [
+					"contorno",
+					"ouro-profundo",
+					"vermelho-sombra",
+					"ouro-profundo",
+				].map(v),
+				fundo: v("madeira"),
+				padrao: { classe: "pp-padrao-losangos", cor: v("madeira-sombra") },
+				franjas: v("couro-brilho"),
+			};
+	}
 }
 
 /** O caminho do clip-path com os cantos em degraus de pixel. */
@@ -142,6 +178,8 @@ export function Moldura({
 	espaco = aneis.length + 2,
 	preenchimento,
 	costura,
+	padrao,
+	franjas,
 	className = "",
 	interior = "",
 	children,
@@ -159,6 +197,10 @@ export function Moldura({
 	preenchimento?: string;
 	/** A cor de uma costura tracejada logo dentro dos anéis. */
 	costura?: string | undefined;
+	/** Um padrão de pixels por baixo do conteúdo, dentro dos anéis. */
+	padrao?: { classe: string; cor: string } | undefined;
+	/** Franjas de tapete nas pontas da esquerda e da direita. */
+	franjas?: string | undefined;
 	className?: string;
 	interior?: string;
 	children: ReactNode;
@@ -191,6 +233,20 @@ export function Moldura({
 						<Grade mapa={espelhar(canto, c.h, c.v)} />
 					</span>
 				))}
+				{padrao && (
+					// O clip-path faz do miolo um contexto de empilhamento: com
+					// z-index negativo, o padrão fica embaixo do conteúdo.
+					<span
+						aria-hidden
+						className={`pp-padrao ${padrao.classe} pointer-events-none absolute -z-10`}
+						style={
+							{
+								inset: `calc(var(--u) * ${aneis.length})`,
+								"--padrao-cor": padrao.cor,
+							} as CSSProperties
+						}
+					/>
+				)}
 				{costura && (
 					<span
 						aria-hidden
@@ -203,6 +259,20 @@ export function Moldura({
 				)}
 				{children}
 			</div>
+			{franjas &&
+				(["right-full", "left-full"] as const).map((lado) => (
+					<span
+						key={lado}
+						aria-hidden
+						className={`pointer-events-none absolute ${lado}`}
+						style={{
+							top: "calc(var(--u) * 4)",
+							bottom: "calc(var(--u) * 4)",
+							width: "calc(var(--u) * 3)",
+							background: `repeating-linear-gradient(to bottom, ${franjas} 0 var(--u), transparent var(--u) calc(var(--u) * 2))`,
+						}}
+					/>
+				))}
 			{titulo && (
 				<div
 					className="absolute inset-x-0 flex justify-center"
@@ -228,47 +298,36 @@ const PLACAS = {
 		texto: "text-marfim",
 	},
 	/*
-	 * As placas da sua vez, para a seta de ouro aparecer: cores que não são
-	 * de nenhuma ação (o azul é Passar, o verde Cobrir, o vermelho Sair).
-	 * Roxa: o complemento do ouro, texto em ouro (5,4:1). Marfim: o papel
-	 * das cartas, texto escuro (16,9:1); a seta se destaca pelo contorno.
-	 * Turquesa: o azul-claro com aro de vidro, texto escuro (10,3:1).
+	 * As outras placas vermelhas da sua vez (pedido do dono): bordô, com o
+	 * texto em ouro (7,9:1), e o vermelho vivo, com texto escuro (4,4:1,
+	 * texto de 28 px). A "vermelho" tem texto marfim (5,9:1).
 	 */
-	roxa: {
-		aneis: ["contorno", "ficha-roxo-claro"].map(v),
-		fundo: v("ficha-roxo-base"),
+	bordo: {
+		aneis: ["contorno", "vermelho-sombra"].map(v),
+		fundo: v("vermelho-profundo"),
 		texto: "text-ouro-claro",
 	},
-	marfim: {
-		aneis: ["contorno", "marfim-escuro"].map(v),
-		fundo: v("marfim"),
-		texto: "text-contorno",
-	},
-	turquesa: {
-		aneis: ["contorno", "vidro"].map(v),
-		fundo: v("azul-claro"),
+	viva: {
+		aneis: ["contorno", "ouro-sombra"].map(v),
+		fundo: v("vermelho"),
 		texto: "text-contorno",
 	},
 };
 
-/**
- * A placa "sua vez", para o dono escolher. "Sem placa" é o mesmo sinal da
- * vez dos outros: a seta e o texto em ouro, sem retângulo.
- */
+/** A placa "sua vez": vermelha (pedido do dono), em três tons. */
 export const PLACAS_VEZ = [
-	{ id: "sem", nome: "Sem placa" },
-	{ id: "roxa", nome: "Roxa" },
-	{ id: "marfim", nome: "Marfim" },
-	{ id: "turquesa", nome: "Turquesa" },
+	{ id: "vermelho", nome: "Vermelha" },
+	{ id: "bordo", nome: "Bordô" },
+	{ id: "viva", nome: "Vermelho vivo" },
 ] as const;
 
 export type PlacaVez = (typeof PLACAS_VEZ)[number]["id"];
 
 /**
  * Placa de metal com texto em 28 px: o seu nome e a sua vez na mesa. A
- * vermelha fica para perigo (o guia visual reserva o vermelho para perdas);
- * a sua vez tem a seta de ouro numa placa de outra cor. A pequena (títulos
- * do lobby) tem 8 pixels de texto: 18,7 px no celular, 28 px a partir do
+ * sua vez tem a seta de ouro numa placa vermelha, a pedido do dono (o
+ * guia visual reservava o vermelho para perdas). A pequena (títulos do
+ * lobby) tem 8 pixels de texto: 18,7 px no celular, 28 px a partir do
  * tablet.
  */
 export function Placa({
@@ -423,7 +482,7 @@ export function Valores({
 			</span>
 		);
 	return (
-		<span className="flex flex-wrap items-end gap-x-4 gap-y-1 leading-none tabular-nums">
+		<span className="flex min-w-0 flex-1 flex-wrap items-end justify-around gap-x-(--e-item) gap-y-(--e-linha) leading-none tabular-nums">
 			<span className="pp-grupo-voce">
 				<span className="flex items-center gap-1 text-corpo">
 					<span className={`flex ${icones}`}>
