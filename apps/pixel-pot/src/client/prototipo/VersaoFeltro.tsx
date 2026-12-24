@@ -15,48 +15,7 @@ import {
 	Placa,
 	Valores,
 } from "./Kit.tsx";
-import { Icone, IconeAposta, IconeLider, Pote, Seta } from "./Sprites.tsx";
-
-/** As três propostas de disposição dos outros jogadores. */
-export const DISPOSICOES = [
-	{ id: "fileiras", nome: "Fileiras" },
-	{ id: "redor", nome: "Ao redor" },
-	{ id: "placar", nome: "Placar" },
-] as const;
-
-export type Disposicao = (typeof DISPOSICOES)[number]["id"];
-
-/**
- * Os ajustes de cada disposição, para comparar com a atual:
- * - fileiras: em linha (assento mais baixo, valores numa linha), placas
- *   (cada assento num tampo escuro, mais juntos) e acima e abaixo (metade
- *   em cima do pote, metade embaixo);
- * - ao redor: sempre na borda (decisão do dono), sem ajustes;
- * - placar: listrado (uma faixa escura a cada duas linhas), ícones (a
- *   bolsa e a pilha em cada linha, sem cabeçalho) e pote ao lado.
- */
-export const AJUSTES = {
-	fileiras: [
-		{ id: "atual", nome: "Atual" },
-		{ id: "a", nome: "Em linha" },
-		{ id: "b", nome: "Placas" },
-		{ id: "c", nome: "Acima e abaixo" },
-	],
-	redor: [],
-	placar: [
-		{ id: "atual", nome: "Atual" },
-		{ id: "a", nome: "Listrado" },
-		{ id: "b", nome: "Ícones" },
-		{ id: "c", nome: "Pote ao lado" },
-	],
-} as const;
-
-export type Ajuste = (typeof AJUSTES)[Disposicao][number]["id"];
-
-export type Visual = {
-	disposicao: Disposicao;
-	ajuste: Ajuste;
-};
+import { Icone, IconeLider, Pote, Seta } from "./Sprites.tsx";
 
 /**
  * No celular em pé, o meio da mesa é estreito: o pote vai para uma bandeja
@@ -86,14 +45,12 @@ const NIVEIS = ["pp-apertada", "pp-compacta", "pp-minima", "pp-transborda"];
 
 /**
  * O último degrau: a lista dos outros rola. Para ninguém achar que a lista
- * acaba ali, a altura corta um assento (o de baixo aparece pela metade,
- * cortado a 60% da altura: no meio exato, o corte do assento em linha cai
- * entre o nome e os valores e parece um assento inteiro). A lista entra no
- * Tab, com nome, para rolar pelo teclado.
+ * acaba ali, a altura corta um assento (o de baixo aparece cortado a 60%
+ * da altura). A lista entra no Tab, com nome, para rolar pelo teclado.
  */
 function rolavel(caixa: HTMLElement) {
 	caixa.tabIndex = 0;
-	// A lista das fileiras já tem nome; as outras caixas ganham um aqui.
+	// A caixa ganha um nome, para o leitor de tela dizer o que rola.
 	if (!caixa.hasAttribute("aria-label")) {
 		caixa.dataset.rotulada = "";
 		caixa.setAttribute("role", "region");
@@ -102,14 +59,14 @@ function rolavel(caixa: HTMLElement) {
 	const alto = caixa.clientHeight;
 	const topo = caixa.getBoundingClientRect().top - caixa.scrollTop;
 	let corte = 0;
-	for (const item of caixa.querySelectorAll<HTMLElement>("li, tbody tr")) {
+	for (const item of caixa.querySelectorAll<HTMLElement>("li")) {
 		const r = item.getBoundingClientRect();
 		if (r.height === 0) continue;
 		const meio = r.top - topo + r.height * 0.6;
 		if (meio <= alto && meio > corte) corte = meio;
 	}
-	// Se o pote está dentro da caixa (ao redor, acima e abaixo, pote ao
-	// lado), o corte o esconderia: ali a caixa rola inteira, sem corte.
+	// Se o pote está dentro da caixa (fora do celular em pé), o corte o
+	// esconderia: ali a caixa rola inteira, sem corte.
 	if (corte > 0 && !caixa.querySelector(".pp-area-pote"))
 		caixa.style.maxHeight = `${Math.floor(corte)}px`;
 }
@@ -118,9 +75,8 @@ function rolavel(caixa: HTMLElement) {
  * A mesa vista de cima, na versão Feltro, sempre do tamanho da tela, sem
  * rolagem, em pé ou deitado.
  *
- * - Os outros jogadores ficam numa das três disposições (fileiras, ao
- *   redor da mesa ou placar), para o dono escolher. As fileiras e o placar
- *   têm três ajustes cada; o ao redor fica sempre na borda.
+ * - Os outros jogadores ficam ao redor, sentados na borda da mesa
+ *   (decisão do dono).
  * - O pote fica no centro, com uma pilha da cor de cada jogador que
  *   apostou; se faltar altura, as pilhas somem e fica o valor. No celular
  *   em pé, vai para a bandeja no trilho de cima da mesa.
@@ -132,18 +88,12 @@ function rolavel(caixa: HTMLElement) {
  *   cabe nem no último degrau dá lugar ao "ao redor" de antes, que
  *   recomeça os degraus.
  */
-export function VersaoFeltro({
-	lista,
-	visual,
-}: {
-	lista: Assento[];
-	visual: Visual;
-}) {
+export function VersaoFeltro({ lista }: { lista: Assento[] }) {
 	const [eu, ...outros] = lista;
 	const conteudo = useRef<HTMLDivElement>(null);
 	const celular = useCelular();
 
-	// Mede a cada render (a disposição muda o conteúdo sem mudar o tamanho)
+	// Mede a cada render (o protótipo muda o conteúdo sem mudar o tamanho)
 	// e quando o tamanho muda ou a fonte termina de carregar.
 	useLayoutEffect(() => {
 		const el = conteudo.current;
@@ -203,44 +153,8 @@ export function VersaoFeltro({
 	});
 
 	if (!eu) return null;
-	const { disposicao, ajuste } = visual;
 	const areaPote = celular ? null : <AreaPote lista={lista} />;
 	const seuLugar = <SeuLugar eu={eu} />;
-	// Sem o pote no meio (celular em pé, com a bandeja no trilho), o espaço
-	// que sobra fica embaixo dos outros, e o seu cartão segue no pé da mesa.
-	const poteEmbaixo = (outrosJogadores: ReactNode) => (
-		<>
-			{outrosJogadores}
-			{areaPote ? (
-				<div
-					className="flex flex-1 flex-col"
-					style={{ minHeight: "var(--altura-pote)" }}
-				>
-					{areaPote}
-				</div>
-			) : (
-				<div className="flex-1" />
-			)}
-		</>
-	);
-
-	let mesa: ReactNode;
-	if (disposicao === "redor")
-		mesa = <Borda outros={outros} centro={areaPote} />;
-	else if (disposicao === "fileiras")
-		mesa =
-			ajuste === "c" ? (
-				<AcimaAbaixo outros={outros} centro={areaPote} />
-			) : (
-				poteEmbaixo(<Fileiras outros={outros} ajuste={ajuste} />)
-			);
-	else
-		mesa =
-			ajuste === "c" ? (
-				<PlacarAoLado outros={outros} centro={areaPote} />
-			) : (
-				poteEmbaixo(<Placar outros={outros} ajuste={ajuste} />)
-			);
 
 	return (
 		<div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-4 deitado:grid-cols-[minmax(0,1fr)_17rem] deitado:grid-rows-1">
@@ -258,7 +172,7 @@ export function VersaoFeltro({
 					ref={conteudo}
 					className="pp-conteudo flex min-h-0 flex-1 flex-col gap-(--e-bloco) p-(--e-borda) pt-(--topo-mesa)"
 				>
-					{mesa}
+					<Borda outros={outros} centro={areaPote} />
 					<div className="shrink-0 deitado:hidden">{seuLugar}</div>
 				</div>
 			</Moldura>
@@ -272,84 +186,6 @@ export function VersaoFeltro({
 					<Acoes lista={lista} />
 				</div>
 			</div>
-		</div>
-	);
-}
-
-/**
- * Proposta 1, fileiras: os outros em fileiras centralizadas no alto da
- * mesa, na ordem dos turnos, da esquerda para a direita. Os assentos de
- * uma fileira se alinham por cima: os nomes, sempre numa linha só, ficam
- * na mesma altura.
- */
-function Fileiras({ outros, ajuste }: { outros: Assento[]; ajuste: Ajuste }) {
-	if (ajuste === "a")
-		return (
-			<ol
-				aria-label="Outros jogadores"
-				className="pp-outros pp-fileiras pp-grade-linha grid content-start items-start gap-x-(--e-bloco)"
-			>
-				{outros.map((a) => (
-					<AssentoLinha key={a.apelido} assento={a} />
-				))}
-			</ol>
-		);
-	const placas = ajuste === "b";
-	return (
-		<ol
-			aria-label="Outros jogadores"
-			className={`pp-outros pp-fileiras flex flex-wrap content-start items-start justify-center ${placas ? "pp-com-placas" : "gap-x-(--e-item)"}`}
-		>
-			{outros.map((a) => (
-				<AssentoOutro key={a.apelido} assento={a} placa={placas} />
-			))}
-		</ol>
-	);
-}
-
-/**
- * Fileiras, ajuste "acima e abaixo": metade dos outros numa fileira acima
- * do pote e metade abaixo, entre o pote e você. A ordem dos turnos corre
- * em volta da mesa: em cima da esquerda para a direita, embaixo de volta.
- */
-function AcimaAbaixo({
-	outros,
-	centro,
-}: {
-	outros: Assento[];
-	centro: ReactNode;
-}) {
-	const meio = Math.ceil(outros.length / 2);
-	// Embaixo, as fileiras crescem para cima (flex-wrap-reverse): a fileira
-	// incompleta fica perto do pote, e a cheia perto de você.
-	const fileira = (
-		assentos: Assento[],
-		rotulo: string,
-		quebra = "flex-wrap items-start",
-	) => (
-		<ol
-			aria-label={rotulo}
-			className={`pp-fileiras flex justify-center gap-x-(--e-item) ${quebra}`}
-		>
-			{assentos.map((a) => (
-				<AssentoOutro key={a.apelido} assento={a} />
-			))}
-		</ol>
-	);
-	return (
-		<div className="pp-outros pp-fileiras flex min-h-0 flex-1 flex-col">
-			{fileira(outros.slice(0, meio), "Jogadores do alto da mesa")}
-			<div
-				className="flex min-h-0 flex-1 flex-col"
-				style={{ minHeight: "var(--altura-pote)" }}
-			>
-				{centro}
-			</div>
-			{fileira(
-				outros.slice(meio).reverse(),
-				"Jogadores de baixo da mesa",
-				"flex-wrap-reverse items-start",
-			)}
 		</div>
 	);
 }
@@ -405,7 +241,7 @@ function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 }
 
 /**
- * Proposta 2, ao redor, sempre na borda (decisão do dono): os outros
+ * Os outros ao redor, sempre na borda (decisão do dono): os outros
  * sentados à mesma distância da borda da mesa, como na mesa de verdade,
  * em volta do pote e com o mesmo espaço entre um e outro, na ordem dos
  * turnos a partir de você (embaixo): sobem pela esquerda, cruzam o alto e
@@ -558,162 +394,6 @@ function posicionarBorda(caixa: HTMLElement): boolean {
 type Ponto = { x: number; y: number };
 
 /**
- * Proposta 3, placar: uma linha por jogador, na ordem dos turnos, com o
- * saldo e a aposta em colunas alinhadas à direita, como num placar. É a
- * que mais facilita comparar os valores; a seta da vez aponta da esquerda.
- */
-function Placar({
-	outros,
-	ajuste,
-	className = "pp-outros",
-}: {
-	outros: Assento[];
-	ajuste: Ajuste;
-	className?: string;
-}) {
-	const meio = Math.ceil(outros.length / 2);
-	return (
-		<div className={`@container ${className}`}>
-			<div className="@min-[36rem]:deitado:hidden @min-[36rem]:lg:hidden">
-				<TabelaPlacar assentos={outros} ajuste={ajuste} />
-			</div>
-			{/* Deitado ou no notebook, a altura falta: o placar se divide em
-			    duas colunas, na ordem dos turnos, se a mesa tem largura para
-			    dois nomes inteiros (36rem). Num celular deitado não tem, e a
-			    coluna única rola antes de o nome virar letra solta. */}
-			<div className="hidden grid-cols-2 items-start gap-x-(--e-bloco) @min-[36rem]:deitado:grid @min-[36rem]:lg:grid">
-				<TabelaPlacar assentos={outros.slice(0, meio)} ajuste={ajuste} />
-				<TabelaPlacar assentos={outros.slice(meio)} ajuste={ajuste} />
-			</div>
-		</div>
-	);
-}
-
-/**
- * Placar, ajuste "pote ao lado": com largura (34rem de mesa), o placar fica
- * à esquerda, de cima a baixo, e o pote à direita, com as pilhas; a lista
- * ganha a altura inteira da mesa. Sem largura, é o placar de sempre.
- */
-function PlacarAoLado({
-	outros,
-	centro,
-}: {
-	outros: Assento[];
-	centro: ReactNode;
-}) {
-	return (
-		<div className="pp-outros @container flex min-h-0 flex-1 flex-col">
-			<div className="flex min-h-0 flex-1 flex-col gap-(--e-bloco) @min-[34rem]:flex-row">
-				<Placar
-					outros={outros}
-					ajuste="atual"
-					className="@min-[34rem]:min-w-0 @min-[34rem]:flex-1"
-				/>
-				<div
-					className="flex flex-1 flex-col @min-[34rem]:flex-none @min-[34rem]:basis-2/5"
-					style={{ minHeight: "var(--altura-pote)" }}
-				>
-					{centro}
-				</div>
-			</div>
-		</div>
-	);
-}
-
-/**
- * O placar em tabela. Ajustes: "a" pinta uma faixa escura a cada duas
- * linhas (o olho segue a linha de um lado a outro); "b" põe a bolsa e a
- * pilha da cor do jogador em cada valor e tira o cabeçalho visível, que
- * os ícones já dizem (fica o texto para o leitor de tela).
- */
-function TabelaPlacar({
-	assentos,
-	ajuste,
-}: {
-	assentos: Assento[];
-	ajuste: Ajuste;
-}) {
-	const listrado = ajuste === "a";
-	const icones = ajuste === "b";
-	const celula = "pl-(--e-item) text-right whitespace-nowrap";
-	return (
-		<table
-			className={`w-full border-separate leading-none tabular-nums ${listrado ? "pp-listrado" : ""}`}
-			style={{ borderSpacing: listrado ? "0" : "0 var(--e-linha)" }}
-		>
-			<thead className={icones ? "sr-only" : ""}>
-				<tr className="text-nome text-marfim-sombra">
-					<th colSpan={3} className="text-left font-normal">
-						<span className="sr-only">jogador</span>
-					</th>
-					<th className={`${celula} font-normal`}>saldo</th>
-					<th className={`${celula} font-normal`}>aposta</th>
-				</tr>
-			</thead>
-			<tbody>
-				{assentos.map((a) => {
-					const eliminado = a.situacao === "eliminado";
-					const saiu = a.situacao === "saiu";
-					const apagado = saiu ? "opacity-60" : "";
-					return (
-						<tr key={a.apelido}>
-							<td
-								className="relative p-0"
-								style={{ width: "calc(var(--u) * 8)" }}
-							>
-								{a.vez && (
-									<span className="absolute top-1/2 left-0 -translate-y-1/2 -rotate-90">
-										<Seta />
-									</span>
-								)}
-							</td>
-							<td className="w-0 pr-(--e-linha)">
-								<span className={`flex ${apagado}`}>
-									<MedalhaoDe assento={a} pequeno />
-								</span>
-							</td>
-							<td className="w-full max-w-0">
-								<Nome assento={a} />
-							</td>
-							{eliminado ? (
-								<td colSpan={2} />
-							) : (
-								<>
-									<td
-										className={`${celula} pp-valor-outro font-numero ${saiu ? "text-marfim-sombra" : "text-ouro-claro"}`}
-									>
-										<span className="inline-flex items-center gap-1">
-											{icones && (
-												<span className={`flex ${apagado}`}>
-													<Icone nome="saldoPequeno" pequeno />
-												</span>
-											)}
-											{dinheiro(a.saldo)}
-										</span>
-									</td>
-									<td
-										className={`${celula} pp-valor-outro font-numero ${saiu ? "text-marfim-sombra" : ""}`}
-									>
-										<span className="inline-flex items-center gap-1">
-											{icones && (
-												<span className={`flex ${apagado}`}>
-													<IconeAposta cor={a.cor} pequeno />
-												</span>
-											)}
-											{saiu ? "saiu" : dinheiro(a.aposta)}
-										</span>
-									</td>
-								</>
-							)}
-						</tr>
-					);
-				})}
-			</tbody>
-		</table>
-	);
-}
-
-/**
  * O nome de um dos outros: a chave se for o líder, ouro na vez dele e
  * riscado se foi eliminado. Fica numa linha só, cortado com reticências se
  * não couber (decisão do dono), para os nomes de uma fileira ficarem na
@@ -764,26 +444,22 @@ function SetaAcima() {
 }
 
 /**
- * Um dos outros nas fileiras e ao redor: nome em cima e, embaixo, o
- * medalhão ao lado do saldo e da aposta, alinhados à esquerda. A seta da
- * vez fica centrada no espaço acima do assento, nunca embaixo do medalhão.
- * Com "placa", o assento senta num tampo escuro (ajuste "placas" das
- * fileiras).
+ * Um dos outros: nome em cima e, embaixo, o medalhão ao lado do saldo e
+ * da aposta, alinhados à esquerda. A seta da vez fica centrada no espaço
+ * acima do assento, nunca embaixo do medalhão.
  */
 function AssentoOutro({
 	assento,
-	placa = false,
 	solto = false,
 }: {
 	assento: Assento;
-	placa?: boolean;
 	/** Na borda, quem posiciona o assento é o prototipo.css. */
 	solto?: boolean;
 }) {
 	const eliminado = assento.situacao === "eliminado";
 	return (
 		<li
-			className={`pp-assento ${solto ? "" : "relative"} flex flex-col items-center gap-(--e-linha) text-center ${placa ? "pp-placa-assento" : ""} ${placa && assento.vez ? "pp-vez" : ""}`}
+			className={`pp-assento ${solto ? "" : "relative"} flex flex-col items-center gap-(--e-linha) text-center`}
 		>
 			{assento.vez && <SetaAcima />}
 			<Nome assento={assento} />
@@ -797,30 +473,6 @@ function AssentoOutro({
 				</span>
 				{!eliminado && <Valores assento={assento} />}
 			</span>
-		</li>
-	);
-}
-
-/**
- * Fileiras, ajuste "em linha": o medalhão ao lado do nome e, embaixo, o
- * saldo e a aposta numa linha só. Mais baixo que o assento empilhado, e
- * alinhado à esquerda numa grade, como uma lista de duas colunas no
- * celular. A seta da vez fica em cima do medalhão.
- */
-function AssentoLinha({ assento }: { assento: Assento }) {
-	const eliminado = assento.situacao === "eliminado";
-	return (
-		<li className="relative flex min-w-0 flex-col gap-(--e-linha)">
-			<span className="flex min-w-0 items-center gap-1">
-				<span
-					className={`relative flex shrink-0 ${assento.situacao === "saiu" ? "opacity-60" : ""}`}
-				>
-					{assento.vez && <SetaAcima />}
-					<MedalhaoDe assento={assento} pequeno />
-				</span>
-				<Nome assento={assento} />
-			</span>
-			{!eliminado && <Valores assento={assento} linha />}
 		</li>
 	);
 }

@@ -3,13 +3,7 @@ import "./prototipo.css";
 import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
 import { LobbyFalso } from "./LobbyFalso.tsx";
-import {
-	AJUSTES,
-	type Ajuste,
-	DISPOSICOES,
-	type Disposicao,
-	VersaoFeltro,
-} from "./VersaoFeltro.tsx";
+import { VersaoFeltro } from "./VersaoFeltro.tsx";
 
 type Escolha = {
 	tela: Tela;
@@ -17,8 +11,6 @@ type Escolha = {
 	longos: boolean;
 	suaVez: boolean;
 	voceLider: boolean;
-	disposicao: Disposicao;
-	ajuste: Ajuste;
 };
 
 const TELAS: { id: Tela; nome: string }[] = [
@@ -47,16 +39,6 @@ function lerEscolha(): Escolha {
 		longos: p.get("apelidos") === "longos",
 		suaVez: p.get("vez") !== "outro",
 		voceLider: p.get("lider") === "voce",
-		disposicao:
-			de(
-				DISPOSICOES.map((d) => d.id),
-				p.get("disposicao"),
-			) ?? "fileiras",
-		ajuste:
-			de(
-				AJUSTES.fileiras.map((a) => a.id),
-				p.get("ajuste"),
-			) ?? "atual",
 	};
 }
 
@@ -67,8 +49,6 @@ function gravarEscolha(e: Escolha): void {
 		apelidos: e.longos ? "longos" : "curtos",
 		vez: e.suaVez ? "sua" : "outro",
 		lider: e.voceLider ? "voce" : "outro",
-		disposicao: e.disposicao,
-		ajuste: e.ajuste,
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
@@ -102,15 +82,7 @@ export function Prototipo() {
 			className={`prototipo pp-tapete flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
 		>
 			<Controles escolha={escolha} mudar={mudar} />
-			{escolha.tela === "mesa" && (
-				<VersaoFeltro
-					lista={lista}
-					visual={{
-						disposicao: escolha.disposicao,
-						ajuste: escolha.ajuste,
-					}}
-				/>
-			)}
+			{escolha.tela === "mesa" && <VersaoFeltro lista={lista} />}
 			{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
 			{escolha.tela === "cartas" && <Cartas />}
 		</main>
@@ -139,30 +111,6 @@ function Controles({
 						</Opcao>
 					))}
 				</Grupo>
-				<Grupo titulo="Disposição dos outros">
-					{DISPOSICOES.map((d) => (
-						<Opcao
-							key={d.id}
-							ativa={escolha.disposicao === d.id}
-							ao={() => mudar({ disposicao: d.id })}
-						>
-							{d.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				{AJUSTES[escolha.disposicao].length > 0 && (
-					<Grupo titulo="Ajuste da disposição">
-						{AJUSTES[escolha.disposicao].map((a) => (
-							<Opcao
-								key={a.id}
-								ativa={escolha.ajuste === a.id}
-								ao={() => mudar({ ajuste: a.id })}
-							>
-								{a.nome}
-							</Opcao>
-						))}
-					</Grupo>
-				)}
 				<Grupo titulo="Jogadores">
 					{QUANTIDADES.map((n) => (
 						<Opcao

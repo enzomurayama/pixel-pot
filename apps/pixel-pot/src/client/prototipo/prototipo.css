@@ -414,78 +414,11 @@
 	}
 
 	/*
-	 * Com assentos (fileiras e ao redor), a borda de cima da mesa guarda o
-	 * lugar da seta da primeira fileira: ela nunca encosta no filete.
+	 * A borda de cima da mesa guarda o lugar da seta dos assentos do alto:
+	 * ela nunca encosta no filete.
 	 */
 	.pp-conteudo {
-		--topo-mesa: var(--e-borda);
-	}
-
-	.pp-conteudo:has(.pp-assento, .pp-grade-linha) {
 		--topo-mesa: max(var(--e-borda), calc(var(--u) * 9));
-	}
-
-	/* Fileiras em linha: colunas de no mínimo 62 pixels, duas no celular. */
-	.pp-grade-linha {
-		grid-template-columns: repeat(
-				auto-fill,
-				minmax(min(100%, calc(var(--u) * 62)), 1fr)
-			);
-	}
-
-	/*
-	 * Fileiras em placas: cada assento num tampo de feltro escuro, de cantos
-	 * chanfrados de 1 pixel. O tampo separa os assentos, então eles ficam a
-	 * 2 pixels um do outro. Na vez, o tampo ganha um aro de ouro.
-	 */
-	.pp-com-placas {
-		column-gap: calc(var(--u) * 2);
-	}
-
-	.pp-placa-assento {
-		--sombra: var(--color-feltro-fundo);
-		isolation: isolate;
-		padding: calc(var(--u) * 3) calc(var(--u) * 2);
-	}
-
-	.pp-placa-assento::before,
-	.pp-placa-assento::after {
-		content: "";
-		position: absolute;
-		z-index: -1;
-		background: var(--color-feltro-sombra);
-		clip-path: polygon(
-			var(--u) 0,
-			calc(100% - var(--u)) 0,
-			100% var(--u),
-			100% calc(100% - var(--u)),
-			calc(100% - var(--u)) 100%,
-			var(--u) 100%,
-			0 calc(100% - var(--u)),
-			0 var(--u)
-		);
-	}
-
-	.pp-placa-assento::before {
-		inset: 0;
-	}
-
-	.pp-placa-assento::after {
-		inset: var(--u);
-	}
-
-	.pp-placa-assento.pp-vez::before {
-		background: var(--color-ouro-claro);
-	}
-
-	/* Placar listrado: uma faixa escura a cada duas linhas. */
-	.pp-listrado tbody td {
-		padding-block: calc(var(--u) * 2);
-	}
-
-	.pp-listrado tbody tr:nth-child(odd) {
-		--sombra: var(--color-feltro-fundo);
-		background: var(--color-feltro-sombra);
 	}
 
 	/*
