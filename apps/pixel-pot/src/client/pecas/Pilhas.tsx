@@ -13,7 +13,8 @@ const TAMANHOS = {
 
 /**
  * Uma pilha por jogador, da cor dele, com a altura pelo valor. Elas alternam
- * entre a fileira de trás e a da frente, para 10 caberem sem ficar largo.
+ * entre a fileira de trás e a da frente, para 10 caberem sem ficar largo. A
+ * margem transparente das fichas, com o `contain`, não conta na largura.
  */
 export function Pilhas({
 	pilhas,
@@ -39,7 +40,7 @@ export function Pilhas({
 	return (
 		<span
 			aria-hidden
-			className="sombra flex shrink-0 items-end"
+			className="sombra flex shrink-0 items-end contain-layout"
 			style={{ width: u((comValor.length - 1) * passo + largura) }}
 		>
 			{/* As de trás primeiro, para as da frente ficarem por cima. */}

@@ -32,19 +32,27 @@ export function Moldura({
 			className={`relative isolate ${className}`}
 			style={espaco === null ? undefined : { padding: u(aneis + espaco) }}
 		>
+			{/*
+			 * Uma caixa só para a peça, com o tamanho que o encaixe escreveu nela:
+			 * com o `contain`, a sobra não conta como conteúdo que transborda.
+			 */}
 			<span
-				ref={peca}
 				aria-hidden
-				className="arte -z-10 pointer-events-none absolute top-0 left-0 box-border block size-full bg-clip-padding"
-				style={{
-					...(textura === undefined ? {} : fundoDeLadrilho(textura)),
-					borderStyle: "solid",
-					borderColor: "transparent",
-					borderWidth: u(fatia),
-					borderImage: `url("${url}") ${corte}${textura === undefined ? " fill" : ""} stretch`,
-				}}
+				className="-z-10 pointer-events-none absolute inset-0 block contain-layout"
 			>
-				{nome === "couro" && <Costura recuo={aneis + 2 - fatia} />}
+				<span
+					ref={peca}
+					className="arte absolute top-0 left-0 box-border block size-full bg-clip-padding"
+					style={{
+						...(textura === undefined ? {} : fundoDeLadrilho(textura)),
+						borderStyle: "solid",
+						borderColor: "transparent",
+						borderWidth: u(fatia),
+						borderImage: `url("${url}") ${corte}${textura === undefined ? " fill" : ""} stretch`,
+					}}
+				>
+					{nome === "couro" && <Costura recuo={aneis + 2 - fatia} />}
+				</span>
 			</span>
 			{children}
 		</div>
