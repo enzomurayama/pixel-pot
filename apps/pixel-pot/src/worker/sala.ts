@@ -117,14 +117,16 @@ export class Sala extends Server {
 		}
 		const { estado } = carga;
 		const agora = Date.now();
-		if (agora >= (this.persistencia.lerLimpeza() ?? agora + SEM_ATIVIDADE)) {
-			const haJogador = this.#conectados().some((id) => sentado(estado, id));
-			if (!haJogador) {
+		const limpeza = this.persistencia.lerLimpeza();
+		if (limpeza !== null && agora >= limpeza.horario) {
+			// As conexões podem sumir sem passar pelo onClose, como num deploy. Se
+			// a última notícia era de gente na sala, a hora recomeça.
+			if (!limpeza.comJogador && !this.#haJogador(estado)) {
 				await this.persistencia.descartar();
 				this.#recusarTodas("SALA_EXPIRADA");
 				return;
 			}
-			this.persistencia.marcarLimpeza(agora + SEM_ATIVIDADE);
+			this.#marcarLimpeza(estado);
 		}
 		const prazo = proximoPrazo(estado);
 		if (prazo === null || agora < prazo) {
@@ -162,14 +164,18 @@ export class Sala extends Server {
 			return;
 		}
 		if (lida.data.tipo === "RECONECTAR") {
-			this.#reconectar(conexao, carga.estado, lida.data.token);
+			await this.#reconectar(conexao, carga.estado, lida.data.token);
 			return;
 		}
 		await this.#aplicar(conexao, carga.estado, lida.data);
 	}
 
 	/** SALA-08: o token da sessão liga a conexão de volta ao assento. */
-	#reconectar(conexao: Conexao, estado: Estado, token: string): void {
+	async #reconectar(
+		conexao: Conexao,
+		estado: Estado,
+		token: string,
+	): Promise<void> {
 		const idJogador = this.persistencia.jogadorDaSessao(token);
 		if (idJogador === null || !sentado(estado, idJogador)) {
 			this.#enviar(conexao, {
@@ -181,6 +187,7 @@ export class Sala extends Server {
 		}
 		conexao.setState({ idJogador });
 		this.#enviarVisao(conexao, estado);
+		await this.#registrarAtividade(estado);
 	}
 
 	/**
@@ -286,17 +293,24 @@ export class Sala extends Server {
 
 	/** Adia a limpeza da sala (SALA-13) e marca o próximo alarme. */
 	async #registrarAtividade(estado: Estado): Promise<void> {
-		this.persistencia.marcarLimpeza(Date.now() + SEM_ATIVIDADE);
+		this.#marcarLimpeza(estado);
 		await this.#agendar(estado);
+	}
+
+	/** Marca a limpeza para daqui a uma hora e devolve o horário. */
+	#marcarLimpeza(estado: Estado): number {
+		const horario = Date.now() + SEM_ATIVIDADE;
+		this.persistencia.marcarLimpeza({
+			horario,
+			comJogador: this.#haJogador(estado),
+		});
+		return horario;
 	}
 
 	/** ARQ-08: um só alarme, para o prazo mais próximo. */
 	async #agendar(estado: Estado): Promise<void> {
-		let limpeza = this.persistencia.lerLimpeza();
-		if (limpeza === null) {
-			limpeza = Date.now() + SEM_ATIVIDADE;
-			this.persistencia.marcarLimpeza(limpeza);
-		}
+		const limpeza =
+			this.persistencia.lerLimpeza()?.horario ?? this.#marcarLimpeza(estado);
 		await this.ctx.storage.setAlarm(
 			Math.min(limpeza, proximoPrazo(estado) ?? limpeza),
 		);
@@ -328,6 +342,11 @@ export class Sala extends Server {
 			Array.from(this.getConnections<EstadoConexao>(), idJogadorDe),
 		);
 		return [...ids];
+	}
+
+	/** Se alguém com assento está conectado; um visitante não conta (SALA-13). */
+	#haJogador(estado: Estado): boolean {
+		return this.#conectados().some((id) => sentado(estado, id));
 	}
 
 	#recusar(

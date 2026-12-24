@@ -18,6 +18,7 @@ import {
 } from "@pixel-pot/engine";
 import { getServerByName } from "partyserver";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Limpeza } from "./persistencia.ts";
 import type { Sala } from "./sala.ts";
 
 const BASE = "http://localhost";
@@ -1044,6 +1045,31 @@ describe("ARQ-08 o alarme único da sala", () => {
 		await fechar(idSala, [enzo]);
 
 		await expect.poll(() => alarmeDa(idSala)).toBe(saida + HORA);
+		await dispararAlarme(idSala);
+		expect((await gravadoEm(idSala)).tabelas).toEqual([]);
+	});
+
+	it("SALA-13: se as conexões somem sem aviso, a sala ainda espera uma hora", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const stub = await stubDa(idSala);
+		const comJogador = await runInDurableObject(stub, (sala: Sala) =>
+			sala.persistencia.lerLimpeza(),
+		);
+		await fechar(idSala, [enzo]);
+		// Como num deploy: a última notícia ainda é a de um jogador conectado.
+		await runInDurableObject(stub, (sala: Sala) => {
+			sala.persistencia.marcarLimpeza(comJogador as Limpeza);
+		});
+
+		const agora = await dispararAlarme(idSala);
+		expect(await alarmeDa(idSala)).toBe(agora + HORA);
+		expect((await gravadoEm(idSala)).tabelas).not.toEqual([]);
+
 		await dispararAlarme(idSala);
 		expect((await gravadoEm(idSala)).tabelas).toEqual([]);
 	});

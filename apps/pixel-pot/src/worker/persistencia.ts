@@ -11,7 +11,17 @@ export type Evento = {
 	versao: number;
 };
 
-/** Onde fica o prazo da limpeza, fora das três tabelas. */
+/** O prazo da limpeza da sala (SALA-13). */
+export type Limpeza = {
+	horario: number;
+	/**
+	 * Quando ele foi marcado, havia jogador conectado. Se no horário não há
+	 * mais, e nada avisou da saída, não se sabe desde quando a sala está vazia.
+	 */
+	comJogador: boolean;
+};
+
+/** Onde fica a limpeza, fora das três tabelas. */
 const CHAVE_LIMPEZA = "limpeza";
 
 /** Um token de sessão (SALA-08): token → id do jogador. */
@@ -141,12 +151,12 @@ export class Persistencia {
 	 * É um prazo só do servidor, fora do estado do engine; null numa sala que
 	 * ainda não o tem.
 	 */
-	lerLimpeza(): number | null {
-		return this.#storage.kv.get<number>(CHAVE_LIMPEZA) ?? null;
+	lerLimpeza(): Limpeza | null {
+		return this.#storage.kv.get<Limpeza>(CHAVE_LIMPEZA) ?? null;
 	}
 
-	marcarLimpeza(horario: number): void {
-		this.#storage.kv.put(CHAVE_LIMPEZA, horario);
+	marcarLimpeza(limpeza: Limpeza): void {
+		this.#storage.kv.put(CHAVE_LIMPEZA, limpeza);
 	}
 
 	/**
