@@ -10,10 +10,10 @@ import {
 import { type ReactNode, useState } from "react";
 import { dinheiro } from "../dinheiro.ts";
 import { Botao } from "../pecas/Botao.tsx";
-import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
-import { ListaDeSaldos, NomeRiscavel } from "./ListaDeSaldos.tsx";
+import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
+import { Depois } from "./Depois.tsx";
 import { Valor } from "./pedidos.tsx";
 import { jogadorDe, nomes } from "./resultado.ts";
 
@@ -229,78 +229,20 @@ function Candidato({
 	if (jogador === undefined) {
 		return null;
 	}
-	const eliminado = depois?.eliminado ?? false;
 	return (
-		<Botao
+		<BotaoDoJogador
+			jogador={jogador}
+			eliminado={depois?.eliminado ?? false}
 			cor={marcado ? "verde" : "cinza"}
 			aria-pressed={marcado}
 			onClick={aoTocar}
-			className="flex min-w-0 items-center gap-2 px-2 py-1 text-left"
 		>
-			<Medalhao
-				apelido={jogador.apelido}
-				cor={jogador.cor}
-				eliminado={eliminado}
-				pequeno
-			/>
-			<span className="flex min-w-0 flex-col gap-1">
-				<NomeRiscavel riscado={eliminado} className="text-legenda">
-					{jogador.apelido}
-				</NomeRiscavel>
-				{depois && (
-					<span className="tabular-nums">
-						<span className="sr-only">fica com </span>
-						{dinheiro(depois.saldo)}
-					</span>
-				)}
-			</span>
-		</Botao>
-	);
-}
-
-/**
- * O saldo de cada um depois da liquidação (CONF-03), e o que vem em seguida:
- * o próximo ante, já descontado, ou o fim da partida.
- */
-function Depois({
-	visao,
-	mesa,
-	saldos,
-	menos = [],
-}: {
-	visao: VisaoJogador;
-	mesa: VisaoMesa;
-	saldos: readonly SaldoDaLiquidacao[];
-	/** Quem o modal já mostra em outro lugar. */
-	menos?: readonly IdJogador[];
-}) {
-	const linhas = saldos.filter(
-		({ id }) =>
-			!menos.includes(id) &&
-			mesa.lugares.some(
-				(lugar) => lugar.id === id && lugar.situacao !== "ELIMINADO",
-			),
-	);
-	const vencem = saldos.filter(({ vence }) => vence).map(({ id }) => id);
-	return (
-		<>
-			{linhas.length > 0 && (
-				<ListaDeSaldos
-					visao={visao}
-					mesa={mesa}
-					rotulo="Saldo de cada um depois"
-					linhas={linhas.map(({ id, saldo, eliminado }) => ({
-						id,
-						valor: saldo,
-						eliminado,
-					}))}
-				/>
+			{depois && (
+				<span className="tabular-nums">
+					<span className="sr-only">fica com </span>
+					{dinheiro(depois.saldo)}
+				</span>
 			)}
-			<p className="text-legenda text-marfim-sombra">
-				{vencem.length > 0
-					? `A partida acaba: ${nomes(visao, mesa, vencem)} ${vencem.length > 1 ? "vencem" : "vence"}.`
-					: `Já com o ante da próxima rodada, ${dinheiro(visao.configuracao.valorMinimo)}.`}
-			</p>
-		</>
+		</BotaoDoJogador>
 	);
 }

@@ -18,6 +18,7 @@ export function ListaDeSaldos({
 	rotulo,
 	linhas,
 	sinal = "",
+	className,
 }: {
 	visao: VisaoJogador;
 	mesa: VisaoMesa;
@@ -26,11 +27,15 @@ export function ListaDeSaldos({
 	linhas: readonly LinhaDeSaldo[];
 	/** Antes de cada valor: "+" para o que alguém recebe. */
 	sinal?: string;
+	className?: string;
 }) {
 	return (
 		<ul
 			aria-label={rotulo}
-			className="grid grid-cols-2 gap-x-3 gap-y-2 text-left leading-none deitado:grid-cols-3"
+			className={cn(
+				"grid grid-cols-2 gap-x-3 gap-y-2 text-left leading-none deitado:grid-cols-3",
+				className,
+			)}
 		>
 			{linhas.map(({ id, valor, eliminado }) => {
 				const jogador = jogadorDe(visao, mesa, id);
