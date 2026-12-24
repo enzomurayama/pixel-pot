@@ -3,21 +3,44 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { sprites } from "./sprites/plugin.ts";
+import { catalogoDeTeste } from "./nitidez/catalogo.ts";
+import { type Arte, sprites } from "./sprites/plugin.ts";
 import { catalogo } from "./src/client/arte/catalogo.ts";
 
 const caminho = (relativo: string) =>
 	fileURLToPath(new URL(relativo, import.meta.url));
 
-export default defineConfig({
-	plugins: [
-		sprites({
-			tema: caminho("src/client/tema.css"),
-			arte: [{ pasta: caminho("src/client/arte"), catalogo }],
+const arteDoJogo: Arte = { pasta: caminho("src/client/arte"), catalogo };
+const arteDeTeste: Arte = {
+	pasta: caminho("nitidez/arte"),
+	catalogo: catalogoDeTeste,
+};
+
+/**
+ * O app, com o Worker, e a página do teste de nitidez (E-47): no dev, ela
+ * está em /nitidez/; no build, só sai com `--mode nitidez`, sem o Worker.
+ */
+export default defineConfig(({ command, mode }) => {
+	const nitidez = mode === "nitidez";
+	return {
+		plugins: [
+			sprites({
+				tema: caminho("src/client/tema.css"),
+				arte:
+					nitidez || command === "serve"
+						? [arteDoJogo, arteDeTeste]
+						: [arteDoJogo],
+			}),
+			react(),
+			tailwindcss(),
+			nitidez ? null : cloudflare(),
+		],
+		resolve: { tsconfigPaths: true },
+		...(nitidez && {
+			build: {
+				outDir: "dist-nitidez",
+				rollupOptions: { input: caminho("nitidez/index.html") },
+			},
 		}),
-		react(),
-		tailwindcss(),
-		cloudflare(),
-	],
-	resolve: { tsconfigPaths: true },
+	};
 });

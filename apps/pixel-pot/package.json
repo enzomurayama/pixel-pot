@@ -5,6 +5,8 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
+		"build:nitidez": "vite build --mode nitidez",
+		"preview:nitidez": "vite preview --mode nitidez",
 		"preview": "vite preview",
 		"typecheck": "tsc --noEmit -p tsconfig.client.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json"
 	},
