@@ -48,6 +48,7 @@ export function Sala({ idSala }: { idSala: string }) {
 					visao={estado.visao}
 					mesa={estado.visao.mesa}
 					reconectando={reconectando}
+					bloqueado={!podeEnviar(estado)}
 				/>
 			) : (
 				<Conectando />

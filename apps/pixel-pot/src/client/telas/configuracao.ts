@@ -5,7 +5,7 @@ import {
 	saldoInicialCurto,
 	saldoInicialPadrao,
 } from "@pixel-pot/engine";
-import { dinheiro } from "../dinheiro.ts";
+import { dinheiro, inteiroDigitado } from "../dinheiro.ts";
 
 /*
  * O formulário da configuração da sala, sem a tela: os campos são o texto que
@@ -34,17 +34,6 @@ export function formularioDe(configuracao: Configuracao): Formulario {
 }
 
 /**
- * Um inteiro digitado, com ou sem os pontos de milhar; null se não for um.
- * O ponto só vale separando milhares: "2.5" não é 25.
- */
-function inteiro(texto: string): number | null {
-	const limpo = texto.trim();
-	return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(limpo)
-		? Number(limpo.replaceAll(".", ""))
-		: null;
-}
-
-/**
  * Muda um campo. O saldo inicial acompanha o valor mínimo no padrão, 50 vezes
  * ele (SALA-15), até o líder escolher um.
  */
@@ -54,7 +43,7 @@ export function mudarCampo(
 	texto: string,
 ): Formulario {
 	const novos = { ...campos, [campo]: texto };
-	const minimo = inteiro(texto);
+	const minimo = inteiroDigitado(texto);
 	if (campo === "valorMinimo" && !saldoEscolhido && minimo !== null) {
 		novos.saldoInicial = String(saldoInicialPadrao(minimo));
 	}
@@ -72,7 +61,7 @@ export function faixaDo(campo: Campo, campos: Campos): string {
 		case "valorMinimo":
 			return `De ${valorMinimo.minimo} a ${dinheiro(valorMinimo.maximo)}`;
 		case "saldoInicial":
-			return `De ${dinheiro((inteiro(campos.valorMinimo) ?? 0) + 1)} a ${dinheiro(saldoInicial.maximo)}`;
+			return `De ${dinheiro((inteiroDigitado(campos.valorMinimo) ?? 0) + 1)} a ${dinheiro(saldoInicial.maximo)}`;
 		case "tempoTurno":
 			return `De ${tempoTurno.minimo} a ${tempoTurno.maximo} segundos`;
 	}
@@ -96,9 +85,9 @@ export type Leitura = {
 
 export function lerCampos(campos: Campos): Leitura {
 	const lida = esquemaConfiguracao.safeParse({
-		valorMinimo: inteiro(campos.valorMinimo),
-		saldoInicial: inteiro(campos.saldoInicial),
-		tempoTurno: inteiro(campos.tempoTurno),
+		valorMinimo: inteiroDigitado(campos.valorMinimo),
+		saldoInicial: inteiroDigitado(campos.saldoInicial),
+		tempoTurno: inteiroDigitado(campos.tempoTurno),
 	});
 	return lida.success
 		? {
