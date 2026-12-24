@@ -86,6 +86,12 @@ describe("ORD-01 os outros em volta da mesa", () => {
 		}
 	});
 
+	it("os dois lados não se cobrem, mesmo com um só no alto", () => {
+		// Um saldo de 7 dígitos deixa o assento com quase metade da mesa.
+		const largos = { ...emPe, assento: { largura: 170, altura: 60 } };
+		expect(sentarNaBorda(3, largos)).toBeNull();
+	});
+
 	it("não cabe: a borda desiste, em vez de sobrepor os assentos", () => {
 		expect(sentarNaBorda(9, { ...emPe, altura: 200 })).toBeNull();
 		// Cabem os assentos, mas não o pote no meio deles.

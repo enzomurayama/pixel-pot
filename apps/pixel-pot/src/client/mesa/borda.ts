@@ -45,13 +45,14 @@ export function sentarNaBorda(
 	medidas: MedidasDaBorda,
 ): Borda | null {
 	const { largura, altura, recuo, assento, folga, pote } = medidas;
+	const entreOsLados = largura - (recuo + assento.largura) * 2;
 	let melhor: Borda | null = null;
 	let menorNota = Number.POSITIVE_INFINITY;
 	// Os lados têm sempre o mesmo número: o alto muda de dois em dois.
 	for (let noAlto = quantos % 2; noAlto <= quantos; noAlto += 2) {
 		const porLado = (quantos - noAlto) / 2;
 		const vagas = vagasDoU(noAlto, porLado, medidas);
-		if (vagas === null) {
+		if (vagas === null || (porLado > 0 && entreOsLados < folga)) {
 			continue;
 		}
 		const espacos = espacosEntre(vagas, medidas);

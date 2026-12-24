@@ -16,6 +16,7 @@
 		--e-borda: calc(var(--u) * 8);
 		/* A largura do assento dos outros: fixa, para as fileiras alinharem. */
 		--assento: calc(var(--u) * 56);
+		--assento-minimo: 0px;
 		/* O alto da mesa guarda o lugar da seta de quem se senta nele. */
 		padding: max(var(--e-borda), calc(var(--u) * 9)) var(--e-borda)
 			var(--e-borda);
@@ -39,10 +40,13 @@
 		padding: calc(var(--u) * 5) calc(var(--u) * 8);
 	}
 
-	/* No notebook, os nomes têm no mínimo 28 px, e o assento acompanha. */
+	/*
+	 * No notebook, os nomes têm no mínimo 28 px, e o assento acompanha, em
+	 * todos os degraus.
+	 */
 	@media (min-width: 1024px) {
 		.mesa {
-			--assento: max(calc(var(--u) * 56), 160px);
+			--assento-minimo: 160px;
 		}
 	}
 
@@ -94,7 +98,7 @@
 	 */
 	.assento {
 		width: max-content;
-		min-width: var(--assento);
+		min-width: max(var(--assento), var(--assento-minimo));
 	}
 
 	.assento-nome {
@@ -163,8 +167,13 @@
 		font-size: var(--text-titulo);
 	}
 
+	/* Some só da vista: o leitor de tela ainda diz qual número é qual. */
 	.mesa-compacta .cartao-rotulo {
-		display: none;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	/* Um valor de muitos dígitos encolhe os dois números, para caberem. */

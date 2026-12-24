@@ -8,8 +8,9 @@ import { type Borda, sentarNaBorda } from "./borda.ts";
  *
  * As caixas se acham pelo atributo: `data-mesa`, `data-borda` (os outros em
  * volta), `data-reserva` (a disposição de quando a borda não cabe),
- * `data-centro` (o lugar do pote), `data-pilhas` e `data-valores` (o saldo e a
- * aposta do seu cartão, que com o celular deitado fica fora da mesa).
+ * `data-centro` (o lugar do pote), `data-pilhas` (as fichas do pote, no meio ou
+ * na bandeja) e `data-valores` (o saldo e a aposta do seu cartão, que com o
+ * celular deitado fica fora da mesa).
  */
 
 /**
@@ -31,7 +32,10 @@ const passaNaLargura = (caixa: HTMLElement) =>
 const passaNaAltura = (caixa: HTMLElement) =>
 	caixa.scrollHeight > caixa.clientHeight + TOLERANCIA;
 
-/** Aperta a mesa até caber, a cada mudança de conteúdo, tamanho ou fonte. */
+/**
+ * Aperta a mesa até caber, a cada mudança de conteúdo, de tamanho, de fonte ou
+ * de densidade, que o pecas/pixel.ts escreve no estilo do :root.
+ */
 export function useAperto(raiz: RefObject<HTMLElement | null>): void {
 	// Sem dependências: todo render pode ter mudado o conteúdo.
 	useLayoutEffect(() => {
@@ -48,9 +52,14 @@ export function useAperto(raiz: RefObject<HTMLElement | null>): void {
 		const medir = () => apertar(current);
 		const observador = new ResizeObserver(medir);
 		observador.observe(current);
+		const densidade = new MutationObserver(medir);
+		densidade.observe(document.documentElement, {
+			attributeFilter: ["style"],
+		});
 		document.fonts.addEventListener("loadingdone", medir);
 		return () => {
 			observador.disconnect();
+			densidade.disconnect();
 			document.fonts.removeEventListener("loadingdone", medir);
 		};
 	}, [raiz]);
@@ -65,6 +74,7 @@ function apertar(raiz: HTMLElement): void {
 		return;
 	}
 	const rolagem = reserva.scrollTop;
+	const comFoco = document.activeElement === reserva;
 	reserva.style.maxHeight = "";
 	reserva.removeAttribute("tabindex");
 
@@ -101,13 +111,17 @@ function apertar(raiz: HTMLElement): void {
 		mostrar(reserva, borda);
 		if (!descer(cabeNaMesa)) {
 			rolar(reserva, rolagem);
+			// Escondida durante a medida, ela perdeu o foco de quem a rolava.
+			if (comFoco) {
+				reserva.focus({ preventScroll: true });
+			}
 		}
 	}
 	if (valores !== null && !mesa.contains(valores)) {
 		caberNoCartao(valores, true);
 	}
 	// Fichas nunca encolhem: as pilhas que não cabem na largura somem.
-	for (const pilhas of mesa.querySelectorAll<HTMLElement>("[data-pilhas]")) {
+	for (const pilhas of raiz.querySelectorAll<HTMLElement>("[data-pilhas]")) {
 		pilhas.hidden = false;
 		pilhas.hidden = passaNaLargura(pilhas);
 	}

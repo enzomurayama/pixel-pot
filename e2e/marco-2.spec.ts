@@ -40,6 +40,23 @@ function aPartirDoPrimeiro<T>(ordem: readonly T[], primeiro: T): T[] {
 	return [...ordem.slice(inicio), ...ordem.slice(0, inicio)];
 }
 
+/** Onde cada um dos outros está sentado. */
+function lugares(pagina: Page) {
+	return outros(pagina).evaluateAll((assentos) =>
+		assentos.map((assento) => {
+			const { x, y, width, height } = assento.getBoundingClientRect();
+			return { x, y, width, height };
+		}),
+	);
+}
+
+/** Uma fonte que chega faz a mesa se medir outra vez. */
+function medirDeNovo(pagina: Page) {
+	return pagina.evaluate(() => {
+		document.fonts.dispatchEvent(new Event("loadingdone"));
+	});
+}
+
 /** Os pares de lugares que se cobrem, só com a parte que aparece de cada um. */
 async function sobreposicoes(pagina: Page): Promise<string[]> {
 	const cartao = await seuLugar(pagina).elementHandle();
@@ -201,8 +218,28 @@ test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, 
 			await semRolagem(lider);
 			// A medida espera a mesa se acomodar à tela nova.
 			await expect.poll(() => sobreposicoes(lider)).toEqual([]);
+			// As 10 pilhas do pote aparecem, também na bandeja do celular em pé.
+			if (height > width) {
+				await expect(
+					lider.locator("[data-pilhas]").filter({ visible: true }),
+				).toHaveCount(1);
+			}
+			// A medida não depende da anterior: refeita, dá a mesma mesa.
+			const antes = await lugares(lider);
+			await medirDeNovo(lider);
+			expect(await lugares(lider)).toEqual(antes);
 		});
 	}
+
+	// No menor celular, a lista rola, e uma medida nova não tira o foco dela.
+	await lider.setViewportSize({ width: 360, height: 640 });
+	const lista = lider.getByRole("group", {
+		name: "Outros jogadores, na ordem da mesa",
+	});
+	await expect(lista).toHaveAttribute("tabindex", "0");
+	await lista.focus();
+	await medirDeNovo(lider);
+	await expect(lista).toBeFocused();
 });
 
 test("CONF-02: Voltar e Esc fecham sem fazer nada, e devolvem o foco a quem abriu", async ({

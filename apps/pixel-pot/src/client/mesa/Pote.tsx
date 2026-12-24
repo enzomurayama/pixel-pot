@@ -26,9 +26,15 @@ export function PoteNoMeio({ valor, assentos }: Props) {
  */
 export function Bandeja({ valor, assentos }: Props) {
 	return (
-		<Moldura nome="bandeja" espaco={null} className="bandeja sombra-grande">
+		<Moldura
+			nome="bandeja"
+			espaco={null}
+			className="bandeja sombra-grande min-w-0"
+		>
 			<div className="flex items-center gap-3 [--sombra:var(--color-feltro-fundo)]">
-				<Pilhas pilhas={pilhasDe(assentos)} pequenas />
+				<span data-pilhas className="flex min-w-0">
+					<Pilhas pilhas={pilhasDe(assentos)} pequenas />
+				</span>
 				<ValorDoPote valor={valor} />
 			</div>
 		</Moldura>
@@ -46,7 +52,7 @@ function pilhasDe(assentos: readonly Assento[]) {
 
 function ValorDoPote({ valor }: { valor: number }) {
 	return (
-		<span className="flex items-center gap-2 leading-none">
+		<span className="flex shrink-0 items-center gap-2 leading-none">
 			<Sprite nome="moeda" caixa={10} className="sombra" />
 			<span className="texto-contorno text-ouro-claro text-titulo tabular-nums">
 				<span className="sr-only">Pote: </span>
