@@ -4,27 +4,83 @@ import {
 	entrar,
 	jogadores,
 	salaCom,
+	semRolagem,
 	semRolagemLateral,
 } from "./ajuda.ts";
 
-/** A ordem sorteada, na tela da partida. */
-function ordemDaMesa(pagina: Page) {
+/** Os outros em volta da mesa, na ordem dos turnos a partir de quem olha. */
+function outros(pagina: Page) {
 	return pagina
-		.getByRole("list", { name: "Ordem da mesa" })
+		.getByLabel("Outros jogadores, na ordem da mesa")
 		.getByRole("listitem");
 }
 
-/** O texto de cada lugar, sem a marca de quem olha. */
-function apelidosESaldos(pagina: Page) {
-	return ordemDaMesa(pagina).evaluateAll((lugares) =>
-		lugares.map((lugar) => lugar.textContent?.replace(/\s*você/, "")),
+function seuLugar(pagina: Page) {
+	return pagina.getByRole("region", { name: "Seu lugar" });
+}
+
+function pote(pagina: Page) {
+	return pagina.getByText(/^Pote: \d/).filter({ visible: true });
+}
+
+/** A volta da mesa, de quem olha até quem fica à direita dele. */
+async function volta(pagina: Page, apelidos: readonly string[]) {
+	const textos = [
+		await seuLugar(pagina).innerText(),
+		...(await outros(pagina).allInnerTexts()),
+	];
+	return textos.map((texto) =>
+		apelidos.find((apelido) => texto.includes(apelido)),
 	);
+}
+
+/** A mesma volta, a partir do primeiro da lista de apelidos. */
+function aPartirDoPrimeiro<T>(ordem: readonly T[], primeiro: T): T[] {
+	const inicio = ordem.indexOf(primeiro);
+	return [...ordem.slice(inicio), ...ordem.slice(0, inicio)];
+}
+
+/** Os pares de lugares que se cobrem, só com a parte que aparece de cada um. */
+async function sobreposicoes(pagina: Page): Promise<string[]> {
+	const cartao = await seuLugar(pagina).elementHandle();
+	return outros(pagina).evaluateAll((assentos, doCartao) => {
+		const lugares = assentos.map((assento) => {
+			const { left, right, top, bottom } = assento.getBoundingClientRect();
+			// A lista que rola corta os assentos na borda dela.
+			const lista = assento.closest("[data-reserva]");
+			const corte = lista?.getBoundingClientRect().bottom ?? bottom;
+			return {
+				nome: assento.textContent,
+				left,
+				right,
+				top,
+				bottom: Math.min(bottom, corte),
+			};
+		});
+		const { left, right, top, bottom } = (
+			doCartao as HTMLElement
+		).getBoundingClientRect();
+		lugares.push({ nome: "o seu", left, right, top, bottom });
+		return lugares.flatMap((a, i) =>
+			lugares
+				.slice(i + 1)
+				.filter(
+					(b) =>
+						a.left < b.right - 1 &&
+						b.left < a.right - 1 &&
+						a.top < b.bottom - 1 &&
+						b.top < a.bottom - 1,
+				)
+				.map((b) => `${a.nome} e ${b.nome}`),
+		);
+	}, cartao);
 }
 
 test("Marco 2: o líder configura a sala, começa o jogo pelo modal, e todos veem a partida", async ({
 	browser,
 }) => {
-	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Conceição Sá"]);
+	const apelidos = ["Enzo", "Ana", "Conceição Sá"] as const;
+	const { paginas } = await salaCom(browser, apelidos);
 	const [enzo, ana] = paginas as [Page, Page, Page];
 
 	// Só o líder tem as ações da sala.
@@ -62,13 +118,21 @@ test("Marco 2: o líder configura a sala, começa o jogo pelo modal, e todos vee
 	await expect(modal.getByRole("button", { name: "Voltar" })).toBeFocused();
 	await modal.getByRole("button", { name: "Começar" }).click();
 
-	// ORD-01: a mesma ordem sorteada em todos os aparelhos, com o ante pago.
-	await expect(ordemDaMesa(enzo)).toHaveCount(3);
-	const ordem = await apelidosESaldos(enzo);
-	for (const pagina of paginas) {
-		await expect(ordemDaMesa(pagina)).toContainText(["179", "179", "179"]);
-		expect(await apelidosESaldos(pagina)).toEqual(ordem);
-		await semRolagemLateral(pagina);
+	// APO-11: o ante saiu do saldo de cada um e está no pote.
+	for (const [i, pagina] of paginas.entries()) {
+		await expect(seuLugar(pagina)).toContainText(apelidos[i] ?? "");
+		await expect(seuLugar(pagina)).toContainText("179");
+		await expect(outros(pagina)).toContainText(["179", "179"]);
+		await expect(pote(pagina)).toHaveText("Pote: 60");
+		await semRolagem(pagina);
+	}
+	// ORD-01: a mesma volta em todos os aparelhos, cada um do seu lugar.
+	const ordem = await volta(enzo, apelidos);
+	expect(ordem.toSorted()).toEqual([...apelidos].toSorted());
+	for (const [i, pagina] of paginas.entries()) {
+		const vista = await volta(pagina, apelidos);
+		expect(vista[0]).toBe(apelidos[i]);
+		expect(aPartirDoPrimeiro(vista, "Enzo")).toEqual(ordem);
 	}
 });
 
@@ -98,7 +162,47 @@ test("CONF-04: confirmar um modal aberto antes de outra ação é recusado", asy
 	await enzo.getByRole("button", { name: "Começar jogo" }).click();
 	await expect(modal).toContainText("Começar com 3 jogadores?");
 	await modal.getByRole("button", { name: "Começar" }).click();
-	await expect(ordemDaMesa(beto)).toHaveCount(3);
+	await expect(outros(beto)).toHaveCount(2);
+});
+
+test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, sem rolar", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, [
+		"Maria Helena",
+		"João Gabriel",
+		"Conceição Sá",
+		"Luís Otávio",
+		"Ana Beatriz",
+		"Gabriela Luz",
+		"Sebastião M.",
+		"Heloísa Melo",
+		"Vitória Lins",
+		"Íris Valente",
+	]);
+	const [lider] = paginas as [Page];
+	await lider.getByRole("button", { name: "Começar jogo" }).click();
+	await lider
+		.getByRole("alertdialog")
+		.getByRole("button", { name: "Começar" })
+		.click();
+	await expect(outros(lider)).toHaveCount(9);
+
+	for (const [width, height] of [
+		[360, 640],
+		[640, 360],
+		[820, 1180],
+		[1366, 768],
+	] as const) {
+		await test.step(`${width}×${height}`, async () => {
+			await lider.setViewportSize({ width, height });
+			await expect(outros(lider)).toHaveCount(9);
+			await expect(seuLugar(lider)).toBeInViewport({ ratio: 1 });
+			await semRolagem(lider);
+			// A medida espera a mesa se acomodar à tela nova.
+			await expect.poll(() => sobreposicoes(lider)).toEqual([]);
+		});
+	}
 });
 
 test("CONF-02: Voltar e Esc fecham sem fazer nada, e devolvem o foco a quem abriu", async ({
