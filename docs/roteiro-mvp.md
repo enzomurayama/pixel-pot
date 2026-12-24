@@ -129,6 +129,8 @@ As etapas do `engine` formam uma fila: cada uma depende da anterior, porque toda
 
 Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev`, passando por todas as camadas (`engine`, Durable Object, PartyServer, WebSocket e Zustand), com o tema provisório. O risco da stack está na integração, por isso ela vem antes das regras.
 
+**Concluído em 24/12/2026**, com a E-06.
+
 ### E-01 · Ferramentas locais
 
 - **Tipo:** Sem PR
@@ -400,11 +402,11 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR
 - **Branch:** `feat/sprite-pipeline`
 - **Depende de:** E-06
-- **Regras:** VIS-01, VIS-02, VIS-04
-- **Escopo:** a base de toda a arte do jogo, pelo [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md): os sprites em PNG desenhados num editor, as cores de cada jogador trocadas no build, e um só tamanho de pixel da arte por tela, sempre inteiro em pixels do aparelho (sem mixels), do celular de 360 px ao notebook, em pé e deitado. A arte aprovada na E-06 é a primeira a passar por ela.
+- **Regras:** VIS-01, VIS-02, VIS-04, VIS-07
+- **Escopo:** a base de toda a arte do jogo, pelo [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md): os sprites em PNG desenhados num editor, as cores de cada jogador trocadas no build, e um só tamanho de pixel da arte por tela, sempre inteiro em pixels do aparelho (sem mixels), do celular de 360 px ao notebook, em pé e deitado. A arte aprovada na E-06 é a primeira a passar por ela. Antes de tudo, os tokens do tema final entram no `tema.css`, vindos do protótipo, porque o gerador e a camada do texto os leem: a AAP-64 e as duas exceções (guia visual, seção 2), as rampas das 10 cores de ficha e os tamanhos de texto da Jersey 10, com a fonte servida pelo Fontsource. Eles ficam ao lado dos provisórios, sem mudar as telas; a E-13 passa as telas para eles.
   1. **Contrato do PNG.** O gerador valida cada arquivo e quebra o build, dizendo o arquivo e o pixel, se algo falhar:
      - Um PNG por sprite em `apps/pixel-pot/src/client/arte/`, com nome em kebab-case em português (`bolsa-saldo.png`, `ficha-lado.png`). Uma animação é uma tira horizontal de quadros do mesmo tamanho. Os arquivos do editor (`.aseprite`, `.piskel`), quando houver, ficam em `arte/fontes/` e não entram no build. O editor é livre (Aseprite recomendado; Piskel e LibreSprite servem): o contrato é o PNG.
-     - A tela do sprite é um bloco da grade, de 16×16 ou de 32×32 (2×2 blocos, guia visual, seção 4). O desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual (os ícones de 10×10 ficam centrados num bloco de 16×16, como no protótipo). As únicas exceções, declaradas no manifesto, são as fatias de moldura e as tiras de animação.
+     - A tela do sprite é um bloco da grade, de 16×16 ou de 32×32 (2×2 blocos, guia visual, seção 4). O desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual (os ícones de 10×10 e de 8×8 ficam centrados num bloco de 16×16, como no protótipo). As únicas exceções, declaradas no manifesto, são as fatias de moldura e as tiras de animação.
      - Só as cores do `tema.css` (a AAP-64 e as exceções aceitas pelo dono, guia visual, seção 2), mais as cores-chave. Transparência só de 0 ou de 100%, porque a semitransparência borra a borda na ampliação. No máximo 8 cores por sprite, sem contar o contorno (guia visual, seção 6).
      - Os pixels são lidos crus, ignorando o perfil de cor (os chunks `iCCP`, `gAMA` e `sRGB`), e a saída sai sem esses chunks, para nenhum navegador "corrigir" as cores.
   2. **Cores-chave e variações:**
@@ -430,10 +432,11 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
      - Sombra projetada com `drop-shadow` de 1 `--u`, na cor `--sombra` da superfície, como no protótipo.
      - `forced-color-adjust: none` na arte, para o alto contraste do Windows não apagar as molduras e os fundos.
      - O atlas é carregado cedo (`<link rel="preload">`) e entra no precache da PWA na E-45.
-  10. **Migração da arte da E-06:** um script de uso único lê as grades de letras do protótipo e grava os PNGs no contrato: a bolsa, a moeda, a chave, a ampulheta, o espelho, o giro, a seta, a ficha, os medalhões, as fatias das molduras e o ladrilho do tapete. Dali em diante, o PNG é a fonte, e o dono pode retocá-lo no editor.
+  10. **Migração da arte da E-06:** um script de uso único lê as grades de letras do protótipo e grava os PNGs no contrato: a bolsa e a seta (nos dois tamanhos), a moeda, a chave do líder, a ampulheta, o espelho, o giro, a ficha, o ícone da aposta, os medalhões, as fatias das molduras e o ladrilho do tapete. Dali em diante, o PNG é a fonte, e o dono pode retocá-lo no editor.
   11. **Teste de nitidez (Playwright):** uma página só de teste, fora da navegação e fora do build de produção, com um sprite xadrez de 16×16 (cores alternadas) e uma moldura de 9 fatias em posições propositalmente quebradas (centrados em caixas de largura ímpar, depois de um texto de 28 px). O teste roda nas densidades 1, 2, 2,625 e 3 (`deviceScaleFactor`), nos viewports de celular em pé (390×844), celular deitado (844×390), tablet e notebook, no Chromium e no WebKit (o WebKit entra no CI só para este teste, por causa do iPhone). Ele lê o print em pixels do aparelho e confere que toda casa do xadrez tem exatamente k×k pixels.
-- **Fora:** os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); o ícone do app (E-45); usar a arte na mesa e no lobby de verdade (E-13 e as etapas de tela seguintes, que já nascem sobre esta base).
+- **Fora:** passar as telas para o tema final e tirar os tokens provisórios (E-13); os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); o ícone do app (E-45); usar a arte na mesa e no lobby de verdade (E-13 e as etapas de tela seguintes, que já nascem sobre esta base).
 - **Pronto quando:**
+  - o `tema.css` tem os tokens do tema final, com a Jersey 10 pelo Fontsource, e as telas do Marco 1 continuam iguais;
   - um PNG com cor fora da paleta, semitransparência, tamanho fora da grade ou cor-chave sem marcação quebra o build, com a mensagem do arquivo e do pixel (testes do gerador);
   - as 10 cores de ficha e o cinza do eliminado saem de um único desenho de cada sprite recolorível;
   - a arte da E-06 está em PNG e sai igual, pixel a pixel, à do protótipo;
@@ -449,13 +452,14 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Depende de:** E-12, E-11, E-06, E-47
 - **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15, ORD-01, CONF-02, CONF-03, VIS-02, VIS-04, VIS-07
 - **Escopo:**
-  - O tema final: a paleta e a fonte escolhidas na E-06 entram no `tema.css`, e a fonte é servida pelo Fontsource.
+  - O tema final: as telas passam para os tokens da paleta e da fonte que a E-47 pôs no `tema.css`, e os provisórios saem. Entram as cores fixas do guia visual (seção 6): `color-scheme: only dark` e o `darkreader-lock`, para o modo escuro do aparelho não mudar as cores do jogo.
   - O formulário do `CONFIGURAR_SALA` no lobby, com o esquema Zod compartilhado e o aviso da SALA-05 (saldo inicial abaixo de 10 vezes o mínimo).
   - "Começar jogo" com o modal e o resumo da configuração.
   - A mesa com a ordem sorteada (na versão Feltro, VIS-02, com os outros ao redor, na borda da mesa), os saldos, o pote e o ante, cada jogador na sua cor de ficha (VIS-07).
 - **Fora:** ações de aposta (E-15); custo da votação no formulário (E-24); catálogo no lobby (E-29); animações (E-42).
 - **Pronto quando:**
   - o `tema.css` tem a paleta e a fonte da seção 11 da especificação, sem valores provisórios;
+  - no deploy, com o modo escuro do celular ligado, as cores do jogo não mudam no Chrome;
   - no deploy: o líder configura a sala, vê o aviso da SALA-05, começa o jogo pelo modal, e todos veem a ordem sorteada, os saldos e o pote com o ante.
 - **Status:** pendente
 
