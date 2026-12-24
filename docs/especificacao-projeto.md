@@ -472,6 +472,7 @@ pixel-pot/
 - **VIS-01** **Estilo pixel art**, com animações que deem um acabamento profissional. **[Decidido]**
 - **VIS-02** Diretrizes técnicas. **[Padrão]**
   - `image-rendering: pixelated` e escala só por números inteiros (2x, 3x, 4x) **nos sprites e ilustrações**. A interface (textos, botões, listas) é responsiva e se adapta a celulares, tablets e notebooks já no MVP, com as fontes pixeladas em tamanhos múltiplos da grade delas. **[Decidido]** (T-07; ampliada para tablets e notebooks pelo dono em 23/12/2026)
+  - **Sem mixels:** a arte (sprites, ícones, fichas, medalhões, molduras) tem um só tamanho de pixel por tela, sempre um número inteiro de pixels do aparelho, e é desenhada num editor e guardada como PNG; as cores de cada jogador saem de cores-chave trocadas no build. O texto é outra camada, na grade da própria fonte; letras que fazem parte da arte, como a inicial do medalhão, são sprites. **[Decidido]** (dono, 24/12/2026; [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md), E-47 do roteiro)
   - Paleta fechada, tirada do Lospec, aplicada também à interface. Escolhida no protótipo visual (VIS-05).
   - Fontes pixeladas: Pixelify Sans, Press Start 2P (para títulos) ou VT323, servidas pelo próprio app via Fontsource, sem CDN do Google. Escolher só uma fonte que tenha os acentos do português (ã, ç, é, ô). **[Decidido]** (T-08) A escolha é feita no protótipo visual (VIS-05).
   - Animar só `transform` e `opacity` (60 fps em Android intermediário), usar springs do Motion e respeitar `prefers-reduced-motion`.
@@ -485,7 +486,7 @@ pixel-pot/
   - A fonte é a primeira coisa escolhida no protótipo, antes de montar as telas: as fontes pixeladas têm larguras muito diferentes (a Press Start 2P ocupa quase o dobro da VT323), e trocá-la depois pode quebrar os layouts no celular.
 - **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos (o protótipo visual também num tablet e num notebook) e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]** A paleta e a fonte saem do **protótipo visual** (`prototype/visual`, E-06 do roteiro), a partir das candidatas da proposta de design (E-05); os sons saem do protótipo `prototype/sounds` do Acabamento (E-40), não do protótipo visual. (Ajuste do roteiro de 23/12/2026.) A proposta de design da E-05 está no [guia visual](guia-visual.md).
 - **VIS-06** **Design aberto a ajustes:** o guia visual, a paleta, a fonte e as demais decisões visuais podem mudar a qualquer momento, inclusive depois do protótipo visual (E-06), com o aval do dono. A mudança vai para o [guia visual](guia-visual.md) e, quando muda uma regra VIS, também para esta seção, num commit de documentação na `main`. **[Decidido]** (dono, 23/12/2026)
-- Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`; o dono revisa e, se quiser, retoca no Piskel.
+- Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`, no contrato de PNG da E-47 do roteiro; o dono revisa e, se quiser, retoca num editor de pixel art (Aseprite recomendado; Piskel e LibreSprite servem).
 - Recomendação de processo: fazer primeiro um **protótipo só visual** da mesa, com dados falsos, para validar o visual com os amigos antes do backend.
 
 ### 11.1 Skills públicas do Claude Code relevantes (não instaladas)
@@ -845,6 +846,8 @@ Alternativas descartadas: só fast-check; manter só testes de exemplo e Playwri
 **Decisão (23/12/2026):** escala inteira só nos sprites; interface responsiva; mesa oval ou em lista com mais de 6 jogadores (VIS-02).
 
 **Ampliação (23/12/2026, dono):** a interface responsiva vale para celulares, tablets e notebooks já no MVP, não só para as larguras de celular. Em telas largas, as telas usam a largura disponível em vez de uma coluna estreita de celular; os layouts por tamanho de tela saem do protótipo visual (E-06) e ficam no [guia visual](guia-visual.md).
+
+**Complemento (24/12/2026, dono):** a escala inteira é contada em pixels do aparelho, não em pixels CSS, para não haver mixels em telas de densidade quebrada (2,625, 2,75, Windows a 125%). A arte vira PNG com cores-chave, e o texto fica numa camada própria, na grade da fonte ([ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md)).
 
 Alternativa descartada: uma tela de tamanho fixo escalada por inteiro.
 

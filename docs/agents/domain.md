@@ -7,7 +7,7 @@ Como as skills de engenharia devem usar a documentação do domínio deste repos
 - **`GLOSSARY.md`**, na raiz do repositório. Este repositório tem um só contexto.
 - **`docs/adr/`**: os ADRs que tocam a área em que você vai trabalhar.
 
-Se algum desses arquivos não existir, **siga em silêncio**. Não aponte a ausência nem sugira criá-los de antemão: a skill `domain-modeling` os cria quando um termo ou uma decisão é de fato resolvido. Hoje ainda não há `docs/adr/`; ele nasce com o primeiro ADR.
+Se algum desses arquivos não existir, **siga em silêncio**. Não aponte a ausência nem sugira criá-los de antemão: a skill `domain-modeling` os cria quando um termo ou uma decisão é de fato resolvido.
 
 As regras do jogo ficam na [especificação](../especificacao-projeto.md), que prevalece sobre o glossário e os ADRs (ver a precedência no [`CLAUDE.md`](../../CLAUDE.md)).
 

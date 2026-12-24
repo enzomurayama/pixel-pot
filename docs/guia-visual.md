@@ -71,8 +71,11 @@ A VIS-02 pede uma só fonte. A sugestão é testar primeiro a Pixelify Sans, em 
 ## 4. Grade e escala
 
 - **Sprites e ícones:** grade de 16×16 px (VIS-04). Fichas, ícones de ação e de aprimoramento cabem num bloco; os assentos e retratos podem usar 2×2 blocos (32×32), nunca tamanhos quebrados.
-- **Escala:** só por números inteiros, 2x, 3x ou 4x, com `image-rendering: pixelated` (VIS-02). Numa mesma tela, todos os sprites usam a mesma escala: nada de misturar pixels de tamanhos diferentes. Em telas maiores, a escala pode subir (por exemplo, 2x no celular e 3x ou 4x no notebook), sempre por inteiros.
+- **Escala:** só por números inteiros, com `image-rendering: pixelated` (VIS-02). Numa mesma tela, toda a arte usa o mesmo tamanho de pixel (`--u`): nada de misturar pixels de tamanhos diferentes (mixels). Em telas maiores, o pixel cresce (o alvo é 2 px no celular, 3 no tablet e 4 no notebook), e o tamanho real é sempre um número inteiro de pixels do aparelho: numa tela de densidade 2,625, o pixel da arte tem 5 pixels do aparelho (1,905 px CSS), não 5,25. A conta e o encaixe na grade do aparelho estão na E-47 do roteiro e no [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md).
+- **Maior é desenhado maior:** nenhum sprite é ampliado sozinho para parecer maior (`transform: scale`, `zoom`, largura em porcentagem). Um medalhão de 20×20 é outro desenho, não o de 16×16 ampliado.
+- **Formato:** cada sprite é um PNG na paleta, desenhado num editor (Aseprite recomendado; Piskel e LibreSprite servem), com transparência só de 0 ou de 100%. O que muda de cor por jogador é desenhado uma vez com cores-chave, trocadas no build pela rampa de cada cor de ficha. O contrato completo está na E-47.
 - **Interface:** textos, botões e listas são responsivos, do celular de 360 px ao notebook, passando pelo tablet, e não seguem a escala dos sprites (VIS-02, T-07); a fonte usa os tamanhos nítidos da seção 3.
+- **Duas camadas (escolha do dono, 24/12/2026):** a arte tem o pixel `--u`; o texto tem o pixel da própria fonte, com os tamanhos do tema, e os dois podem diferir, como a escala da interface e o zoom do mundo no Stardew Valley. Letras que fazem parte da arte (a inicial do medalhão, números pintados numa ficha) são sprites, na camada da arte.
 - **Telas largas:** no tablet e no notebook, as telas usam a largura disponível em vez de uma coluna estreita de celular. Os pontos de quebra saem do protótipo (E-06) e são registrados aqui.
 - **Bordas:** a borda de pixel dos componentes do 8bitcn tem a espessura de 1 pixel da arte na escala da tela.
 

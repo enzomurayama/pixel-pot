@@ -6,7 +6,7 @@
 | Endereço | <https://pixel-pot.enzomurayama.workers.dev> |
 | Regras | [Especificação do projeto](especificacao-projeto.md) |
 | Decisões por trás deste roteiro | [Mapa do roteiro](../.scratch/roteiro-mvp/map.md) e os tickets dele |
-| Última revisão | 23/12/2026 |
+| Última revisão | 24/12/2026 |
 
 Este roteiro é a lista ordenada de etapas até o MVP do Pixel Pot no ar. O MVP é a especificação inteira: todas as regras da seção 6, a arquitetura da seção 9, o visual final da seção 11 e a PWA instalável com Wake Lock. Ficam de fora só o que a própria especificação deixa para depois: potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1), domínio próprio (D-8) e vibração em "sua vez" (VIS-02).
 
@@ -84,7 +84,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
   - a partir da E-12, o gerador do fast-check cobre os comandos e os tipos de efeito novos, e as propriedades passam;
   - nenhum `Math.random()`, `Date.now()` ou texto em português dentro do `engine`.
 - **Toda PR que mexe no servidor:** testes com o `@cloudflare/vitest-plugin` do que ela toca.
-- **Toda PR com tela** (a partir da E-13): nenhuma cor literal nos componentes (`grep`); o visual segue o `docs/guia-visual.md`, conferido pelo dono no celular; a tela funciona no celular, no tablet e no notebook (VIS-02), conferida pelo dono no deploy (um tablet pode ser a emulação do navegador) e, a partir da E-46, pelo teste do marco nos três viewports; a seção "How to verify on the deploy" da PR diz o que olhar.
+- **Toda PR com tela** (a partir da E-13): nenhuma cor literal nos componentes (`grep`); a arte só entra pelo gerador e pelo `<Sprite>` da E-47, sem sprite em SVG ou em CSS solto; o visual segue o `docs/guia-visual.md`, conferido pelo dono no celular; a tela funciona no celular, no tablet e no notebook (VIS-02), conferida pelo dono no deploy (um tablet pode ser a emulação do navegador) e, a partir da E-46, pelo teste do marco nos três viewports; a seção "How to verify on the deploy" da PR diz o que olhar.
 - **Toda etapa que fecha um marco:** o teste de ponta a ponta do marco (seção 3) passa no CI.
 
 ## 3. Estratégia de testes
@@ -93,7 +93,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 - **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
 - **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total é constante, nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
 - **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
-- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium, com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes:
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes:
 
   | Marco | Teste | Etapa |
   |---|---|---|
@@ -105,7 +105,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
   | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
 
 - **Cobertura (Istanbul):** o `engine` exige 90% de linhas e de ramos no CI a partir da E-08; o servidor e o cliente só geram o relatório, sem mínimo.
-- **Cada ferramenta entra com o primeiro teste que a usa:** Vitest e o job `check` na E-02, o `@cloudflare/vitest-plugin` na E-09, o Playwright na E-11, o fast-check na E-12 e os viewports de tablet e de notebook na E-46.
+- **Cada ferramenta entra com o primeiro teste que a usa:** Vitest e o job `check` na E-02, o `@cloudflare/vitest-plugin` na E-09, o Playwright na E-11, o fast-check na E-12, os viewports de tablet e de notebook na E-46 e o WebKit, só no teste de nitidez, na E-47.
 - **Regressões:** toda correção de bug traz um teste que falhava antes dela. Os bugs de uma partida de teste viram etapas novas deste roteiro, com esse teste no "Pronto quando". Etapas Sem PR, Protótipo e de documentação não exigem testes.
 
 ## 4. Visão geral
@@ -113,7 +113,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 | Marco | Ao fim dele | Etapas | Fecha com |
 |---|---|---|---|
 | 1. Esqueleto no ar | Criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev` | E-01 a E-11 | E-11 |
-| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 | E-22 (partida de teste 1) |
+| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22, E-46 e E-47 | E-22 (partida de teste 1) |
 | 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
 | 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
 | 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
@@ -379,11 +379,58 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - no deploy: a tela inicial e o lobby aproveitam a largura do tablet e do notebook, sem a coluna estreita de celular, e continuam bons no celular.
 - **Status:** pendente
 
+### E-47 · Pipeline de sprites e densidade de pixel
+
+- **Tipo:** PR
+- **Branch:** `feat/sprite-pipeline`
+- **Depende de:** E-06
+- **Regras:** VIS-01, VIS-02, VIS-04
+- **Escopo:** a base de toda a arte do jogo, pelo [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md): os sprites em PNG desenhados num editor, as cores de cada jogador trocadas no build, e um só tamanho de pixel da arte por tela, sempre inteiro em pixels do aparelho (sem mixels), do celular de 360 px ao notebook, em pé e deitado. A arte aprovada na E-06 é a primeira a passar por ela.
+  1. **Contrato do PNG.** O gerador valida cada arquivo e quebra o build, dizendo o arquivo e o pixel, se algo falhar:
+     - Um PNG por sprite em `apps/pixel-pot/src/client/arte/`, com nome em kebab-case em português (`bolsa-saldo.png`, `ficha-lado.png`). Uma animação é uma tira horizontal de quadros do mesmo tamanho. Os arquivos do editor (`.aseprite`, `.piskel`), quando houver, ficam em `arte/fontes/` e não entram no build. O editor é livre (Aseprite recomendado; Piskel e LibreSprite servem): o contrato é o PNG.
+     - A tela do sprite é um bloco da grade, de 16×16 ou de 32×32 (2×2 blocos, guia visual, seção 4). O desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual (os ícones de 10×10 ficam centrados num bloco de 16×16, como no protótipo). As únicas exceções, declaradas no manifesto, são as fatias de moldura e as tiras de animação.
+     - Só as cores da AAP-64 que estão no `tema.css`, mais as cores-chave. Transparência só de 0 ou de 100%, porque a semitransparência borra a borda na ampliação. No máximo 8 cores por sprite, sem contar o contorno (guia visual, seção 6).
+     - Os pixels são lidos crus, ignorando o perfil de cor (os chunks `iCCP`, `gAMA` e `sRGB`), e a saída sai sem esses chunks, para nenhum navegador "corrigir" as cores.
+  2. **Cores-chave e variações:**
+     - Os sprites que mudam por jogador (a ficha de cima e a de lado, os medalhões de 16×16 e de 20×20 e o ícone da aposta) usam uma rampa-chave de 4 cores (profundo, sombra, base e claro) e uma cor-chave para as listras, todas fora da AAP-64 (magentas puros), que nunca aparecem na tela.
+     - O gerador troca as chaves pela rampa `--color-ficha-<cor>-*` de cada uma das 10 cores e pela rampa cinza do eliminado (sem listras), lendo os valores do `tema.css`: a paleta continua num arquivo só (VIS-04). As listras seguem o protótipo: marfim, e vermelhas na ficha branca.
+     - O aro de ouro da vez é um sprite à parte, por cima do medalhão, para não dobrar as variações.
+     - Uma cor-chave num sprite não marcado como recolorível no manifesto, ou um recolorível sem cor-chave, quebra o build.
+  3. **Gerador no build:** um plugin local do Vite, que roda no `dev` e no `build`, valida os PNGs, troca as cores e junta tudo em atlas PNG, com 2 pixels transparentes entre os sprites, para um vizinho nunca vazar na borda ao ampliar. Ele publica um manifesto tipado (`virtual:sprites`), com o nome, a posição no atlas, o tamanho, os quadros e as cores de cada sprite; um nome de sprite que não existe vira erro de tipo. A lógica (validar, trocar e empacotar) fica em funções puras, testadas com Vitest. As saídas do gerador não vão para o git.
+  4. **Tamanho do pixel da arte (`--u`):**
+     - O `--u` vale `k / devicePixelRatio` px CSS, com `k = round(alvo × devicePixelRatio)` e `k` inteiro, sendo o alvo o tamanho em px CSS do ponto de quebra (hoje 2 no celular, 3 no tablet e 4 no notebook, pela largura e pela altura, como no guia visual). Exemplos: densidade 2,625 (Android comum), k = 5 e u = 1,905 px; densidade 3, k = 6 e u = 2 px; Windows a 125%, k = 5 e u = 4 px.
+     - Um módulo do cliente calcula o `--u` no `:root` antes da primeira pintura (no início do `main.tsx`) e o recalcula quando muda o ponto de quebra ou a densidade: zoom do navegador ou janela arrastada para outro monitor (`matchMedia("(resolution: …dppx)")`). Sem JavaScript, vale o `--u` fixo do CSS.
+     - O zoom de pinça do celular não muda a densidade e fica de fora: quem amplia aceita o borrado, e a acessibilidade vem antes.
+  5. **Encaixe na grade do aparelho:** com o `--u` inteiro, falta a origem. Um sprite centrado numa caixa de largura ímpar começa em meio pixel do aparelho e sai com uma coluna mais larga. O `<Sprite>` e a `<Moldura>` encaixam a origem: depois do layout, leem o `getBoundingClientRect()`, calculam a sobra fracionária em pixels do aparelho e aplicam um `translate` que a desfaz. A leitura é feita em lote, num só `requestAnimationFrame`, quando o layout muda (`ResizeObserver` na raiz da tela).
+  6. **Componentes:**
+     - `<Sprite nome cor? quadro?>`: o atlas no `background-image`, com `background-size` e `background-position` em múltiplos de `--u`, `image-rendering: pixelated` e tamanho fixo em `--u`, sem salto de layout enquanto o atlas carrega. Leva `role="img"` e um rótulo quando tem significado; senão, `aria-hidden`.
+     - `<Moldura>` em 9 fatias desenhadas no editor (`border-image`, com a largura da borda em `--u`), no lugar das sombras internas e dos cantos em código do protótipo. O miolo usa uma cor do tema ou uma textura em ladrilho.
+     - `<Pilha cor quantas>`: empilha a ficha de lado e a de cima em passos de `--u`. O pote é uma pilha por jogador, como no protótipo.
+     - `<Medalhao>`: o sprite da cor do jogador, com a inicial em sprite (item 7).
+  7. **Letras da arte:** um alfabeto em sprite, na grade da arte, para a inicial do medalhão: A a Z, 0 a 9 e as maiúsculas acentuadas do português (Á, Â, Ã, À, É, Ê, Í, Ó, Ô, Õ, Ú, Ç). A inicial é o primeiro grafema do apelido (`Intl.Segmenter`), em maiúscula. Sem sprite para ele, o acento é tirado (`normalize("NFD")`); se ainda faltar (emoji, símbolo, outro alfabeto), entra um glifo genérico desenhado, uma estrela.
+  8. **Camada do texto:** os tamanhos de texto do tema passam a ter o pixel da fonte inteiro em pixels do aparelho, pela mesma conta do `--u`: `tamanho = 9,333 × round(f × devicePixelRatio) / devicePixelRatio`, com o `f` (pixels CSS por pixel da fonte) de cada token: 2, 2,5, 3, 4 e 6. O texto não precisa ter o pixel da arte (ADR-0001).
+  9. **Regras para toda a arte:**
+     - Nenhum sprite ampliado por `transform: scale`, `zoom` ou largura em porcentagem: maior quer dizer desenhado maior na grade (o medalhão de 20×20 é outro desenho, não o de 16×16 ampliado).
+     - Sombra projetada com `drop-shadow` de 1 `--u`, na cor `--sombra` da superfície, como no protótipo.
+     - `forced-color-adjust: none` na arte, para o alto contraste do Windows não apagar as molduras e os fundos.
+     - O atlas é carregado cedo (`<link rel="preload">`) e entra no precache da PWA na E-45.
+  10. **Migração da arte da E-06:** um script de uso único lê as grades de letras do protótipo e grava os PNGs no contrato: a bolsa, a moeda, a chave, a ampulheta, o espelho, o giro, a seta, a ficha, os medalhões, as fatias das molduras e o ladrilho do tapete. Dali em diante, o PNG é a fonte, e o dono pode retocá-lo no editor.
+  11. **Teste de nitidez (Playwright):** uma página só de teste, fora da navegação e fora do build de produção, com um sprite xadrez de 16×16 (cores alternadas) e uma moldura de 9 fatias em posições propositalmente quebradas (centrados em caixas de largura ímpar, depois de um texto de 28 px). O teste roda nas densidades 1, 2, 2,625 e 3 (`deviceScaleFactor`), nos viewports de celular em pé (390×844), celular deitado (844×390), tablet e notebook, no Chromium e no WebKit (o WebKit entra no CI só para este teste, por causa do iPhone). Ele lê o print em pixels do aparelho e confere que toda casa do xadrez tem exatamente k×k pixels.
+- **Fora:** os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); o ícone do app (E-45); usar a arte na mesa e no lobby de verdade (E-13 e as etapas de tela seguintes, que já nascem sobre esta base).
+- **Pronto quando:**
+  - um PNG com cor fora da paleta, semitransparência, tamanho fora da grade ou cor-chave sem marcação quebra o build, com a mensagem do arquivo e do pixel (testes do gerador);
+  - as 10 cores de ficha e o cinza do eliminado saem de um único desenho de cada sprite recolorível;
+  - a arte da E-06 está em PNG e sai igual, pixel a pixel, à do protótipo;
+  - o teste de nitidez passa no CI, no Chromium e no WebKit, nas 4 densidades e nos 4 viewports;
+  - `grep` não acha sprite em SVG, `crispEdges`, nem `transform: scale` em sprite;
+  - o dono abriu a página de teste pelo `pnpm dev` na rede local num Android com densidade quebrada (2,625 ou 2,75) e num iPhone, e não viu pixels desiguais ao ampliar o print; no notebook, o zoom do navegador mantém a nitidez.
+- **Status:** pendente
+
 ### E-13 · Configuração da sala e mesa na tela
 
 - **Tipo:** PR
 - **Branch:** `feat/ui-room-setup`
-- **Depende de:** E-12, E-11, E-06
+- **Depende de:** E-12, E-11, E-06, E-47
 - **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15, ORD-01, CONF-02, CONF-03, VIS-02, VIS-04
 - **Escopo:**
   - O tema final: a paleta e a fonte escolhidas na E-06 entram no `tema.css`, e a fonte é servida pelo Fontsource.
@@ -715,7 +762,7 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
 
 ## Marco 6: Acabamento
 
-Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguindo o `docs/guia-visual.md` (spritesheets PNG na grade de 16×16, no repositório; efeitos em código); o dono revisa no celular e pede ajustes na própria PR. Cada "Pronto quando" é conferido à mão num Android e num iPhone, além do `check`. Não há partida de teste 3, porque o Acabamento não muda regra.
+Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguindo o `docs/guia-visual.md` (PNG na grade de 16×16, no contrato e no gerador da E-47, [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md); efeitos em código); o dono revisa no celular e pede ajustes na própria PR. Cada "Pronto quando" é conferido à mão num Android e num iPhone, além do `check`. Não há partida de teste 3, porque o Acabamento não muda regra.
 
 ### E-39 · Revisão das skills `pixelfx` e `codixel`
 
@@ -749,7 +796,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 
 - **Tipo:** PR
 - **Branch:** `feat/art-icons`
-- **Depende de:** E-39, E-38
+- **Depende de:** E-39, E-38, E-47
 - **Regras:** VIS-01, VIS-02, VIS-04, PERS-10, PERS-11
 - **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (raio, escudo, caveira, moeda, olho, coração, estrela, bomba, chave, fogo), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
 - **Fora:** sprites animados (E-42); ícone do app (E-45).
@@ -762,9 +809,10 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 
 - **Tipo:** PR
 - **Branch:** `feat/table-animations`
-- **Depende de:** E-39, E-35
+- **Depende de:** E-39, E-35, E-47
 - **Regras:** VIS-01, VIS-02, VIS-03
 - **Escopo:** os sprites animados quadro a quadro (ficha girando, pote, explosão de efeito) e os deslocamentos com o Motion (fichas indo ao pote, banners entrando), com springs e `prefers-reduced-motion`. O Motion entra aqui.
+  Os deslocamentos andam em pixels inteiros da arte (múltiplos de `--u`, encaixados como na E-47), para a arte não borrar no meio do caminho.
 - **Fora:** tremor, piscar e partículas (E-43).
 - **Pronto quando:**
   - num Android intermediário, sem engasgo visível numa rodada;
