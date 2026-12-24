@@ -8,6 +8,7 @@ import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Painel } from "../pecas/Painel.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
+import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { Fundo } from "./Fundo.tsx";
 
 /**
@@ -38,7 +39,7 @@ export function Fim({
 	return (
 		<Fundo>
 			<div className="mx-auto flex w-full max-w-md flex-col gap-3 md:my-auto md:gap-6 lg:max-w-none deitado:max-w-none">
-				<header className="flex flex-wrap items-center justify-center gap-3">
+				<header className="relative flex min-h-13 flex-wrap items-center justify-center gap-3">
 					<h1 className="texto-contorno text-ouro-claro text-titulo leading-none">
 						Fim da partida
 					</h1>
@@ -49,6 +50,11 @@ export function Fim({
 							</Placa>
 						)}
 					</span>
+					<ControlesDoLider
+						visao={visao}
+						bloqueado={bloqueado}
+						className="absolute top-0 right-0"
+					/>
 				</header>
 
 				<div className="grid items-start gap-3 md:gap-6 lg:grid-cols-2 deitado:grid-cols-2 deitado:gap-3">

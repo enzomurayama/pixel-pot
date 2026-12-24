@@ -6,9 +6,10 @@ import {
 	type MensagemServidor,
 	PARAMETRO_VERSAO,
 	VERSAO_PROTOCOLO,
+	type VisaoJogador,
 } from "@pixel-pot/engine";
 import PartySocket from "partysocket";
-import { avisar } from "../avisar.tsx";
+import { avisar, avisarSemFalta } from "../avisar.tsx";
 import { mensagensDeErro } from "../erros.ts";
 import {
 	abriu,
@@ -18,6 +19,7 @@ import {
 	receber,
 } from "./estado.ts";
 import { useSala } from "./loja.ts";
+import { novidade } from "./novidades.ts";
 import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
 
 let atual: PartySocket | null = null;
@@ -77,6 +79,9 @@ export function conectarSala(idSala: string): () => void {
 			return;
 		}
 		efeitos(socket, idSala, lida.data);
+		if (lida.data.tipo === "VISAO") {
+			contarNovidade(idSala, lida.data.visao);
+		}
 		useSala.setState((estado) => receber(estado, lida.data, Date.now()));
 	});
 
@@ -133,6 +138,22 @@ function efeitos(
 			return;
 		case "VISAO":
 			return;
+	}
+}
+
+/** O que o líder fez com esta pessoa, desde a última visão com o assento. */
+function contarNovidade(idSala: string, visao: VisaoJogador): void {
+	const { visao: antes, aguardandoAssento } = useSala.getState();
+	// Ao reconectar, a primeira visão ainda é a de visitante.
+	if (aguardandoAssento && visao.eu === null) {
+		return;
+	}
+	const recado = novidade(antes, visao, !aguardandoAssento);
+	if (recado !== null) {
+		avisarSemFalta(recado);
+	}
+	if (antes?.eu != null && visao.eu === null) {
+		apagarToken(idSala);
 	}
 }
 

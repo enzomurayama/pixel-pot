@@ -1,0 +1,229 @@
+import {
+	type IdJogador,
+	type Jogador,
+	type PreviaDaSaida,
+	previaDeclararVencedorDaPartida,
+	previaEliminar,
+	previaRemover,
+	type VisaoJogador,
+	type VisaoMesa,
+} from "@pixel-pot/engine";
+import { Depois } from "../mesa/Depois.tsx";
+import { Valor } from "../mesa/pedidos.tsx";
+import type { CorBotao } from "../pecas/Botao.tsx";
+import type { Pedido } from "./Confirmacao.tsx";
+
+/*
+ * O que o líder pode fazer com cada jogador, em cada fase (ELI-06, ELI-07,
+ * INA-04, LID-03), e o que o modal de cada ação diz.
+ */
+
+export type Controle = {
+	rotulo: string;
+	cor: CorBotao;
+	pedido: () => Pedido;
+};
+
+/** O lugar de um jogador que ainda está na partida em andamento, ou null. */
+function naPartida({ mesa, fase }: VisaoJogador, id: IdJogador) {
+	const lugar = mesa?.lugares.find((outro) => outro.id === id);
+	return mesa !== null &&
+		fase !== "FIM" &&
+		lugar !== undefined &&
+		lugar.situacao !== "ELIMINADO"
+		? { mesa, lugar }
+		: null;
+}
+
+/** As ações do líder sobre um jogador; vazia se não há nenhuma agora. */
+export function controlesSobre(
+	visao: VisaoJogador,
+	jogador: Jogador,
+): Controle[] {
+	const { id } = jogador;
+	const jogando = naPartida(visao, id);
+	const outro = id !== visao.eu;
+	return [
+		...(outro
+			? [
+					{
+						rotulo: "Passar a liderança",
+						cor: "azul",
+						pedido: () => pedidoDePassarLideranca(visao, jogador),
+					} as const,
+				]
+			: []),
+		...(jogando
+			? [
+					{
+						rotulo: "Declarar vencedor da partida",
+						cor: "verde",
+						pedido: () =>
+							pedidoDeVencedorDaPartida(visao, jogando.mesa, jogador),
+					} as const,
+					{
+						rotulo: "Eliminar da partida",
+						cor: "vermelho",
+						pedido: () =>
+							pedidoDeEliminar(
+								visao,
+								jogando.mesa,
+								jogador,
+								jogando.lugar.saldo,
+							),
+					} as const,
+				]
+			: []),
+		...(outro
+			? [
+					{
+						rotulo: "Remover da sala",
+						cor: "vermelho",
+						pedido: () => pedidoDeRemover(visao, jogador),
+					} as const,
+				]
+			: []),
+	];
+}
+
+/** LID-01 e LID-03: quem está desconectado, o servidor recusa. */
+function pedidoDePassarLideranca(
+	{ versao }: VisaoJogador,
+	{ id, apelido }: Jogador,
+): Pedido {
+	return {
+		titulo: `Passar a liderança a ${apelido}?`,
+		resumo: (
+			<>
+				<p>
+					{apelido} passa a controlar a sala e a partida, e você deixa de poder.
+				</p>
+				<p>Nenhum saldo muda.</p>
+			</>
+		),
+		rotulo: "Passar",
+		cor: "azul",
+		comando: { tipo: "PASSAR_LIDERANCA", jogador: id },
+		versao,
+	};
+}
+
+/** ELI-07: a rodada em andamento é anulada antes, e a partida acaba. */
+function pedidoDeVencedorDaPartida(
+	visao: VisaoJogador,
+	mesa: VisaoMesa,
+	{ id, apelido }: Jogador,
+): Pedido {
+	return {
+		titulo:
+			id === visao.eu ? "Você vence a partida?" : `${apelido} vence a partida?`,
+		resumo: (
+			<>
+				<p>A rodada é anulada, e cada um recebe de volta o que pôs no pote.</p>
+				<Depois
+					visao={visao}
+					mesa={mesa}
+					saldos={previaDeclararVencedorDaPartida(visao, id)}
+				/>
+			</>
+		),
+		rotulo: "Declarar",
+		cor: "verde",
+		comando: { tipo: "DECLARAR_VENCEDOR_PARTIDA", jogador: id },
+		versao: visao.versao,
+	};
+}
+
+/** ELI-06: vale como sair da rodada, e o saldo que resta sai do jogo. */
+function pedidoDeEliminar(
+	visao: VisaoJogador,
+	mesa: VisaoMesa,
+	{ id, apelido }: Jogador,
+	saldo: number,
+): Pedido {
+	const eu = id === visao.eu;
+	return {
+		titulo: eu ? "Sair da partida?" : `Eliminar ${apelido}?`,
+		resumo: (
+			<>
+				<p>
+					{eu ? "Você perde" : `${apelido} perde`} o saldo de{" "}
+					<Valor>{saldo}</Valor> e só assiste até o fim da partida.
+					{eu && " A liderança continua sua."}
+				</p>
+				<DepoisDaSaida
+					visao={visao}
+					mesa={mesa}
+					id={id}
+					previa={previaEliminar(visao, id)}
+				/>
+			</>
+		),
+		rotulo: "Eliminar",
+		cor: "vermelho",
+		comando: { tipo: "ELIMINAR_JOGADOR", jogador: id },
+		versao: visao.versao,
+	};
+}
+
+/** INA-04: na partida, o saldo sai do jogo junto com o jogador. */
+function pedidoDeRemover(
+	visao: VisaoJogador,
+	{ id, apelido }: Jogador,
+): Pedido {
+	const jogando = naPartida(visao, id);
+	return {
+		titulo: `Remover ${apelido} da sala?`,
+		resumo: jogando ? (
+			<>
+				<p>
+					{apelido} perde o assento, e o saldo de{" "}
+					<Valor>{jogando.lugar.saldo}</Valor> sai do jogo.
+				</p>
+				<DepoisDaSaida
+					visao={visao}
+					mesa={jogando.mesa}
+					id={id}
+					previa={previaRemover(visao, id)}
+				/>
+			</>
+		) : (
+			<p>
+				{apelido} perde o assento. No lobby, dá para entrar de novo pelo link.
+			</p>
+		),
+		rotulo: "Remover",
+		cor: "vermelho",
+		comando: { tipo: "REMOVER_JOGADOR", jogador: id },
+		versao: visao.versao,
+	};
+}
+
+/** O que muda para os outros quando alguém deixa a rodada (APO-09). */
+function DepoisDaSaida({
+	visao,
+	mesa,
+	id,
+	previa: { saldos, vencedor },
+}: {
+	visao: VisaoJogador;
+	mesa: VisaoMesa;
+	id: IdJogador;
+	previa: PreviaDaSaida;
+}) {
+	const quemVence =
+		vencedor === visao.eu
+			? "Você"
+			: visao.jogadores.find((jogador) => jogador.id === vencedor)?.apelido;
+	return quemVence === undefined ? (
+		<p>O que já está no pote continua lá, e os outros saldos não mudam.</p>
+	) : (
+		<>
+			<p>
+				{quemVence} fica só na rodada e leva o pote de{" "}
+				<Valor>{mesa.pote}</Valor>.
+			</p>
+			<Depois visao={visao} mesa={mesa} saldos={saldos} menos={[id]} />
+		</>
+	);
+}
