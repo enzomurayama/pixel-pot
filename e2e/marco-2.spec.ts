@@ -760,6 +760,45 @@ test("APO-09: quem fica só na rodada vence na hora, sem rodada real", async ({
 	await expect(seuLugar(quemSai)).toContainText("480");
 });
 
+test("ELI-06: se a eliminação acaba a rodada, o aviso vem depois do resultado", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo, ana, beto] = paginas as [Page, Page, Page];
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+		"Começar",
+	);
+	// Alguém que não é o Beto sai, e ficam dois na rodada.
+	if ((await daVez(paginas)) === beto) {
+		await jogar(
+			beto,
+			await abrirAcao(beto, "Passar", "Passar a vez?"),
+			"Passar",
+		);
+	}
+	const quemSai = await daVez([enzo, ana]);
+	await confirmar(await abrirAcao(quemSai, "Sair", "Sair da rodada?"), "Sair");
+	await expect(seuLugar(quemSai)).toContainText("saiu");
+
+	const eliminar = await controle(
+		enzo,
+		"Beto",
+		"Eliminar da partida",
+		"Eliminar Beto?",
+	);
+	await expect(eliminar).toContainText("só na rodada e leva o pote de 30");
+	await confirmar(eliminar, "Eliminar");
+
+	const aviso = beto.getByText("O líder eliminou você da partida.");
+	await lerResultado([beto], 1, async (modal) => {
+		await expect(modal).toBeVisible();
+		await expect(aviso).toHaveCount(0);
+	});
+	await expect(aviso).toBeVisible();
+	await expect(beto.getByText("Você continua vendo a mesa")).toBeVisible();
+});
+
 test("LID-01: o líder eliminado não aposta mais, mas continua controlando a rodada", async ({
 	browser,
 }) => {
@@ -869,7 +908,8 @@ test("INA-04: o líder remove um jogador no lobby, que pode voltar, e outro dura
 	await expect(beto.getByText("o líder tirou você")).toBeVisible();
 	await expect(jogadores(enzo)).toHaveCount(2);
 	await entrar(beto, "Beto");
-	await expect(jogadores(enzo)).toHaveCount(3);
+	// Na tela dele: só então o aparelho já tem o token da sessão (SALA-08).
+	await expect(jogadores(beto)).toHaveCount(3);
 
 	// LID-03: a liderança não passa a quem está desconectado.
 	await beto.goto("about:blank");
