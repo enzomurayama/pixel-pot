@@ -1,6 +1,7 @@
 import type { Estado, IdJogador, Rodada } from "./estado.ts";
 import { pagarPote } from "./liquidacao.ts";
 import { ativosDa, comParticipante, type EstadoEmRodada } from "./mesa.ts";
+import { prazoDoTurno } from "./prazos.ts";
 
 /** O próximo ativo que ainda precisa agir, na ordem a partir de `depoisDe`. */
 function proximoAAgir(
@@ -17,19 +18,21 @@ function proximoAAgir(
 
 /**
  * Depois de uma ação de quem tinha a vez: passa a vez ao próximo que ainda
- * precisa agir ou, se todos os ativos já igualaram a maior aposta, fecha a
- * fase de apostas (APO-06, APO-10).
+ * precisa agir, com um prazo novo, ou, se todos os ativos já igualaram a maior
+ * aposta, fecha a fase de apostas (APO-06, APO-10, INA-01).
  */
 export function passarAVez(
 	estado: EstadoEmRodada,
 	quemAgiu: IdJogador,
+	agora: number,
 ): EstadoEmRodada {
 	const { rodada } = estado.mesa;
 	const vez = proximoAAgir(rodada, quemAgiu);
+	const prazo = vez === null ? null : prazoDoTurno(estado.configuracao, agora);
 	return {
 		...estado,
 		fase: vez === null ? "AGUARDANDO_RODADA_REAL" : estado.fase,
-		mesa: { ...estado.mesa, rodada: { ...rodada, vez } },
+		mesa: { ...estado.mesa, rodada: { ...rodada, vez, prazo } },
 	};
 }
 
@@ -38,7 +41,11 @@ export function passarAVez(
  * no pote (APO-11). Se for a vez dele, ela passa adiante; se sobrar um só
  * ativo, ele vence na hora, sem rodada real (APO-09).
  */
-export function sairDaRodada(estado: EstadoEmRodada, id: IdJogador): Estado {
+export function sairDaRodada(
+	estado: EstadoEmRodada,
+	id: IdJogador,
+	agora: number,
+): Estado {
 	const rodada = comParticipante(estado.mesa.rodada, id, (participante) => ({
 		...participante,
 		saiu: true,
@@ -46,7 +53,7 @@ export function sairDaRodada(estado: EstadoEmRodada, id: IdJogador): Estado {
 	const depois = { ...estado, mesa: { ...estado.mesa, rodada } };
 	const [ativo, ...outros] = ativosDa(rodada);
 	if (ativo !== undefined && outros.length === 0) {
-		return pagarPote(depois, "VITORIA_AUTOMATICA", [ativo.id]);
+		return pagarPote(depois, "VITORIA_AUTOMATICA", [ativo.id], agora);
 	}
-	return rodada.vez === id ? passarAVez(depois, id) : depois;
+	return rodada.vez === id ? passarAVez(depois, id, agora) : depois;
 }

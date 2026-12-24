@@ -4,9 +4,9 @@ import type { IdJogador } from "./estado.ts";
 /**
  * Comandos dos jogadores. O servidor preenche o idJogador de quem enviou (no
  * ENTRAR, o id novo do assento), e a versao é a do estado que o cliente via
- * (CONF-04). O próprio comando aplicado é o evento do log (ARQ-04).
+ * (CONF-04).
  */
-export type Comando = { idJogador: IdJogador; versao: number } & (
+export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "ENTRAR"; apelido: string }
 	| { tipo: "TROCAR_APELIDO"; apelido: string }
 	| { tipo: "CONFIGURAR_SALA"; configuracao: Configuracao }
@@ -23,6 +23,15 @@ export type Comando = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "ANULAR_RODADA" }
 	| { tipo: "NOVA_PARTIDA" }
 );
+
+/**
+ * Comandos do servidor, sem jogador: um prazo do estado que acabou (ARQ-08).
+ * A versao é a do estado em que ele acabou.
+ */
+export type ComandoSistema = { versao: number; tipo: "TEMPO_ESGOTADO" };
+
+/** O próprio comando aplicado é o evento do log (ARQ-04). */
+export type Comando = ComandoJogador | ComandoSistema;
 
 /**
  * O que só o servidor sabe e passa em todo comando: o horário, quem está

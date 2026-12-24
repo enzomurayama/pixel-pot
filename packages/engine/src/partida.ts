@@ -41,7 +41,7 @@ export function comecarJogo(
 		fase: "APOSTAS",
 		partida: estado.partida + 1,
 		mesa: {
-			...comecarRodada(lugares, ordem, 1, configuracao),
+			...comecarRodada(lugares, ordem, 1, configuracao, contexto.agora),
 			ultimaRodada: null,
 			vencedores: [],
 		},

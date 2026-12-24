@@ -127,7 +127,7 @@ export function rodadaCom(...saldos: number[]): Estado {
 		...estado,
 		mesa: {
 			...mesaDe(estado),
-			...comecarRodada(lugares, ordem, 1, estado.configuracao),
+			...comecarRodada(lugares, ordem, 1, estado.configuracao, 1_000),
 		},
 	};
 }

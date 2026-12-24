@@ -1,6 +1,11 @@
 export { aplicar, type Resultado } from "./aplicar.ts";
 export type { LimitesDoAumento } from "./apostas.ts";
-export type { Comando, Contexto } from "./comandos.ts";
+export type {
+	Comando,
+	ComandoJogador,
+	ComandoSistema,
+	Contexto,
+} from "./comandos.ts";
 export {
 	CONFIGURACAO_PADRAO,
 	type Configuracao,

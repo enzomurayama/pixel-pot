@@ -23,6 +23,10 @@ export type CodigoErro =
 	| "ACAO_INDISPONIVEL"
 	/** O novo total está fora dos limites do aumento (APO-07, APO-12). */
 	| "AUMENTO_INVALIDO"
+	/** A ação chegou depois do prazo do turno (INA-01). */
+	| "PRAZO_ESGOTADO"
+	/** Do servidor: o TEMPO_ESGOTADO só vale a partir do prazo. */
+	| "PRAZO_ABERTO"
 	/** Vencedor que não está na rodada, repetido, ou nenhum (VEN-03). */
 	| "VENCEDOR_INVALIDO"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */

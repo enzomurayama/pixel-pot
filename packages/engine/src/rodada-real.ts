@@ -1,4 +1,4 @@
-import type { Comando } from "./comandos.ts";
+import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado, Rodada, Valor } from "./estado.ts";
 import { liquidar, pagarPote } from "./liquidacao.ts";
@@ -17,6 +17,7 @@ type ComandoDaRodadaReal = Extract<
 export function controlarRodadaReal(
 	estado: Estado,
 	comando: ComandoDaRodadaReal,
+	{ agora }: Contexto,
 ): Estado | CodigoErro {
 	if (comando.idJogador !== estado.idLider) {
 		return "SO_O_LIDER";
@@ -45,11 +46,12 @@ export function controlarRodadaReal(
 						estado,
 						vencedores.length === 1 ? "VITORIA" : "EMPATE",
 						vencedores,
+						agora,
 					)
 				: "VENCEDOR_INVALIDO";
 		}
 		case "ANULAR_RODADA":
-			return liquidar(estado, "ANULADA", devolucoesDa(rodada));
+			return liquidar(estado, "ANULADA", devolucoesDa(rodada), agora);
 	}
 }
 
