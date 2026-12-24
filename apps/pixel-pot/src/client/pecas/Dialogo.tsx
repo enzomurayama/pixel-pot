@@ -14,6 +14,9 @@ const FUNDO =
 const CAIXA =
 	"w-full max-w-md deitado:max-w-2xl font-sans text-corpo text-marfim leading-tight outline-none [--sombra:var(--color-contorno)]";
 
+/** Quem abriu o modal, ou o primeiro de uma sequência deles. */
+let quemAbriuOPrimeiro: Element | null = null;
+
 /**
  * O que todo modal faz ao abrir e ao fechar: tira os recados da frente dele e,
  * no fim, devolve o foco a quem o abriu. A Radix faria isso pelo Trigger dela,
@@ -21,7 +24,14 @@ const CAIXA =
  */
 function useAberturaDoModal() {
 	useEffect(fecharAvisos, []);
-	const [quemAbriu] = useState(() => document.activeElement);
+	const [quemAbriu] = useState(() => {
+		const ativo = document.activeElement;
+		// Um modal que troca de lugar com outro: o botão dele some junto.
+		if (ativo?.closest("[role=dialog], [role=alertdialog]") == null) {
+			quemAbriuOPrimeiro = ativo;
+		}
+		return quemAbriuOPrimeiro;
+	});
 	return (evento: Event) => {
 		evento.preventDefault();
 		if (quemAbriu instanceof HTMLElement) {
