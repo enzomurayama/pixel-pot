@@ -196,7 +196,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - `gh secret list` mostra o `CLOUDFLARE_API_TOKEN`;
   - `gh variable list` mostra `DEPLOY_ENABLED` igual a `true`;
   - depois do merge da E-02, o job `deploy` passou e `https://pixel-pot.enzomurayama.workers.dev` mostra a página.
-- **Status:** pendente
+- **Status:** concluída (conferida em 23/12/2026: as fases B e C rodaram depois do merge da E-02, na `main`; o primeiro deploy automático passou no [run 51486439538](https://github.com/enzomurayama/pixel-pot/actions/runs/51486439538))
 
 ### E-04 · Glossário e documentos dos agentes
 
