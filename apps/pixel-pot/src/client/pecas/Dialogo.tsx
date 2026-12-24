@@ -1,5 +1,5 @@
 import { AlertDialog, Dialog } from "radix-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Painel } from "./Painel.tsx";
 
 /*
@@ -13,6 +13,20 @@ const FUNDO =
 const CAIXA =
 	"w-full max-w-md deitado:max-w-2xl font-sans text-corpo text-marfim leading-tight outline-none [--sombra:var(--color-contorno)]";
 
+/**
+ * Devolve o foco a quem abriu o modal. A Radix faz isso pelo Trigger dela, que
+ * não é usado aqui: quem abre o modal é o estado da tela.
+ */
+function useDevolverFoco() {
+	const [quemAbriu] = useState(() => document.activeElement);
+	return (evento: Event) => {
+		evento.preventDefault();
+		if (quemAbriu instanceof HTMLElement) {
+			quemAbriu.focus();
+		}
+	};
+}
+
 /** Um formulário, ou outra coisa que se fecha sem consequência. */
 export function Dialogo({
 	titulo,
@@ -23,11 +37,16 @@ export function Dialogo({
 	aoFechar: () => void;
 	children: ReactNode;
 }) {
+	const devolverFoco = useDevolverFoco();
 	return (
 		<Dialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
 			<Dialog.Portal>
 				<Dialog.Overlay className={FUNDO}>
-					<Dialog.Content className={CAIXA} aria-describedby={undefined}>
+					<Dialog.Content
+						className={CAIXA}
+						aria-describedby={undefined}
+						onCloseAutoFocus={devolverFoco}
+					>
 						<Painel
 							titulo={
 								<Dialog.Title asChild>
@@ -54,11 +73,15 @@ export function Alerta({
 	aoFechar: () => void;
 	children: ReactNode;
 }) {
+	const devolverFoco = useDevolverFoco();
 	return (
 		<AlertDialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
 			<AlertDialog.Portal>
 				<AlertDialog.Overlay className={FUNDO}>
-					<AlertDialog.Content className={CAIXA}>
+					<AlertDialog.Content
+						className={CAIXA}
+						onCloseAutoFocus={devolverFoco}
+					>
 						<Painel titulo={placa}>{children}</Painel>
 					</AlertDialog.Content>
 				</AlertDialog.Overlay>
