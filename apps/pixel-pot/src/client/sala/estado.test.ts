@@ -1,6 +1,7 @@
 import {
 	CODIGO_FECHAMENTO,
 	CONFIGURACAO_PADRAO,
+	type MensagemServidor,
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
@@ -12,7 +13,7 @@ import {
 	fechou,
 	montarComando,
 	podeEnviar,
-	receber,
+	receber as receberDoServidor,
 	telaDaSala,
 } from "./estado.ts";
 
@@ -32,9 +33,15 @@ function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 	};
 }
 
+/** Recebe uma mensagem com o relógio do aparelho igual ao do servidor. */
+function receber(estado: EstadoSala, mensagem: MensagemServidor): EstadoSala {
+	return receberDoServidor(estado, mensagem, 0);
+}
+
 function comVisao(campos: Partial<VisaoJogador> = {}): EstadoSala {
 	return receber(abriu(estadoInicialSala(ID_SALA), false), {
 		tipo: "VISAO",
+		agora: 0,
 		visao: visao(campos),
 	});
 }
@@ -95,10 +102,12 @@ describe("estado da sala no cliente", () => {
 
 		const mesma = receber(pendente, {
 			tipo: "VISAO",
+			agora: 0,
 			visao: visao({ versao: 2 }),
 		});
 		const nova = receber(pendente, {
 			tipo: "VISAO",
+			agora: 0,
 			visao: visao({ versao: 3 }),
 		});
 
@@ -133,6 +142,18 @@ describe("estado da sala no cliente", () => {
 		const estado = comVisao();
 
 		expect(receber(estado, { tipo: "SESSAO", token: "t" })).toBe(estado);
+	});
+
+	it("INA-01: guarda quanto o relógio do servidor está à frente do aparelho", () => {
+		const estado = abriu(estadoInicialSala(ID_SALA), false);
+
+		const depois = receberDoServidor(
+			estado,
+			{ tipo: "VISAO", agora: 90_000, visao: visao() },
+			60_000,
+		);
+
+		expect(depois.desvio).toBe(30_000);
 	});
 
 	it("ARQ-10: a versão incompatível leva à tela de recarga", () => {
@@ -203,6 +224,7 @@ describe("estado da sala no cliente", () => {
 
 		const comVisitante = receber(reaberto, {
 			tipo: "VISAO",
+			agora: 0,
 			visao: visao({ jogadores: [enzo] }),
 		});
 		expect(comVisitante.visao?.eu).toBe("j1");
@@ -210,6 +232,7 @@ describe("estado da sala no cliente", () => {
 
 		const devolvido = receber(comVisitante, {
 			tipo: "VISAO",
+			agora: 0,
 			visao: visao({ eu: "j1", jogadores: [enzo] }),
 		});
 		expect(devolvido.visao?.eu).toBe("j1");
@@ -221,6 +244,7 @@ describe("estado da sala no cliente", () => {
 		const reaberto = abriu(estadoInicialSala(ID_SALA), true);
 		const comVisitante = receber(reaberto, {
 			tipo: "VISAO",
+			agora: 0,
 			visao: visao({ versao: 4 }),
 		});
 		expect(telaDaSala(comVisitante)).toBe("conectando");

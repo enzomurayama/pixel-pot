@@ -1,4 +1,8 @@
-import { evictDurableObject, runInDurableObject } from "cloudflare:test";
+import {
+	evictDurableObject,
+	runDurableObjectAlarm,
+	runInDurableObject,
+} from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import {
 	aplicar,
@@ -13,7 +17,7 @@ import {
 	VERSAO_PROTOCOLO,
 } from "@pixel-pot/engine";
 import { getServerByName } from "partyserver";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sala } from "./sala.ts";
 
 const BASE = "http://localhost";
@@ -877,5 +881,200 @@ describe("Visitante", () => {
 		visitante.comando(1, { tipo: "ENTRAR", apelido: "Ana" });
 		await sessaoDe(visitante);
 		expect((await visaoDe(visitante)).eu).not.toBeNull();
+	});
+});
+
+describe("ARQ-08 o alarme único da sala", () => {
+	const HORA = 60 * 60 * 1_000;
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	/** O relógio do Worker, que roda no mesmo isolado dos testes. */
+	function noHorario(agora: number): void {
+		vi.spyOn(Date, "now").mockReturnValue(agora);
+	}
+
+	async function alarmeDa(idSala: string): Promise<number | null> {
+		return runInDurableObject(await stubDa(idSala), (_sala: Sala, estado) =>
+			estado.storage.getAlarm(),
+		);
+	}
+
+	/** Adianta o relógio até o alarme marcado e o dispara. */
+	async function dispararAlarme(idSala: string): Promise<number> {
+		const alarme = (await alarmeDa(idSala)) ?? 0;
+		noHorario(alarme);
+		expect(await runDurableObjectAlarm(await stubDa(idSala))).toBe(true);
+		return alarme;
+	}
+
+	async function fechar(idSala: string, clientes: Cliente[]): Promise<void> {
+		for (const { socket } of clientes) {
+			socket.close();
+		}
+		const stub = await stubDa(idSala);
+		await expect
+			.poll(() =>
+				runInDurableObject(
+					stub,
+					(_sala: Sala, estado) => estado.getWebSockets().length,
+				),
+			)
+			.toBe(0);
+	}
+
+	it("INA-01: o prazo do turno tira o jogador da rodada, e o próximo é marcado", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala);
+		const { mesa } = await visaoDe(enzo);
+		await visaoDe(ana);
+		expect(await alarmeDa(idSala)).toBe(mesa?.prazo);
+
+		const agora = await dispararAlarme(idSala);
+
+		for (const cliente of [enzo, ana]) {
+			// Quem tinha a vez saiu, e o outro, sozinho, venceu a rodada (APO-09).
+			expect((await visaoDe(cliente)).mesa).toMatchObject({
+				rodada: 2,
+				prazo: agora + 60_000,
+				ultimaRodada: {
+					tipo: "VITORIA_AUTOMATICA",
+					recebidos: [{ id: mesa?.ordem[1], valor: 20 }],
+				},
+			});
+		}
+		expect(await alarmeDa(idSala)).toBe(agora + 60_000);
+	});
+
+	it("CONF-04: o servidor gera o idComando do comando do sistema", async () => {
+		const idSala = await criarSala();
+		await partidaComDois(idSala);
+		await expect.poll(() => alarmeDa(idSala)).toBeLessThan(Date.now() + HORA);
+		await dispararAlarme(idSala);
+
+		const ultimo = await runInDurableObject(
+			await stubDa(idSala),
+			(_sala: Sala, estado) =>
+				estado.storage.sql
+					.exec<{ id_comando: string; comando: string }>(
+						"SELECT id_comando, comando FROM eventos ORDER BY seq DESC LIMIT 1",
+					)
+					.one(),
+		);
+
+		expect(JSON.parse(ultimo.comando)).toEqual({
+			tipo: "TEMPO_ESGOTADO",
+			versao: 3,
+		});
+		expect(ultimo.id_comando).toMatch(/^[0-9a-f-]{36}$/);
+	});
+
+	it("um alarme antes do prazo não muda nada, e o prazo continua marcado", async () => {
+		const idSala = await criarSala();
+		const { enzo } = await partidaComDois(idSala);
+		const { mesa, versao } = await visaoDe(enzo);
+
+		await runDurableObjectAlarm(await stubDa(idSala));
+
+		expect(await alarmeDa(idSala)).toBe(mesa?.prazo);
+		const depois = await conectar(idSala);
+		expect((await visaoDe(depois)).versao).toBe(versao);
+	});
+
+	it("uma sala sem alarme, parada num turno vencido, volta a andar quando alguém abre", async () => {
+		const idSala = await criarSala();
+		const { enzo } = await partidaComDois(idSala);
+		const { mesa } = await visaoDe(enzo);
+		await runInDurableObject(await stubDa(idSala), (_sala: Sala, estado) =>
+			estado.storage.deleteAlarm(),
+		);
+
+		await visaoDe(await conectar(idSala));
+
+		await expect.poll(() => alarmeDa(idSala)).toBe(mesa?.prazo);
+	});
+
+	it("SALA-13: a sala sem atividade por 1 h é apagada, e quem não tem assento é avisado", async () => {
+		const antes = Date.now();
+		const idSala = await criarSala();
+		const visitante = await conectar(idSala);
+		await visaoDe(visitante);
+		expect(await alarmeDa(idSala)).toBeGreaterThanOrEqual(antes + HORA);
+
+		await dispararAlarme(idSala);
+
+		expect(await visitante.proxima()).toEqual({
+			tipo: "SALA_INDISPONIVEL",
+			motivo: "SALA_EXPIRADA",
+		});
+		expect(await visitante.fechamento).toBe(
+			CODIGO_FECHAMENTO.SALA_INDISPONIVEL,
+		);
+		expect((await gravadoEm(idSala)).tabelas).toEqual([]);
+		expect(await alarmeDa(idSala)).toBeNull();
+	});
+
+	it("SALA-13: uma sala com jogador conectado não é apagada", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+
+		const agora = await dispararAlarme(idSala);
+
+		expect(await alarmeDa(idSala)).toBe(agora + HORA);
+		enzo.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
+		expect((await visaoDe(enzo)).jogadores).toMatchObject([{ apelido: "Zé" }]);
+	});
+
+	it("SALA-13: a hora conta de quando o último jogador se desconecta", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+
+		const saida = Date.now() + HORA / 2;
+		noHorario(saida);
+		await fechar(idSala, [enzo]);
+
+		await expect.poll(() => alarmeDa(idSala)).toBe(saida + HORA);
+		await dispararAlarme(idSala);
+		expect((await gravadoEm(idSala)).tabelas).toEqual([]);
+	});
+
+	it("SALA-13: uma partida abandonada é apagada, mesmo com os turnos expirando", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala);
+		await visaoDe(enzo);
+		const saida = Date.now();
+		noHorario(saida);
+		await fechar(idSala, [enzo, ana]);
+
+		let turnos = 0;
+		let agora = saida;
+		while ((await alarmeDa(idSala)) !== null && turnos < 100) {
+			agora = await dispararAlarme(idSala);
+			turnos += 1;
+		}
+
+		// Um turno por minuto, até a limpeza.
+		expect(turnos).toBeGreaterThan(50);
+		expect(agora).toBeLessThanOrEqual(saida + HORA);
+		expect((await gravadoEm(idSala)).tabelas).toEqual([]);
+	});
+
+	it("a visão leva a hora do servidor, para o contador do turno", async () => {
+		const idSala = await criarSala();
+		noHorario(1_700_000_000_000);
+
+		const mensagem = await (await conectar(idSala)).proxima();
+
+		expect(mensagem).toMatchObject({ tipo: "VISAO", agora: 1_700_000_000_000 });
 	});
 });

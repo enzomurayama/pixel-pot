@@ -15,6 +15,11 @@ export type EstadoSala = {
 	idSala: string;
 	conexao: "conectando" | "aberta" | "reconectando";
 	visao: VisaoJogador | null;
+	/**
+	 * Quanto o relógio do servidor está à frente do deste aparelho, em ms: os
+	 * prazos da visão são horários do servidor.
+	 */
+	desvio: number;
 	/** A sala expirou (ARQ-12) ou nunca existiu: não há o que reconectar. */
 	indisponivel: "SALA_EXPIRADA" | "SALA_INEXISTENTE" | null;
 	/** O servidor tem outra versão do protocolo: recarregar (ARQ-10). */
@@ -42,6 +47,7 @@ export function estadoInicialSala(idSala: string): EstadoSala {
 		idSala,
 		conexao: "conectando",
 		visao: null,
+		desvio: 0,
 		// Um link com um id fora do formato nem tenta conectar.
 		indisponivel: esquemaIdSala.safeParse(idSala).success
 			? null
@@ -86,11 +92,14 @@ export function fechou(estado: EstadoSala, codigo: number): EstadoSala {
 export function receber(
 	estado: EstadoSala,
 	mensagem: MensagemServidor,
+	/** A hora deste aparelho quando a mensagem chegou. */
+	agora: number,
 ): EstadoSala {
 	switch (mensagem.tipo) {
 		case "VISAO": {
+			const desvio = mensagem.agora - agora;
 			if (estado.aguardandoAssento && mensagem.visao.eu === null) {
-				return { ...estado, visaoDeVisitante: mensagem.visao };
+				return { ...estado, desvio, visaoDeVisitante: mensagem.visao };
 			}
 			// Uma visão mais nova que a do comando pendente o resolve: ou ele foi
 			// aplicado, ou outro comando passou na frente e o dele será recusado.
@@ -100,6 +109,7 @@ export function receber(
 			return {
 				...estado,
 				visao: mensagem.visao,
+				desvio,
 				pendente: resolvido ? null : estado.pendente,
 				aguardandoAssento: false,
 				visaoDeVisitante: null,

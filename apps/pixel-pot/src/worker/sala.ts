@@ -10,6 +10,8 @@ import {
 	type MensagemCliente,
 	type MensagemServidor,
 	PARAMETRO_VERSAO,
+	proximoPrazo,
+	type Resultado,
 	VERSAO_PROTOCOLO,
 	visaoDoJogador,
 } from "@pixel-pot/engine";
@@ -25,6 +27,9 @@ import { Persistencia, type Sessao } from "./persistencia.ts";
 /** O state da conexão guarda só o id do jogador (ARQ-09). */
 type EstadoConexao = { idJogador: string };
 type Conexao = Connection<EstadoConexao>;
+
+/** SALA-13: sem jogador conectado nem comando por este tempo, a sala some. */
+const SEM_ATIVIDADE = 60 * 60 * 1_000;
 
 type Carga =
 	| { tipo: "ok"; estado: Estado }
@@ -46,8 +51,10 @@ export class Sala extends Server {
 	}
 
 	/** Chamado pelo Worker no POST /api/salas. */
-	criar(): void {
-		this.persistencia.criar(estadoInicial(this.name));
+	async criar(): Promise<void> {
+		const estado = estadoInicial(this.name);
+		this.persistencia.criar(estado);
+		await this.#registrarAtividade(estado);
 	}
 
 	override async onConnect(
@@ -77,10 +84,63 @@ export class Sala extends Server {
 			this.#recusar(conexao, carga.motivo);
 			return;
 		}
-		this.#enviar(conexao, {
-			tipo: "VISAO",
-			visao: visaoDoJogador(carga.estado, idJogadorDe(conexao)),
+		this.#enviarVisao(conexao, carga.estado);
+		// Uma sala sem alarme (de antes dele, ou se ele falhou vezes demais)
+		// ficaria parada num turno vencido.
+		if ((await this.ctx.storage.getAlarm()) === null) {
+			await this.#agendar(carga.estado);
+		}
+	}
+
+	/** SALA-13: a hora sem atividade conta de quando o jogador se desconecta. */
+	override async onClose(conexao: Conexao): Promise<void> {
+		const carga = await this.#carregar();
+		const idJogador = conexao.state?.idJogador;
+		if (
+			carga.tipo === "ok" &&
+			idJogador !== undefined &&
+			sentado(carga.estado, idJogador)
+		) {
+			await this.#registrarAtividade(carga.estado);
+		}
+	}
+
+	/**
+	 * O alarme único (ARQ-08), no prazo mais próximo: o da limpeza, só do
+	 * servidor, ou o do engine, que vira um comando do sistema.
+	 */
+	override async onAlarm(): Promise<void> {
+		const carga = await this.#carregar();
+		if (carga.tipo === "indisponivel") {
+			this.#recusarTodas(carga.motivo);
+			return;
+		}
+		const { estado } = carga;
+		const agora = Date.now();
+		if (agora >= (this.persistencia.lerLimpeza() ?? agora + SEM_ATIVIDADE)) {
+			const haJogador = this.#conectados().some((id) => sentado(estado, id));
+			if (!haJogador) {
+				await this.persistencia.descartar();
+				this.#recusarTodas("SALA_EXPIRADA");
+				return;
+			}
+			this.persistencia.marcarLimpeza(agora + SEM_ATIVIDADE);
+		}
+		const prazo = proximoPrazo(estado);
+		if (prazo === null || agora < prazo) {
+			await this.#agendar(estado);
+			return;
+		}
+		const resultado = await this.#executar(estado, crypto.randomUUID(), {
+			tipo: "TEMPO_ESGOTADO",
+			versao: estado.versao,
 		});
+		if (!resultado.ok) {
+			// Sem o erro, o alarme ficaria marcado para um prazo que já passou. O
+			// Durable Object tenta de novo, cada vez mais devagar.
+			throw new Error(`TEMPO_ESGOTADO: ${resultado.erro}`);
+		}
+		this.#enviarVisaoATodas(resultado.estado);
 	}
 
 	override async onMessage(
@@ -89,9 +149,7 @@ export class Sala extends Server {
 	): Promise<void> {
 		const carga = await this.#carregar();
 		if (carga.tipo === "indisponivel") {
-			for (const outra of this.getConnections<EstadoConexao>()) {
-				this.#recusar(outra, carga.motivo);
-			}
+			this.#recusarTodas(carga.motivo);
 			return;
 		}
 		const lida = esquemaMensagemCliente.safeParse(lerJson(mensagem));
@@ -107,7 +165,7 @@ export class Sala extends Server {
 			this.#reconectar(conexao, carga.estado, lida.data.token);
 			return;
 		}
-		this.#aplicar(conexao, carga.estado, lida.data);
+		await this.#aplicar(conexao, carga.estado, lida.data);
 	}
 
 	/** SALA-08: o token da sessão liga a conexão de volta ao assento. */
@@ -122,10 +180,7 @@ export class Sala extends Server {
 			return;
 		}
 		conexao.setState({ idJogador });
-		this.#enviar(conexao, {
-			tipo: "VISAO",
-			visao: visaoDoJogador(estado, idJogador),
-		});
+		this.#enviarVisao(conexao, estado);
 	}
 
 	/**
@@ -150,18 +205,15 @@ export class Sala extends Server {
 		}
 		conexao.setState({ idJogador: autor });
 		this.#enviar(conexao, { tipo: "SESSAO", token });
-		this.#enviar(conexao, {
-			tipo: "VISAO",
-			visao: visaoDoJogador(estado, autor),
-		});
+		this.#enviarVisao(conexao, estado);
 	}
 
 	/** O cano genérico: valida, aplica, grava e manda a visão a cada um. */
-	#aplicar(
+	async #aplicar(
 		conexao: Conexao,
 		estado: Estado,
 		mensagem: Extract<MensagemCliente, { tipo: "COMANDO" }>,
-	): void {
+	): Promise<void> {
 		const { idComando, versao, comando: pedido } = mensagem;
 		// CONF-04: um comando repetido (toque duplo, reenvio) não é aplicado.
 		const aplicado = this.persistencia.comandoAplicado(idComando);
@@ -170,7 +222,35 @@ export class Sala extends Server {
 			return;
 		}
 		const idJogador = idJogadorDe(conexao);
-		const comando: Comando = { ...pedido, idJogador, versao };
+		// Quem acabou de ganhar um assento recebe o token da sessão (SALA-08).
+		const sessao = { token: base64urlAleatorio(32), idJogador };
+		const resultado = await this.#executar(
+			estado,
+			idComando,
+			{ ...pedido, idJogador, versao },
+			sessao,
+		);
+		if (!resultado.ok) {
+			this.#enviar(conexao, { tipo: "ERRO", idComando, erro: resultado.erro });
+			return;
+		}
+		if (ganhouAssento(estado, resultado.estado, idJogador)) {
+			this.#enviar(conexao, { tipo: "SESSAO", token: sessao.token });
+		}
+		this.#enviarVisaoATodas(resultado.estado);
+	}
+
+	/**
+	 * Aplica um comando, de um jogador ou do sistema, e, se ele valer, grava o
+	 * estado e marca o próximo alarme.
+	 */
+	async #executar(
+		estado: Estado,
+		idComando: string,
+		comando: Comando,
+		/** A sessão a gravar, se o comando der um assento a quem o enviou. */
+		sessao?: Sessao,
+	): Promise<Resultado> {
 		const agora = Date.now();
 		const semente = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 		const resultado = aplicar(estado, comando, {
@@ -179,35 +259,47 @@ export class Sala extends Server {
 			semente,
 		});
 		if (!resultado.ok) {
-			this.#enviar(conexao, { tipo: "ERRO", idComando, erro: resultado.erro });
-			return;
+			return resultado;
 		}
-		// Quem acabou de ganhar um assento recebe o token da sessão (SALA-08).
-		const sessao: Sessao | undefined =
-			!sentado(estado, idJogador) && sentado(resultado.estado, idJogador)
-				? { token: base64urlAleatorio(32), idJogador }
-				: undefined;
+		const depois = resultado.estado;
 		this.persistencia.gravar(
-			resultado.estado,
+			depois,
 			{
 				idComando,
 				comando,
 				agora,
 				semente,
-				partida: resultado.estado.partida,
-				versao: resultado.estado.versao,
+				partida: depois.partida,
+				versao: depois.versao,
 			},
-			sessao,
+			sessao && ganhouAssento(estado, depois, sessao.idJogador)
+				? sessao
+				: undefined,
 		);
-		if (sessao !== undefined) {
-			this.#enviar(conexao, { tipo: "SESSAO", token: sessao.token });
+		// SALA-13: os comandos do sistema não são atividade, senão uma partida
+		// abandonada, com os turnos acabando um depois do outro, não sumiria.
+		await ("idJogador" in comando
+			? this.#registrarAtividade(depois)
+			: this.#agendar(depois));
+		return resultado;
+	}
+
+	/** Adia a limpeza da sala (SALA-13) e marca o próximo alarme. */
+	async #registrarAtividade(estado: Estado): Promise<void> {
+		this.persistencia.marcarLimpeza(Date.now() + SEM_ATIVIDADE);
+		await this.#agendar(estado);
+	}
+
+	/** ARQ-08: um só alarme, para o prazo mais próximo. */
+	async #agendar(estado: Estado): Promise<void> {
+		let limpeza = this.persistencia.lerLimpeza();
+		if (limpeza === null) {
+			limpeza = Date.now() + SEM_ATIVIDADE;
+			this.persistencia.marcarLimpeza(limpeza);
 		}
-		for (const outra of this.getConnections<EstadoConexao>()) {
-			this.#enviar(outra, {
-				tipo: "VISAO",
-				visao: visaoDoJogador(resultado.estado, idJogadorDe(outra)),
-			});
-		}
+		await this.ctx.storage.setAlarm(
+			Math.min(limpeza, proximoPrazo(estado) ?? limpeza),
+		);
 	}
 
 	/** Lê o estado do SQLite e o valida (ARQ-12); um estado inválido expira. */
@@ -246,6 +338,27 @@ export class Sala extends Server {
 		conexao.close(CODIGO_FECHAMENTO.SALA_INDISPONIVEL, motivo);
 	}
 
+	#recusarTodas(motivo: "SALA_EXPIRADA" | "SALA_INEXISTENTE"): void {
+		for (const conexao of this.getConnections<EstadoConexao>()) {
+			this.#recusar(conexao, motivo);
+		}
+	}
+
+	/** Manda a visão de quem está na conexão, com a hora do servidor. */
+	#enviarVisao(conexao: Conexao, estado: Estado): void {
+		this.#enviar(conexao, {
+			tipo: "VISAO",
+			agora: Date.now(),
+			visao: visaoDoJogador(estado, idJogadorDe(conexao)),
+		});
+	}
+
+	#enviarVisaoATodas(estado: Estado): void {
+		for (const conexao of this.getConnections<EstadoConexao>()) {
+			this.#enviarVisao(conexao, estado);
+		}
+	}
+
 	#enviar(conexao: Conexao, mensagem: MensagemServidor): void {
 		conexao.send(JSON.stringify(mensagem));
 	}
@@ -253,6 +366,14 @@ export class Sala extends Server {
 
 function sentado(estado: Estado, idJogador: IdJogador): boolean {
 	return estado.jogadores.some((jogador) => jogador.id === idJogador);
+}
+
+function ganhouAssento(
+	antes: Estado,
+	depois: Estado,
+	idJogador: IdJogador,
+): boolean {
+	return !sentado(antes, idJogador) && sentado(depois, idJogador);
 }
 
 /**

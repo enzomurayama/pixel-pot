@@ -160,8 +160,15 @@ export const esquemaVisao = z.object({
 
 /** Servidor → cliente. */
 export const esquemaMensagemServidor = z.discriminatedUnion("tipo", [
-	/** A visão inteira de quem recebe, a cada mudança (ARQ-07). */
-	z.object({ tipo: z.literal("VISAO"), visao: esquemaVisao }),
+	/**
+	 * A visão inteira de quem recebe, a cada mudança (ARQ-07), com a hora do
+	 * servidor: os prazos da visão são dela, e não do relógio do celular.
+	 */
+	z.object({
+		tipo: z.literal("VISAO"),
+		agora: z.number().int(),
+		visao: esquemaVisao,
+	}),
 	/** Um comando recusado, só para quem o enviou. */
 	z.object({
 		tipo: z.literal("ERRO"),
