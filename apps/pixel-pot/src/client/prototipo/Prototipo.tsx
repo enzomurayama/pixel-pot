@@ -155,7 +155,7 @@ function Controles({
 	mudar: (parte: Partial<Escolha>) => void;
 }) {
 	return (
-		<details className="fixed top-0 right-0 z-50 max-h-dvh max-w-[22rem] overflow-auto bg-contorno/90 px-1 text-legenda open:p-2 open:text-corpo">
+		<details className="fixed top-0 right-0 z-50 max-h-dvh max-w-[22rem] overflow-auto overscroll-contain bg-contorno/90 px-1 text-legenda open:p-2 open:text-corpo">
 			<summary className="cursor-pointer">protótipo</summary>
 			<div className="mt-3 flex flex-col gap-3">
 				<Grupo titulo="Tela">

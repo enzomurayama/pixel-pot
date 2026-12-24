@@ -463,7 +463,9 @@ export function Medalhao({
 	return (
 		<span className="relative inline-flex shrink-0 items-center justify-center">
 			<Grade mapa={mapa} className="pp-sombra" />
+			{/* A inicial repete o nome, que vem ao lado: o leitor de tela pula. */}
 			<span
+				aria-hidden
 				className={`pp-texto-contorno absolute font-numero ${pequeno ? "text-legenda" : "text-corpo"} ${eliminado ? "text-cinza-brilho" : "text-marfim"}`}
 			>
 				{[...apelido][0]}

@@ -2,6 +2,7 @@ import {
 	type CSSProperties,
 	type ReactNode,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 } from "react";
@@ -254,7 +255,8 @@ const PLACAS = {
 
 /**
  * Placa de metal com texto em 28 px: o seu nome e a sua vez na mesa. A
- * vermelha marca a sua vez. A pequena (títulos do lobby) tem 8 pixels de
+ * vermelha fica para perigo (o guia visual reserva o vermelho para perdas);
+ * a sua vez é de ouro, com a seta. A pequena (títulos do lobby) tem 8 pixels de
  * texto: 18,7 px no celular, 28 px a partir do tablet.
  */
 export function Placa({
@@ -368,34 +370,49 @@ export function Valores({
 }) {
 	if (assento.situacao === "eliminado")
 		return <span className="text-corpo text-marfim-sombra">eliminado</span>;
-	const aposta =
-		assento.situacao === "saiu" ? "saiu" : dinheiro(assento.aposta);
+	// Quem saiu da rodada fica em marfim-sombra, que passa no contraste do
+	// feltro; só a arte (ícones e medalhão) é apagada.
+	const saiu = assento.situacao === "saiu";
+	const aposta = saiu ? "saiu" : dinheiro(assento.aposta);
+	const corSaldo = saiu ? "text-marfim-sombra" : "text-ouro-claro";
+	const corAposta = saiu ? "text-marfim-sombra" : "";
+	const icones = saiu ? "opacity-60" : "";
 	if (!grande)
 		return (
-			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 leading-none">
-				<Icone nome="saldo" />
-				<span className="text-ouro-claro">{dinheiro(assento.saldo)}</span>
-				<IconeAposta cor={assento.cor} />
-				<span>{aposta}</span>
+			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 leading-none tabular-nums">
+				<span className={`flex ${icones}`}>
+					<Icone nome="saldo" />
+				</span>
+				<span className={corSaldo}>{dinheiro(assento.saldo)}</span>
+				<span className={`flex ${icones}`}>
+					<IconeAposta cor={assento.cor} />
+				</span>
+				<span className={corAposta}>{aposta}</span>
 			</span>
 		);
 	return (
-		<span className="flex flex-wrap items-end gap-x-4 gap-y-1 leading-none">
+		<span className="flex flex-wrap items-end gap-x-4 gap-y-1 leading-none tabular-nums">
 			<span className="pp-grupo-voce">
 				<span className="flex items-center gap-1 text-corpo">
-					<Icone nome="saldo" />
+					<span className={`flex ${icones}`}>
+						<Icone nome="saldo" />
+					</span>
 					<span className="pp-rotulo-voce">saldo</span>
 				</span>
-				<span className="pp-numero-voce font-numero text-ouro-claro">
+				<span className={`pp-numero-voce font-numero ${corSaldo}`}>
 					{dinheiro(assento.saldo)}
 				</span>
 			</span>
 			<span className="pp-grupo-voce">
 				<span className="flex items-center gap-1 text-corpo">
-					<IconeAposta cor={assento.cor} />
+					<span className={`flex ${icones}`}>
+						<IconeAposta cor={assento.cor} />
+					</span>
 					<span className="pp-rotulo-voce">aposta</span>
 				</span>
-				<span className="pp-numero-voce font-numero">{aposta}</span>
+				<span className={`pp-numero-voce font-numero ${corAposta}`}>
+					{aposta}
+				</span>
 			</span>
 		</span>
 	);
@@ -478,31 +495,25 @@ function Confirmacao({
 	pedido: Pedido;
 	aoFechar: () => void;
 }) {
-	const voltar = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		voltar.current?.querySelector("button")?.focus();
-	}, []);
+	const titulo = useId();
 	return (
-		<div
-			role="alertdialog"
-			aria-modal="true"
-			aria-label={pedido.titulo}
-			className="fixed inset-0 z-40 flex items-center justify-center bg-contorno/70 p-4"
-			onKeyDown={(e) => e.key === "Escape" && aoFechar()}
-		>
+		<Dialogo alerta rotulo={titulo} aoFechar={aoFechar}>
 			<Moldura
 				aneis={ANEIS.painel}
 				raio={6}
 				feltro
-				className="w-full max-w-md"
 				titulo={<Placa>Confirmar</Placa>}
 				interior="flex flex-col gap-4 text-center"
 			>
-				<h2 className="pp-texto-contorno font-titulo text-titulo text-ouro-claro">
+				<h2
+					id={titulo}
+					className="pp-texto-contorno font-titulo text-titulo text-ouro-claro"
+				>
 					{pedido.titulo}
 				</h2>
 				<p>{pedido.texto}</p>
-				<div ref={voltar} className="grid grid-cols-2 gap-3">
+				{/* Voltar vem primeiro: é ele que recebe o foco ao abrir. */}
+				<div className="grid grid-cols-2 gap-3">
 					<Botao cor="cinza" onClick={aoFechar}>
 						Voltar
 					</Botao>
@@ -511,6 +522,52 @@ function Confirmacao({
 					</Botao>
 				</div>
 			</Moldura>
-		</div>
+		</Dialogo>
+	);
+}
+
+/**
+ * Um modal do navegador (<dialog> com showModal): o fundo fica inerte, o
+ * Tab não sai dele, o Esc fecha e o foco vai para o primeiro controle. Ao
+ * fechar, o foco volta para quem o abriu.
+ */
+export function Dialogo({
+	rotulo,
+	alerta = false,
+	aoFechar,
+	children,
+}: {
+	/** O id do título do modal, que dá o nome dele. */
+	rotulo: string;
+	alerta?: boolean;
+	aoFechar: () => void;
+	children: ReactNode;
+}) {
+	const dialogo = useRef<HTMLDialogElement>(null);
+	useEffect(() => {
+		const el = dialogo.current;
+		const antes =
+			document.activeElement instanceof HTMLElement
+				? document.activeElement
+				: null;
+		el?.showModal();
+		return () => {
+			el?.close();
+			antes?.focus();
+		};
+	}, []);
+	return (
+		<dialog
+			ref={dialogo}
+			role={alerta ? "alertdialog" : undefined}
+			aria-labelledby={rotulo}
+			onCancel={(e) => {
+				e.preventDefault();
+				aoFechar();
+			}}
+			className="m-auto w-full max-w-[calc(28rem+var(--spacing)*8)] overflow-visible overscroll-contain bg-transparent p-4 text-texto backdrop:bg-contorno/70"
+		>
+			{children}
+		</dialog>
 	);
 }

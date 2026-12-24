@@ -46,6 +46,12 @@
 		/* Altura mínima do pote: só o valor, sem as pilhas. */
 		--altura-pote: calc(var(--text-titulo) + var(--u) * 6);
 		image-rendering: pixelated;
+		/*
+		 * No alto contraste do Windows, o navegador apaga todo box-shadow, e
+		 * as molduras e os botões são feitos dele: a arte fica com as cores
+		 * dela (ADR-0001, E-47).
+		 */
+		forced-color-adjust: none;
 	}
 
 	.pp-apertada {
@@ -313,6 +319,13 @@
 		flex-shrink: 1;
 		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	/* A lista que rola entra no Tab (VersaoFeltro): o anel do campo. */
+	.pp-outros:focus-visible {
+		outline: var(--u) solid var(--color-ouro-claro);
+		outline-offset: var(--u);
 	}
 
 	/* A distância mínima entre fileiras: a seta da vez (6 + 1) cabe nela. */
@@ -320,9 +333,14 @@
 		row-gap: max(var(--e-bloco), var(--u) * 7);
 	}
 
+	/*
+	 * A seta pula 6 vezes (menos de 5 s) e para: movimento que dura mais
+	 * que isso precisaria de um botão de pausa (WCAG 2.2.2). Parada, ela
+	 * continua marcando a vez.
+	 */
 	@media (prefers-reduced-motion: no-preference) {
 		.pp-pulo {
-			animation: pp-pulo 0.8s steps(2) infinite;
+			animation: pp-pulo 0.8s steps(2) 6;
 		}
 	}
 

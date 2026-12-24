@@ -1,6 +1,13 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { type Assento, dinheiro } from "./dados.ts";
-import { ALTURA_PLACA_PEQUENA, ANEIS, Botao, Moldura, Placa } from "./Kit.tsx";
+import {
+	ALTURA_PLACA_PEQUENA,
+	ANEIS,
+	Botao,
+	Dialogo,
+	Moldura,
+	Placa,
+} from "./Kit.tsx";
 import { Icone, Medalhao } from "./Sprites.tsx";
 
 /**
@@ -63,12 +70,12 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 										<button
 											type="button"
 											onClick={() => setTrocando(true)}
-											className="truncate text-left text-legenda text-ouro-claro underline md:text-corpo"
+											className="line-clamp-2 break-words text-left text-legenda text-ouro-claro underline md:text-corpo"
 										>
 											{a.apelido}
 										</button>
 									) : (
-										<span className="truncate text-legenda md:text-corpo">
+										<span className="line-clamp-2 break-words text-legenda md:text-corpo">
 											{a.apelido}
 										</span>
 									)}
@@ -90,7 +97,9 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 				</Painel>
 			</div>
 
-			<div className="flex shrink-0 justify-center gap-3">
+			{/* Numa tela de 320 px os dois botões não cabem lado a lado: o
+			    "Começar jogo" desce para uma linha sua. */}
+			<div className="flex shrink-0 flex-wrap justify-center gap-3">
 				{eu.lider ? (
 					<>
 						<Botao cor="cinza">Configurar</Botao>
@@ -162,29 +171,33 @@ function TrocarApelido({
 	apelido: string;
 	aoFechar: () => void;
 }) {
+	const titulo = useId();
+	const ajuda = useId();
 	return (
-		<div
-			role="dialog"
-			aria-modal="true"
-			aria-label="Trocar apelido"
-			className="fixed inset-0 z-40 flex items-center justify-center bg-contorno/70 p-4"
-			onKeyDown={(e) => e.key === "Escape" && aoFechar()}
-		>
+		<Dialogo rotulo={titulo} aoFechar={aoFechar}>
 			<Moldura
 				aneis={ANEIS.painel}
 				raio={6}
 				feltro
-				className="w-full max-w-md"
-				titulo={<Placa pequena>Seu apelido</Placa>}
+				titulo={
+					<Placa pequena>
+						<span id={titulo}>Seu apelido</span>
+					</Placa>
+				}
 				alturaTitulo={ALTURA_PLACA_PEQUENA}
 				interior="flex flex-col gap-3"
 			>
+				{/* O campo vem primeiro: é ele que recebe o foco ao abrir. */}
 				<input
 					defaultValue={apelido}
-					aria-label="Apelido"
+					aria-labelledby={titulo}
+					aria-describedby={ajuda}
 					maxLength={12}
 					className="pp-campo"
 				/>
+				<p id={ajuda} className="-mt-1 text-legenda text-marfim-sombra">
+					Até 12 caracteres
+				</p>
 				<div className="grid grid-cols-2 gap-3">
 					<Botao cor="cinza" onClick={aoFechar}>
 						Voltar
@@ -194,6 +207,6 @@ function TrocarApelido({
 					</Botao>
 				</div>
 			</Moldura>
-		</div>
+		</Dialogo>
 	);
 }

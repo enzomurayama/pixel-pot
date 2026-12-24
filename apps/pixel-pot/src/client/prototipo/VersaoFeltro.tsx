@@ -63,6 +63,31 @@ const NIVEIS = ["pp-apertada", "pp-compacta", "pp-minima", "pp-transborda"];
  * - Se a mesa não cabe, aperta em degraus (NIVEIS): primeiro os espaços,
  *   depois as letras. O confortável vem sempre primeiro.
  */
+/**
+ * O último degrau: a lista dos outros rola. Para ninguém achar que a lista
+ * acaba ali, a altura corta um assento ao meio (o de baixo aparece pela
+ * metade). A lista entra no Tab, com nome, para rolar pelo teclado.
+ */
+function rolavel(caixa: HTMLElement) {
+	caixa.tabIndex = 0;
+	// A lista das fileiras já tem nome; as outras caixas ganham um aqui.
+	if (!caixa.hasAttribute("aria-label")) {
+		caixa.dataset.rotulada = "";
+		caixa.setAttribute("role", "region");
+		caixa.setAttribute("aria-label", "Outros jogadores");
+	}
+	const alto = caixa.clientHeight;
+	const topo = caixa.getBoundingClientRect().top - caixa.scrollTop;
+	let corte = 0;
+	for (const item of caixa.querySelectorAll<HTMLElement>("li, tbody tr")) {
+		const r = item.getBoundingClientRect();
+		if (r.height === 0) continue;
+		const meio = r.top - topo + r.height / 2;
+		if (meio <= alto && meio > corte) corte = meio;
+	}
+	if (corte > 0) caixa.style.maxHeight = `${Math.floor(corte)}px`;
+}
+
 export function VersaoFeltro({
 	lista,
 	visual,
@@ -80,6 +105,15 @@ export function VersaoFeltro({
 		if (!el) return;
 		const medir = () => {
 			el.classList.remove(...NIVEIS);
+			for (const caixa of el.querySelectorAll<HTMLElement>(".pp-outros")) {
+				caixa.style.maxHeight = "";
+				caixa.removeAttribute("tabindex");
+				if ("rotulada" in caixa.dataset) {
+					delete caixa.dataset.rotulada;
+					caixa.removeAttribute("role");
+					caixa.removeAttribute("aria-label");
+				}
+			}
 			// Transborda se passa da mesa ou se os outros passam da área deles
 			// (ao redor, as colunas laterais podem invadir o seu cartão).
 			const transborda = () =>
@@ -90,6 +124,9 @@ export function VersaoFeltro({
 				if (!transborda()) break;
 				el.classList.add(nivel);
 			}
+			if (el.classList.contains("pp-transborda"))
+				for (const caixa of el.querySelectorAll<HTMLElement>(".pp-outros"))
+					if (caixa.scrollHeight > caixa.clientHeight + 1) rolavel(caixa);
 		};
 		medir();
 		document.fonts.ready.then(medir);
@@ -227,13 +264,15 @@ function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 function Placar({ outros }: { outros: Assento[] }) {
 	const meio = Math.ceil(outros.length / 2);
 	return (
-		<div className="pp-outros">
-			<div className="deitado:hidden lg:hidden">
+		<div className="pp-outros @container">
+			<div className="@min-[36rem]:deitado:hidden @min-[36rem]:lg:hidden">
 				<TabelaPlacar assentos={outros} />
 			</div>
-			{/* Deitado ou no notebook, a largura sobra e a altura falta: o
-			    placar se divide em duas colunas, na ordem dos turnos. */}
-			<div className="hidden grid-cols-2 gap-x-(--e-bloco) deitado:grid lg:grid">
+			{/* Deitado ou no notebook, a altura falta: o placar se divide em
+			    duas colunas, na ordem dos turnos, se a mesa tem largura para
+			    dois nomes inteiros (36rem). Num celular deitado não tem, e a
+			    coluna única rola antes de o nome virar letra solta. */}
+			<div className="hidden grid-cols-2 items-start gap-x-(--e-bloco) @min-[36rem]:deitado:grid @min-[36rem]:lg:grid">
 				<TabelaPlacar assentos={outros.slice(0, meio)} />
 				<TabelaPlacar assentos={outros.slice(meio)} />
 			</div>
@@ -245,11 +284,11 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 	const celula = "pl-(--e-item) text-right whitespace-nowrap";
 	return (
 		<table
-			className="w-full border-separate leading-none"
+			className="w-full border-separate leading-none tabular-nums"
 			style={{ borderSpacing: "0 var(--e-linha)" }}
 		>
 			<thead>
-				<tr className="text-nome text-texto-suave">
+				<tr className="text-nome text-marfim-sombra">
 					<th colSpan={3} className="text-left font-normal">
 						<span className="sr-only">jogador</span>
 					</th>
@@ -260,11 +299,9 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 			<tbody>
 				{assentos.map((a) => {
 					const eliminado = a.situacao === "eliminado";
+					const saiu = a.situacao === "saiu";
 					return (
-						<tr
-							key={a.apelido}
-							className={a.situacao === "saiu" ? "opacity-60" : ""}
-						>
+						<tr key={a.apelido}>
 							<td
 								className="relative p-0"
 								style={{ width: "calc(var(--u) * 8)" }}
@@ -276,7 +313,7 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 								)}
 							</td>
 							<td className="w-0 pr-(--e-linha)">
-								<span className="flex">
+								<span className={`flex ${saiu ? "opacity-60" : ""}`}>
 									<MedalhaoDe assento={a} pequeno />
 								</span>
 							</td>
@@ -293,12 +330,14 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 							) : (
 								<>
 									<td
-										className={`${celula} pp-valor-outro font-numero text-ouro-claro`}
+										className={`${celula} pp-valor-outro font-numero ${saiu ? "text-marfim-sombra" : "text-ouro-claro"}`}
 									>
 										{dinheiro(a.saldo)}
 									</td>
-									<td className={`${celula} pp-valor-outro font-numero`}>
-										{a.situacao === "saiu" ? "saiu" : dinheiro(a.aposta)}
+									<td
+										className={`${celula} pp-valor-outro font-numero ${saiu ? "text-marfim-sombra" : ""}`}
+									>
+										{saiu ? "saiu" : dinheiro(a.aposta)}
 									</td>
 								</>
 							)}
@@ -310,19 +349,30 @@ function TabelaPlacar({ assentos }: { assentos: Assento[] }) {
 	);
 }
 
-/** O nome de um dos outros: a chave se for o líder, ouro na vez dele. */
+/**
+ * O nome de um dos outros: a chave se for o líder, ouro na vez dele. O nome
+ * nunca é cortado: se não cabe numa linha, quebra em duas (12 letras cabem).
+ * A vez, que a tela mostra com a seta e o ouro, o leitor de tela fala.
+ */
 function Nome({ assento }: { assento: Assento }) {
 	const cor = assento.vez
 		? "text-ouro-claro"
-		: assento.situacao === "eliminado"
-			? "text-marfim-sombra"
-			: "";
+		: assento.situacao === "jogando"
+			? ""
+			: "text-marfim-sombra";
 	return (
 		<span
 			className={`flex max-w-full items-center gap-1 text-nome leading-none ${cor}`}
 		>
-			{assento.lider && <Icone nome="chave" />}
-			<span className="truncate">{assento.apelido}</span>
+			{assento.lider && (
+				<span className="flex shrink-0">
+					<Icone nome="chave" />
+				</span>
+			)}
+			<span className="line-clamp-2 min-w-0 break-words">
+				{assento.apelido}
+				{assento.vez && <span className="sr-only">, é a vez</span>}
+			</span>
 		</span>
 	);
 }
@@ -335,9 +385,7 @@ function Nome({ assento }: { assento: Assento }) {
 function AssentoOutro({ assento }: { assento: Assento }) {
 	const eliminado = assento.situacao === "eliminado";
 	return (
-		<li
-			className={`pp-assento relative flex flex-col items-center gap-(--e-linha) ${assento.situacao === "saiu" ? "opacity-60" : ""}`}
-		>
+		<li className="pp-assento relative flex flex-col items-center gap-(--e-linha) text-center">
 			{assento.vez && (
 				<span
 					className="absolute bottom-full left-1/2 -translate-x-1/2"
@@ -352,7 +400,11 @@ function AssentoOutro({ assento }: { assento: Assento }) {
 			<span
 				className={`flex items-center justify-center gap-1 ${eliminado ? "flex-wrap" : ""}`}
 			>
-				<MedalhaoDe assento={assento} pequeno />
+				<span
+					className={`flex ${assento.situacao === "saiu" ? "opacity-60" : ""}`}
+				>
+					<MedalhaoDe assento={assento} pequeno />
+				</span>
 				{eliminado ? (
 					<span className="pp-valor-outro leading-none text-marfim-sombra">
 						eliminado
@@ -367,9 +419,10 @@ function AssentoOutro({ assento }: { assento: Assento }) {
 
 /**
  * O seu lugar: um cartão que salta do feltro (couro, veludo, madeira ou a
- * sua cor), com o seu nome numa placa de ouro. A placa vermelha "sua vez"
- * só aparece na sua vez; na dos outros, a seta e o aro de ouro deles já
- * dizem de quem é.
+ * sua cor), com o seu nome numa placa de ouro. A placa "sua vez", de ouro
+ * com a seta (o mesmo sinal da vez dos outros), só aparece na sua vez; na
+ * dos outros, a seta e o aro de ouro deles já dizem de quem é. O nome
+ * ocupa o que a placa da vez deixa.
  */
 function SeuLugar({ eu, cartao }: { eu: Assento; cartao: Cartao }) {
 	const estilo = estiloCartao(cartao, eu.cor);
@@ -383,11 +436,16 @@ function SeuLugar({ eu, cartao }: { eu: Assento; cartao: Cartao }) {
 			className="mx-auto w-full max-w-xl"
 			titulo={
 				<div className="flex w-full items-center justify-between gap-3 px-(--e-borda)">
-					<Placa className="max-w-[60%]">
+					<Placa>
 						{eu.lider && <Icone nome="chave" />}
 						<span className="truncate">{eu.apelido}</span>
 					</Placa>
-					{eu.vez && <Placa cor="vermelho">sua vez</Placa>}
+					{eu.vez && (
+						<Placa className="shrink-0">
+							<Seta />
+							sua vez
+						</Placa>
+					)}
 				</div>
 			}
 			interior={`flex items-center gap-(--e-item) ${estilo.texto}`}
@@ -443,7 +501,7 @@ function AreaPote({ lista, estilo }: { lista: Assento[]; estilo: EstiloPote }) {
 
 function ValorPote({ valor, estilo }: { valor: number; estilo: EstiloPote }) {
 	const numero = (
-		<span className="pp-texto-contorno font-numero text-titulo leading-none text-ouro-claro">
+		<span className="pp-texto-contorno font-numero text-titulo leading-none text-ouro-claro tabular-nums">
 			<span className="sr-only">pote </span>
 			{dinheiro(valor)}
 		</span>
