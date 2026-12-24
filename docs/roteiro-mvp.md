@@ -471,7 +471,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - **Para as telas:** a pré-visualização dá o saldo de cada um depois de eliminar, remover ou declarar o vencedor da partida.
 - **Fora:** assumir a liderança (E-25); telas (E-21).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
-- **Status:** em andamento
+- **Status:** concluída ([PR #15](https://github.com/enzomurayama/pixel-pot/pull/15))
 
 ### E-47 · Pipeline de sprites e densidade de pixel
 
