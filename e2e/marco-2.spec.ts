@@ -79,6 +79,17 @@ async function sobreposicoes(pagina: Page): Promise<string[]> {
 			doCartao as HTMLElement
 		).getBoundingClientRect();
 		lugares.push({ nome: "o seu", left, right, top, bottom });
+		// O que fica na borda da mesa também não cobre ninguém.
+		for (const [nome, seletor] of [
+			["a chave", "[aria-label='Controles do líder']"],
+			["a bandeja", ".bandeja"],
+		] as const) {
+			const peca = document.querySelector(seletor);
+			if (peca !== null) {
+				const { left, right, top, bottom } = peca.getBoundingClientRect();
+				lugares.push({ nome, left, right, top, bottom });
+			}
+		}
 		return lugares.flatMap((a, i) =>
 			lugares
 				.slice(i + 1)
@@ -507,6 +518,22 @@ function candidato(modal: Locator, apelido: string): Locator {
 	return modal.getByRole("button", { name: apelido });
 }
 
+/** O líder abre os controles, escolhe um jogador e uma ação sobre ele. */
+async function controle(
+	lider: Page,
+	apelido: string,
+	acao: string,
+	titulo: string,
+): Promise<Locator> {
+	await lider.getByRole("button", { name: "Controles do líder" }).click();
+	const menu = lider.getByRole("dialog", { name: "Controles do líder" });
+	await menu.getByRole("button", { name: apelido }).click();
+	await menu.getByRole("button", { name: acao }).click();
+	const modal = lider.getByRole("alertdialog", { name: titulo });
+	await expect(modal).toBeVisible();
+	return modal;
+}
+
 /** O saldo de um jogador numa lista de saldos. */
 function saldoDe(onde: Locator, apelido: string): Locator {
 	return onde.getByRole("listitem").filter({ hasText: apelido });
@@ -644,6 +671,66 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 			await expect(pagina.getByText("500")).toBeVisible();
 		}
 	});
+
+	await test.step("a liderança passa a Ana, no lobby (LID-03)", async () => {
+		await confirmar(
+			await controle(
+				enzo,
+				"Ana",
+				"Passar a liderança",
+				"Passar a liderança a Ana?",
+			),
+			"Passar",
+		);
+		await expect(
+			ana.getByText("Agora a liderança da sala é sua."),
+		).toBeVisible();
+		await expect(
+			enzo.getByRole("button", { name: "Controles do líder" }),
+		).toHaveCount(0);
+		await confirmar(
+			await abrirAcao(ana, "Começar jogo", "Começar com 3 jogadores?"),
+			"Começar",
+		);
+	});
+
+	await test.step("Ana elimina Beto, que vira espectador (ELI-06, ELI-05)", async () => {
+		const eliminar = await controle(
+			ana,
+			"Beto",
+			"Eliminar da partida",
+			"Eliminar Beto?",
+		);
+		await expect(eliminar).toContainText("Beto perde o saldo de 490");
+		await confirmar(eliminar, "Eliminar");
+		await expect(
+			beto.getByText("O líder eliminou você da partida."),
+		).toBeVisible();
+		await expect(beto.getByText("Você continua vendo a mesa")).toBeVisible();
+		await expect(beto.getByRole("button")).toHaveCount(0);
+		await expect(outros(enzo).filter({ hasText: "Beto" })).toContainText(
+			"eliminado",
+		);
+		// O que ele já tinha posto continua no pote.
+		await expect(pote(enzo)).toHaveText("Pote: 30");
+	});
+
+	await test.step("Ana declara Enzo o vencedor da partida (ELI-07)", async () => {
+		const declarar = await controle(
+			ana,
+			"Enzo",
+			"Declarar vencedor da partida",
+			"Enzo vence a partida?",
+		);
+		// A rodada é anulada antes: o ante volta.
+		await expect(saldoDe(declarar, "Enzo")).toContainText("500");
+		await expect(declarar).toContainText("A partida acaba: Enzo vence.");
+		await confirmar(declarar, "Declarar");
+		await expect(enzo.getByText("Você venceu a partida!")).toBeVisible();
+		for (const pagina of [ana, beto]) {
+			await expect(pagina.getByText("Enzo venceu a partida!")).toBeVisible();
+		}
+	});
 });
 
 test("APO-09: quem fica só na rodada vence na hora, sem rodada real", async ({
@@ -752,4 +839,82 @@ test("INA-03: o tempo do turno acaba com o modal aberto, e o jogador sai da roda
 	const outro = await daVez(paginas);
 	expect(outro).not.toBe(lento);
 	await expect(outro.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+});
+
+test("INA-04: o líder remove um jogador no lobby, que pode voltar, e outro durante a partida", async ({
+	browser,
+}) => {
+	const { link, paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo, ana, beto] = paginas as [Page, Page, Page];
+
+	// Voltar fecha tudo sem fazer nada, e o foco volta à chave.
+	const desistir = await controle(
+		enzo,
+		"Beto",
+		"Remover da sala",
+		"Remover Beto da sala?",
+	);
+	const voltar = desistir.getByRole("button", { name: "Voltar" });
+	await expect(voltar).toBeFocused();
+	await voltar.click();
+	await expect(desistir).toHaveCount(0);
+	await expect(
+		enzo.getByRole("button", { name: "Controles do líder" }),
+	).toBeFocused();
+
+	await confirmar(
+		await controle(enzo, "Beto", "Remover da sala", "Remover Beto da sala?"),
+		"Remover",
+	);
+	await expect(beto.getByText("o líder tirou você")).toBeVisible();
+	await expect(jogadores(enzo)).toHaveCount(2);
+	await entrar(beto, "Beto");
+	await expect(jogadores(enzo)).toHaveCount(3);
+
+	// LID-03: a liderança não passa a quem está desconectado.
+	await beto.goto("about:blank");
+	await confirmar(
+		await controle(
+			enzo,
+			"Beto",
+			"Passar a liderança",
+			"Passar a liderança a Beto?",
+		),
+		"Passar",
+	);
+	await expect(enzo.getByText("Esse jogador está desconectado.")).toBeVisible();
+	await beto.goto(link);
+	await expect(jogadores(beto)).toHaveCount(3);
+
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+		"Começar",
+	);
+	await expect(outros(enzo)).toHaveCount(2);
+	const remover = await controle(
+		enzo,
+		"Ana",
+		"Remover da sala",
+		"Remover Ana da sala?",
+	);
+	await expect(remover).toContainText("o saldo de 490 sai do jogo");
+	await confirmar(remover, "Remover");
+	await expect(outros(enzo)).toHaveCount(1);
+	// O ante dela continua no pote, e ela, sem assento, não vê mais a mesa.
+	await expect(pote(enzo)).toHaveText("Pote: 30");
+	await expect(ana.getByText("o líder tirou você")).toBeVisible();
+	await expect(seuLugar(ana)).toHaveCount(0);
+
+	// ELI-06 e APO-09: se só sobra um, ele vence a rodada e a partida.
+	const eliminar = await controle(
+		enzo,
+		"Beto",
+		"Eliminar da partida",
+		"Eliminar Beto?",
+	);
+	await expect(eliminar).toContainText("Você fica só na rodada e leva o pote");
+	await expect(eliminar).toContainText("A partida acaba: você vence.");
+	await confirmar(eliminar, "Eliminar");
+	await expect(enzo.getByText("Você venceu a partida!")).toBeVisible();
+	await expect(beto.getByText("Enzo venceu a partida!")).toBeVisible();
 });
