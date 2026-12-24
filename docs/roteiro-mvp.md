@@ -254,7 +254,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - o dono testou a página no celular com os amigos;
   - a página funciona no celular, num tablet e num notebook, e os pontos de quebra estão no guia;
   - a branch `prototype/visual` está no GitHub, sem PR.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-07 · Componentes 8bitcn
 
