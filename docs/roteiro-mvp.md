@@ -519,7 +519,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o teste de nitidez passa no CI, no Chromium e no WebKit, nas 4 densidades e nos 4 viewports;
   - `grep` não acha sprite em SVG, `crispEdges`, nem `transform: scale` em sprite;
   - conferência do dono, que pode ficar pendente (seção 2.7): ele abriu a página de teste pelo `pnpm dev` na rede local num Android com densidade quebrada (2,625 ou 2,75) e num iPhone, e não viu pixels desiguais ao ampliar o print; no notebook, o zoom do navegador mantém a nitidez.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-13 · Tema final, configuração da sala e começar jogo
 
