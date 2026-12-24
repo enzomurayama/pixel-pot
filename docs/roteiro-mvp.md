@@ -585,7 +585,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o `e2e/marco-2.spec.ts` passa no CI com uma rodada com vencedor, uma com empate, uma anulada, a partida até o `FIM` por saldo e a nova partida de volta ao lobby com a mesma configuração;
   - no deploy: uma rodada vai das apostas à liquidação, com vencedor, empate e anulação; a partida chega ao `FIM` por saldo, e a nova partida volta ao lobby com a mesma configuração.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-19 · Prazo do turno e alarme
 
