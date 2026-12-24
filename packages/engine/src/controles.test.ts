@@ -368,9 +368,9 @@ describe("CONF-03 pré-visualização dos controles", () => {
 		expect(previaEliminar(visao, a)).toEqual({
 			vencedor: null,
 			saldos: [
-				{ id: a, saldo: 0, recebe: 0, eliminado: false },
-				{ id: b, saldo: 490, recebe: 0, eliminado: false },
-				{ id: "j1", saldo: 490, recebe: 0, eliminado: false },
+				{ id: a, saldo: 0, recebe: 0, eliminado: false, vence: false },
+				{ id: b, saldo: 490, recebe: 0, eliminado: false, vence: false },
+				{ id: "j1", saldo: 490, recebe: 0, eliminado: false, vence: false },
 			],
 		});
 		expect(previaRemover(visao, a).saldos.map(({ id }) => id)).toEqual([
@@ -386,8 +386,8 @@ describe("CONF-03 pré-visualização dos controles", () => {
 		expect(previaRemover(visao, b)).toEqual({
 			vencedor: "j1",
 			saldos: [
-				{ id: a, saldo: 480, recebe: 0, eliminado: false },
-				{ id: "j1", saldo: 510, recebe: 30, eliminado: false },
+				{ id: a, saldo: 480, recebe: 0, eliminado: false, vence: false },
+				{ id: "j1", saldo: 510, recebe: 30, eliminado: false, vence: false },
 			],
 		});
 	});
@@ -397,9 +397,9 @@ describe("CONF-03 pré-visualização dos controles", () => {
 		const visao = visaoDoJogador(agindo(estado, 40), "j1");
 
 		expect(previaDeclararVencedorDaPartida(visao, b)).toEqual([
-			{ id: a, saldo: 500, recebe: 50, eliminado: false },
-			{ id: b, saldo: 500, recebe: 10, eliminado: false },
-			{ id: "j1", saldo: 500, recebe: 10, eliminado: false },
+			{ id: a, saldo: 500, recebe: 50, eliminado: false, vence: false },
+			{ id: b, saldo: 500, recebe: 10, eliminado: false, vence: true },
+			{ id: "j1", saldo: 500, recebe: 10, eliminado: false, vence: false },
 		]);
 	});
 

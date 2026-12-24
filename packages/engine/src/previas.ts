@@ -122,6 +122,8 @@ export type SaldoDaLiquidacao = SaldoPrevisto & {
 	recebe: number;
 	/** Fica abaixo do valor mínimo e sai da partida (ELI-01). */
 	eliminado: boolean;
+	/** A partida acaba, e ele vence, sozinho ou com outros (ELI-08). */
+	vence: boolean;
 };
 
 /**
@@ -222,6 +224,7 @@ function previaDaSaida(
 			saldo,
 			recebe: 0,
 			eliminado: false,
+			vence: false,
 		})),
 		vencedor: null,
 	};
@@ -236,7 +239,7 @@ function previaDaLiquidacao(
 		return [];
 	}
 	const { valorMinimo } = configuracao;
-	const { saldos, eliminados, proximaOrdem } = fecharRodada(
+	const { saldos, eliminados, vencedores, proximaOrdem } = fecharRodada(
 		{
 			lugares: mesa.lugares.map(({ id, saldo, situacao }) => ({
 				id,
@@ -254,5 +257,6 @@ function previaDaLiquidacao(
 		saldo: proximaOrdem.includes(id) ? saldo - valorMinimo : saldo,
 		recebe: recebidos.find((recebido) => recebido.id === id)?.valor ?? 0,
 		eliminado: eliminados.includes(id),
+		vence: vencedores.includes(id),
 	}));
 }
