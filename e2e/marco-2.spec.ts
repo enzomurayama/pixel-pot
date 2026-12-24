@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
 	aparelho,
 	entrar,
@@ -6,6 +6,7 @@ import {
 	salaCom,
 	semRolagem,
 	semRolagemLateral,
+	test,
 } from "./ajuda.ts";
 
 /** Os outros em volta da mesa, na ordem dos turnos a partir de quem olha. */
