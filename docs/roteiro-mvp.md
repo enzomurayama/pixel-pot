@@ -598,7 +598,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - testes do Durable Object com `runDurableObjectAlarm()`: o prazo do turno tira o jogador da rodada; o próximo prazo é agendado; a sala sem atividade por 1 h é apagada, e uma sala com jogadores conectados não; uma partida abandonada é apagada mesmo com os turnos expirando;
   - no deploy: deixar o tempo acabar com o modal aberto tira o jogador da rodada e fecha o modal.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-21 · Controles do líder na tela
 
