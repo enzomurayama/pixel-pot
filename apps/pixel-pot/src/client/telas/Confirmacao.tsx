@@ -48,13 +48,15 @@ export function Confirmacao({
 
 	return (
 		<Alerta placa="Confirmar" aoFechar={aoFechar}>
-			<div className="flex flex-col gap-4 text-center">
+			<div className="flex flex-col gap-4 text-center deitado:gap-2">
 				<AlertDialog.Title className="texto-contorno text-balance text-ouro-claro text-titulo leading-none">
 					{titulo}
 				</AlertDialog.Title>
 				{children}
 				<AlertDialog.Description asChild>
-					<div className="flex flex-col gap-3 text-balance">{resumo}</div>
+					<div className="flex flex-col gap-3 text-balance deitado:gap-2">
+						{resumo}
+					</div>
 				</AlertDialog.Description>
 				{/*
 				 * O "Voltar" vem primeiro: é ele que recebe o foco ao abrir. Um
