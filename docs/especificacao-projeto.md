@@ -97,8 +97,8 @@ LOBBY
 | `SORTEIO` | O jogo começa | Sistema | Imediatamente; cobra o ante da primeira rodada | `COMPRAS`, ou `APOSTAS` se nenhum aprimoramento estiver ativo (PERS-08) |
 | `COMPRAS` | Começa uma rodada (o ante já foi cobrado de todos) | Todos os jogadores não eliminados, ao mesmo tempo | Todos escolheram ou o prazo (tempo de turno) acabou. Pulada se nenhum aprimoramento estiver ativo | `APOSTAS` |
 | `APOSTAS` | A fase de compras fecha (os efeitos que agem nas apostas já valem), ou a rodada começa sem fase de compras | Jogador da vez; qualquer jogador pode abrir uma votação contra ele | Todos os ativos igualaram a maior aposta, ou só resta 1 ativo | `AGUARDANDO_RODADA_REAL`, ou `LIQUIDACAO` se só resta 1 |
-| `AGUARDANDO_RODADA_REAL` | A fase de apostas fecha com 2 ou mais ativos e as compras são reveladas | Jogadores cumprem os efeitos físicos; líder | Líder inicia a rodada real | `RODADA_REAL` |
-| `RODADA_REAL` | Líder inicia | Jogo físico; líder | Líder declara o(s) vencedor(es) ou anula a rodada | `LIQUIDACAO` |
+| `AGUARDANDO_RODADA_REAL` | A fase de apostas fecha com 2 ou mais ativos e as compras são reveladas | Jogadores cumprem os efeitos físicos; líder | Líder inicia a rodada real, ou só resta 1 ativo (APO-09) | `RODADA_REAL`, ou `LIQUIDACAO` se só resta 1 |
+| `RODADA_REAL` | Líder inicia | Jogo físico; líder | Líder declara o(s) vencedor(es) ou anula a rodada, ou só resta 1 ativo (APO-09) | `LIQUIDACAO` |
 | `LIQUIDACAO` | Vencedor declarado, vitória automática ou rodada anulada (VEN-06) | Sistema | Imediatamente; se a partida continua, cobra o ante da próxima rodada | `COMPRAS` (nova rodada; ou `APOSTAS`, sem aprimoramentos ativos) ou `FIM` |
 | `FIM` | Resta 1 jogador, todos seriam eliminados na mesma liquidação (ELI-08), ou o líder declara o vencedor da partida em qualquer fase (ELI-07) | Líder | Líder pede uma nova partida | `LOBBY` |
 
@@ -121,7 +121,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | **Apostas** | | | | |
 | `PASSAR` | Jogador da vez, se ninguém aumentou | `APOSTAS` | Sim | APO-03 |
 | `COBRIR` | Jogador da vez, se alguém aumentou | `APOSTAS` | Sim | APO-03 |
-| `AUMENTAR(valor)` | Jogador da vez | `APOSTAS` | Sim, mostrando o valor | APO-03, APO-05, APO-12 |
+| `AUMENTAR(novoTotal)` | Jogador da vez | `APOSTAS` | Sim, mostrando o novo total ("Aumentar para 50") | APO-03, APO-05, APO-12 |
 | `MAXIMO` | Jogador da vez | `APOSTAS` | Sim, mostrando o valor | APO-03, APO-07 |
 | `SAIR` | Jogador da vez | `APOSTAS` | Sim | APO-03 |
 | `ABRIR_VOTACAO` | Jogador não eliminado (exceto o da vez) | `APOSTAS`, uma vez por turno do alvo | Sim, mostrando o custo | INA-02 |
@@ -160,7 +160,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **SALA-10** Ao criar a sala, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
 - **SALA-11** O líder só pode começar o jogo com pelo menos **2 jogadores conectados**. **[Decidido]**
 - **SALA-12** O ID da sala no link de convite é **aleatório e longo**, impossível de adivinhar. **[Decidido]**
-- **SALA-13** **Ciclo de vida:** o armazenamento da sala (estado e log de eventos) é apagado depois de **1 h sem atividade**, por um alarme do Durable Object. **[Decidido]** "Sem atividade" significa nenhum jogador conectado e nenhum comando nesse período; assim, uma rodada real longa, com os celulares conectados, não apaga a partida. **[Decidido]**
+- **SALA-13** **Ciclo de vida:** o armazenamento da sala (estado e log de eventos) é apagado depois de **1 h sem atividade**, por um alarme do Durable Object. **[Decidido]** "Sem atividade" significa nenhum jogador conectado e nenhum comando nesse período; assim, uma rodada real longa, com os celulares conectados, não apaga a partida. **[Decidido]** Só contam os comandos dos jogadores: os do sistema, como o `TEMPO_ESGOTADO`, não são atividade, para uma partida abandonada também ser apagada. **[Decidido]** (dono, 24/12/2026)
 - **SALA-14** **Nova partida na mesma sala:** depois do `FIM`, o líder pode começar uma nova partida sem criar outra sala. **[Decidido]** Detalhes **[Decidido]**:
   - A sala volta ao `LOBBY`. Continuam sentados todos os jogadores da sala, inclusive os eliminados da partida anterior; os removidos (INA-04) não. Novos jogadores podem entrar pelo mesmo link, até o limite de 10 (SALA-03).
   - A configuração (saldo inicial, valor mínimo, tempo de turno, custo da votação, aprimoramentos ligados e personalizados) é mantida e pode ser editada no lobby (a lista só congela durante a partida, PERS-06).
@@ -197,14 +197,15 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **APO-07** **Teto da rodada:** o total que cada jogador pode apostar na fase de apostas, além do ante, é limitado à **menor pilha**: o menor saldo real entre os ativos no início da fase de apostas (depois do ante e das compras). O teto é calculado uma vez e não muda durante a fase, nem se o dono da menor pilha sair. Assim não existe pote paralelo. Os **potes paralelos** (all-in completo, como no poker) ficam para uma versão posterior. **[Decidido]**
   - Limitação conhecida e aceita: um jogador com pilha pequena limita o tamanho das apostas de todos naquela rodada.
 - **APO-08** *(Removida em 23/12/2026 por P-02: ninguém chega a uma rodada com menos que o mínimo, porque ELI-01 elimina antes.)*
-- **APO-09** Se todos saem menos um, ele **vence automaticamente** e a rodada real não acontece. **[Padrão]**
+- **APO-09** Se todos saem menos um, ele **vence automaticamente** e a rodada real não acontece. **[Padrão]** Vale também quando uma eliminação manual (ELI-06) ou uma remoção (INA-04) deixa um só ativo depois da fase de apostas: ele vence a rodada na hora. **[Decidido]** (dono, 24/12/2026)
 - **APO-10** Quando a maior aposta chega ao teto, ninguém mais pode aumentar: os outros só cobrem ou saem. A fase fecha como em APO-06. **[Padrão]**
 - **APO-11** **Ante:** no início de cada rodada, antes do primeiro turno, o app cobra automaticamente o valor mínimo de todos os jogadores não eliminados e o põe no pote. Quem sai da rodada perde o ante. **[Decidido]**
-- **APO-12** **Aumento mínimo:** todo aumento é de pelo menos o valor mínimo da sala. Exceção: se o que falta até o teto da rodada (APO-07) for menor que o mínimo, o jogador só pode aumentar até o teto. **[Decidido]**
+- **APO-12** **Aumento mínimo:** todo aumento é de pelo menos o valor mínimo da sala: o novo total passa a maior aposta da rodada em pelo menos esse valor. Exceção: se o que falta até o teto da rodada (APO-07) for menor que o mínimo, o jogador só pode aumentar até o teto. **[Decidido]**
+  - **Novo total:** o valor de um aumento é sempre o total que o jogador terá apostado na fase de apostas depois da ação, sem o ante; nunca o acréscimo. Exemplo: quem já apostou 20 e aumenta para 50 paga mais 30. A interface diz sempre "Aumentar para 50", nunca "Aumentar 50". **[Decidido]** (dono, 24/12/2026)
 
 ### 6.4 Inatividade (`INA`)
 
-- **INA-01** Cada turno tem um **tempo limite** (SALA-06). Ao esgotar, o jogador **sai da rodada** automaticamente. Na fase de compras, o mesmo tempo é o prazo de todos; quem não escolheu não compra. **[Decidido]**
+- **INA-01** Cada turno tem um **tempo limite** (SALA-06). Ao esgotar, o jogador **sai da rodada** automaticamente. Na fase de compras, o mesmo tempo é o prazo de todos; quem não escolheu não compra. **[Decidido]** Uma ação que chega depois do prazo é recusada, mesmo que o alarme ainda não tenha disparado. **[Decidido]** (dono, 24/12/2026)
 - **INA-02** **Votação para tirar da rodada:** **[Decidido]** (substitui o antigo "o líder pode forçar a saída"; mudou em P-11)
   - Qualquer jogador não eliminado pode abrir uma votação contra o **jogador da vez**, a qualquer momento do turno dele, pagando o **custo da votação** (SALA-10). Esse dinheiro sai do jogo, qualquer que seja o resultado.
   - Só pode abrir quem, depois de pagar, ainda consegue cobrir o teto da rodada (APO-07); assim a votação não cria um pote paralelo. **[Decidido]**
@@ -255,7 +256,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 
 ### 6.7 Eliminação e fim de jogo (`ELI`)
 
-- **ELI-01** Quem termina a liquidação com **saldo menor que o valor mínimo** é eliminado, até sobrar uma pessoa, que vence a partida. Assim, todo jogador que continua consegue pagar o ante (APO-11). O líder também pode eliminar um jogador ou declarar o vencedor manualmente (ELI-06, ELI-07). **[Decidido]** (antes era "saldo zero"; mudou em P-02)
+- **ELI-01** Quem termina a liquidação com **saldo menor que o valor mínimo** é eliminado, até sobrar uma pessoa, que vence a partida. Assim, todo jogador que continua consegue pagar o ante (APO-11). O líder também pode eliminar um jogador ou declarar o vencedor manualmente (ELI-06, ELI-07). **[Decidido]** (antes era "saldo zero"; mudou em P-02) O saldo que sobra a quem é eliminado assim fica parado com ele até o fim da partida: não é usado nem sai do jogo. **[Decidido]** (dono, 24/12/2026)
 - **ELI-02** A eliminação por saldo é verificada na **liquidação** de cada rodada. A eliminação manual (ELI-06) pode acontecer a qualquer momento. **[Padrão]**
 - **ELI-03** No MVP, as únicas formas de eliminação são o saldo abaixo do mínimo (ELI-01) e a eliminação manual pelo líder (ELI-06); a remoção (INA-04) tira o jogador da sala. Reavaliar depois das primeiras partidas reais. **[Decidido]** (D-6)
 - **ELI-04** **Sem garantia de fim:** não há limite de rodadas nem de tempo. O ante (APO-11), a eliminação abaixo do mínimo (ELI-01) e o dinheiro que sai do jogo (APR-05, INA-02) empurram a partida para o fim. Se o grupo quiser parar antes, o líder pode declarar o vencedor (ELI-07), ou o grupo simplesmente abandona a sala, que é apagada depois de 1 h sem atividade (SALA-13). Risco aceito: com saldos iniciais altos, a partida pode durar horas. **[Decidido]** (D-5)
@@ -274,7 +275,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 
 - **CONF-01** **Não existe desfazer** nem voltar atrás em nenhum comando. **[Decidido]**
 - **CONF-02** **Toda ação final** de qualquer usuário passa por um **modal de confirmação**. **[Decidido]** Isso inclui:
-  - Jogador: passar, cobrir, aumentar (mostrando o valor), sair, máximo, comprar ou não comprar aprimoramento (mostrando o custo, o alvo e o efeito), abrir votação (mostrando o custo), votar, assumir a liderança.
+  - Jogador: passar, cobrir, aumentar (mostrando o novo total, APO-12), sair, máximo, comprar ou não comprar aprimoramento (mostrando o custo, o alvo e o efeito), abrir votação (mostrando o custo), votar, assumir a liderança.
   - Líder: começar o jogo (o modal mostra o resumo dos aprimoramentos ativos), iniciar a rodada real, declarar vencedor(es), anular a rodada, eliminar um jogador, declarar o vencedor da partida, começar uma nova partida, remover um jogador, reatribuir um assento, passar a liderança.
 - **CONF-03** O modal mostra o resumo da ação e o **saldo depois dela**. **[Padrão]**
 - **CONF-04** O servidor ignora comandos repetidos, como um toque duplo ou um reenvio depois de uma queda de conexão. Cada comando do cliente leva um `idComando` (UUID), usado para descartar duplicatas, e a `versao` do estado que o cliente via; o servidor recusa comandos feitos sobre um estado antigo (por exemplo, um modal aberto antes de outra ação). **[Decidido]**
@@ -400,7 +401,7 @@ Notas:
 
 ## 9. Arquitetura
 
-- **ARQ-01** **Servidor autoritativo:** o cliente só envia **comandos** (`aumentar 50`, `sair`, `comprar X`). O servidor valida, aplica as regras e manda a cada jogador a **sua visão** do novo estado (ARQ-07). O cliente nunca decide regras. **[Padrão]**
+- **ARQ-01** **Servidor autoritativo:** o cliente só envia **comandos** (`aumentar para 50`, `sair`, `comprar X`). O servidor valida, aplica as regras e manda a cada jogador a **sua visão** do novo estado (ARQ-07). O cliente nunca decide regras. **[Padrão]**
 - **ARQ-02** **Regras como função pura:** `(estado, comando) → novo estado`, num pacote compartilhado entre servidor e frontend. Fica fácil testar todos os casos da seção 7. O frontend usa o pacote só para pré-visualizar (por exemplo, o saldo depois da ação, CONF-03), nunca para decidir. O `engine` nunca chama `Math.random()` nem `Date.now()`: o servidor gera a semente do sorteio e o horário e os passa dentro do comando. Assim os testes e o log de eventos reproduzem a partida. **[Decidido]**
 - **ARQ-03** **Uma sala = uma instância de servidor** (um Durable Object), com o estado da sala e da partida e os WebSockets dos jogadores. **[Padrão]**
 - **ARQ-04** **Log de eventos:** cada comando aplicado vira um evento gravado no armazenamento SQLite da sala (o Durable Object). Ele permite reproduzir uma partida para depurar. O log é apagado junto com a sala. O Workers Logs serve só para erros operacionais. Não há desfazer. **[Decidido]** O histórico que o app mostra não vem do log: o `engine` mantém no estado um `historico` público da partida atual (apostas, compras reveladas, vencedores, eliminações), filtrado pela `visaoDoJogador` (ARQ-07), porque mandar o log cru ao cliente vazaria as compras secretas (APR-09). (Ajuste do roteiro de 23/12/2026, etapa E-35.)
