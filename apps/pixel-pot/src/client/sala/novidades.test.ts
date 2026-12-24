@@ -26,10 +26,11 @@ function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 function mesa(
 	situacao: "ATIVO" | "ELIMINADO",
 	eliminados: string[] = [],
+	saldo = 0,
 ): VisaoMesa {
 	return {
 		rodada: 2,
-		lugares: [{ id: "beto", saldo: 0, aposta: 0, situacao }],
+		lugares: [{ id: "beto", saldo, aposta: 0, situacao }],
 		ordem: [],
 		pote: 0,
 		vez: null,
@@ -44,36 +45,52 @@ function mesa(
 
 describe("o que o líder fez com quem olha", () => {
 	it("nada a contar na primeira visão, nem numa mudança comum", () => {
-		expect(novidade(null, visao())).toBeNull();
-		expect(novidade(visao(), visao({ versao: 2 }))).toBeNull();
+		expect(novidade(null, visao(), true)).toBeNull();
+		expect(novidade(visao(), visao({ versao: 2 }), true)).toBeNull();
 		// Quem entra agora numa sala vazia já entra como líder.
 		expect(
-			novidade(visao({ eu: null }), visao({ idLider: "beto" })),
+			novidade(visao({ eu: null }), visao({ idLider: "beto" }), true),
 		).toBeNull();
 	});
 
 	it("INA-04: conta a quem foi removido", () => {
-		expect(novidade(visao(), visao({ eu: null }))).toMatch(/tirou você/);
+		expect(novidade(visao(), visao({ eu: null }), true)).toMatch(/tirou você/);
 	});
 
 	it("LID-01: conta a quem recebeu a liderança", () => {
-		expect(novidade(visao(), visao({ idLider: "beto" }))).toMatch(/liderança/);
+		expect(novidade(visao(), visao({ idLider: "beto" }), true)).toMatch(
+			/liderança/,
+		);
 	});
 
 	it("ELI-06: conta a quem o líder eliminou, mas não a quem saiu por saldo", () => {
 		const antes = visao({ mesa: mesa("ATIVO") });
 
-		expect(novidade(antes, visao({ mesa: mesa("ELIMINADO") }))).toMatch(
+		expect(novidade(antes, visao({ mesa: mesa("ELIMINADO") }), true)).toMatch(
 			/eliminou você/,
 		);
 		expect(
-			novidade(antes, visao({ mesa: mesa("ELIMINADO", ["beto"]) })),
+			novidade(antes, visao({ mesa: mesa("ELIMINADO", ["beto"]) }), true),
 		).toBeNull();
 		expect(
 			novidade(
 				visao({ mesa: mesa("ELIMINADO") }),
 				visao({ mesa: mesa("ELIMINADO") }),
+				true,
 			),
 		).toBeNull();
+	});
+
+	it("ELI-06: depois de uma queda da conexão, só conta quando a causa é certa", () => {
+		const antes = visao({ mesa: mesa("ATIVO") });
+
+		// Pode ter perdido por saldo numa rodada que já não é a última.
+		expect(
+			novidade(antes, visao({ mesa: mesa("ELIMINADO") }), false),
+		).toBeNull();
+		// Com saldo para o ante, só o líder elimina.
+		expect(
+			novidade(antes, visao({ mesa: mesa("ELIMINADO", [], 490) }), false),
+		).toMatch(/eliminou você/);
 	});
 });

@@ -9,7 +9,7 @@ import {
 	type VisaoJogador,
 } from "@pixel-pot/engine";
 import PartySocket from "partysocket";
-import { avisar } from "../avisar.tsx";
+import { avisar, avisarSemFalta } from "../avisar.tsx";
 import { mensagensDeErro } from "../erros.ts";
 import {
 	abriu,
@@ -148,9 +148,9 @@ function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	if (aguardandoAssento && visao.eu === null) {
 		return;
 	}
-	const recado = novidade(antes, visao);
+	const recado = novidade(antes, visao, !aguardandoAssento);
 	if (recado !== null) {
-		avisar(recado);
+		avisarSemFalta(recado);
 	}
 	if (antes?.eu != null && visao.eu === null) {
 		apagarToken(idSala);

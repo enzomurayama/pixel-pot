@@ -1,6 +1,6 @@
 import { AlertDialog, Dialog } from "radix-ui";
 import { type ReactNode, useEffect, useState } from "react";
-import { fecharAvisos } from "../avisar.tsx";
+import { abrirCaminho } from "../avisar.tsx";
 import { Painel } from "./Painel.tsx";
 
 /*
@@ -23,7 +23,7 @@ let quemAbriuOPrimeiro: Element | null = null;
  * que não é usado aqui: quem abre o modal é o estado da tela.
  */
 function useAberturaDoModal() {
-	useEffect(fecharAvisos, []);
+	useEffect(abrirCaminho, []);
 	const [quemAbriu] = useState(() => {
 		const ativo = document.activeElement;
 		// Um modal que troca de lugar com outro: o botão dele some junto.
