@@ -31,6 +31,11 @@ type Cor<N extends NomeSprite> =
 type Props<N extends NomeSprite> = {
 	nome: N;
 	quadro?: number;
+	/**
+	 * O lado da caixa, em pixels da arte, com o bloco centrado nela: tira a
+	 * margem transparente do desenho da conta do layout. Sem isto, o bloco.
+	 */
+	caixa?: number;
 	/** O que o leitor de tela diz; sem isto, o sprite é só enfeite. */
 	rotulo?: string;
 	className?: string;
@@ -44,6 +49,7 @@ export function Sprite<N extends NomeSprite>({
 	nome,
 	cor,
 	quadro = 0,
+	caixa: ladoDaCaixa,
 	rotulo,
 	className = "",
 }: Props<N>) {
@@ -52,6 +58,8 @@ export function Sprite<N extends NomeSprite>({
 	useEncaixe(caixa, peca);
 	const { lado, lugares } = sprites[nome];
 	const [x, y] = lugares[cor ?? "unica"]?.[quadro] ?? [0, 0];
+	const naTela = ladoDaCaixa ?? lado;
+	const canto = u((naTela - lado) / 2 - SOBRA);
 	return (
 		<span
 			ref={caixa}
@@ -59,14 +67,14 @@ export function Sprite<N extends NomeSprite>({
 				? { "aria-hidden": true }
 				: { role: "img", "aria-label": rotulo })}
 			className={`relative block shrink-0 ${className}`}
-			style={{ width: u(lado), height: u(lado) }}
+			style={{ width: u(naTela), height: u(naTela) }}
 		>
 			<span
 				ref={peca}
 				className="arte absolute block"
 				style={{
-					top: u(-SOBRA),
-					left: u(-SOBRA),
+					top: canto,
+					left: canto,
 					width: u(lado + SOBRA * 2),
 					height: u(lado + SOBRA * 2),
 					backgroundImage: `url("${atlas.url}")`,

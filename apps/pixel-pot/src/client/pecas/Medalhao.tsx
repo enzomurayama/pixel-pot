@@ -22,20 +22,29 @@ export function Medalhao({
 	pequeno?: boolean;
 	className?: string;
 }) {
-	// A letra tem um bloco de 16×16, no meio do bloco do medalhão.
-	const borda = pequeno ? 0 : 8;
+	const lado = pequeno ? 16 : 20;
+	// A letra tem um bloco de 16×16, no meio do medalhão.
+	const borda = u((lado - 16) / 2);
 	return (
-		<span aria-hidden className={`relative block shrink-0 ${className}`}>
+		<span
+			aria-hidden
+			data-cor={cor}
+			className={`relative block shrink-0 ${className}`}
+		>
 			<Sprite
 				nome={pequeno ? "medalhao-pequeno" : "medalhao"}
 				cor={eliminado ? "eliminado" : cor}
+				caixa={lado}
 			/>
 			{vez && (
 				<span className="absolute top-0 left-0">
-					<Sprite nome={pequeno ? "medalhao-pequeno-aro" : "medalhao-aro"} />
+					<Sprite
+						nome={pequeno ? "medalhao-pequeno-aro" : "medalhao-aro"}
+						caixa={lado}
+					/>
 				</span>
 			)}
-			<span className="absolute" style={{ top: u(borda), left: u(borda) }}>
+			<span className="absolute" style={{ top: borda, left: borda }}>
 				<Sprite
 					nome="letras"
 					cor={eliminado ? "eliminado" : "normal"}
