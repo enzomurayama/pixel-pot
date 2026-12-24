@@ -30,11 +30,14 @@ export function Confirmacao({
 	pedido,
 	bloqueado,
 	aoFechar,
+	children,
 }: {
 	pedido: Pedido;
 	/** Não dá para enviar agora. */
 	bloqueado: boolean;
 	aoFechar: () => void;
+	/** Os campos de um pedido que se ajusta antes de confirmar. */
+	children?: ReactNode;
 }) {
 	const { titulo, resumo, rotulo, cor, comando, versao } = pedido;
 
@@ -49,11 +52,15 @@ export function Confirmacao({
 				<AlertDialog.Title className="texto-contorno text-balance text-ouro-claro text-titulo leading-none">
 					{titulo}
 				</AlertDialog.Title>
+				{children}
 				<AlertDialog.Description asChild>
-					<div className="flex flex-col gap-3">{resumo}</div>
+					<div className="flex flex-col gap-3 text-balance">{resumo}</div>
 				</AlertDialog.Description>
-				{/* O "Voltar" vem primeiro: é ele que recebe o foco ao abrir. */}
-				<div className="grid grid-cols-2 gap-3">
+				{/*
+				 * O "Voltar" vem primeiro: é ele que recebe o foco ao abrir. Um
+				 * rótulo longo vai para a linha de baixo.
+				 */}
+				<div className="flex flex-wrap gap-3 *:flex-1">
 					<AlertDialog.Cancel asChild>
 						<Botao cor="cinza">Voltar</Botao>
 					</AlertDialog.Cancel>

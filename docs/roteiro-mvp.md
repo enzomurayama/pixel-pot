@@ -572,7 +572,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o `e2e/marco-2.spec.ts` passa no CI com uma fase de apostas inteira: passar, aumentar, cobrir, máximo e sair, cada um pelo modal, com o saldo conferido depois;
   - no deploy, com dois celulares: cada ação passa pelo modal com o valor e o saldo depois; o all-in aparece só quando o teto é o saldo inteiro; aumentar abaixo do mínimo não é possível.
-- **Status:** em andamento
+- **Status:** concluída ([PR #19](https://github.com/enzomurayama/pixel-pot/pull/19); conferência do dono pendente: no deploy, com dois celulares, cada ação pelo modal, o all-in só quando o teto é o saldo inteiro, e nenhum aumento abaixo do mínimo)
 
 ### E-17 · Liquidação na tela
 

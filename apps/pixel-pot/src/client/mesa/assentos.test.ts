@@ -61,7 +61,7 @@ describe("ORD-01 os assentos a partir de quem olha", () => {
 		expect(outros.map(({ apelido }) => apelido)).toEqual(apelidos);
 	});
 
-	it("leva o apelido, a cor, a liderança, o saldo e a aposta", () => {
+	it("leva o apelido, a cor, a liderança, a vez, o saldo e a aposta", () => {
 		const { eu, outros } = assentosDe(visao, mesa);
 		expect(eu).toEqual({
 			id: "beto",
@@ -72,8 +72,13 @@ describe("ORD-01 os assentos a partir de quem olha", () => {
 			aposta: 50,
 			noPote: 60,
 			situacao: "ATIVO",
+			vez: false,
 		});
-		expect(outros.at(-1)).toMatchObject({ apelido: "Ana", lider: true });
+		expect(outros.at(-1)).toMatchObject({
+			apelido: "Ana",
+			lider: true,
+			vez: true,
+		});
 	});
 
 	it("APO-11: o que cada um pôs no pote conta o ante, e soma o pote", () => {
