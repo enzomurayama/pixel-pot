@@ -156,6 +156,28 @@ describe("estado da sala no cliente", () => {
 		expect(depois.desvio).toBe(30_000);
 	});
 
+	it("INA-01: uma visão que demorou a ser lida não atrasa o contador", () => {
+		const chegou = (estado: EstadoSala, servidor: number, aparelho: number) =>
+			receberDoServidor(
+				estado,
+				{ tipo: "VISAO", agora: servidor, visao: visao() },
+				aparelho,
+			);
+		const aberta = chegou(
+			abriu(estadoInicialSala(ID_SALA), false),
+			90_000,
+			60_000,
+		);
+
+		// A página ficou 40 s parada no fundo antes de ler esta.
+		const atrasada = chegou(aberta, 100_000, 110_000);
+		expect(atrasada.desvio).toBe(30_000);
+
+		// Uma conexão nova mede de novo: o relógio do aparelho pode ter mudado.
+		const reaberta = abriu(fechou(atrasada, 1006), false);
+		expect(chegou(reaberta, 200_000, 200_000).desvio).toBe(0);
+	});
+
 	it("ARQ-10: a versão incompatível leva à tela de recarga", () => {
 		const estado = receber(comVisao(), {
 			tipo: "VERSAO_INCOMPATIVEL",
