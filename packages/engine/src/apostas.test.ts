@@ -297,7 +297,14 @@ describe("CONF-03 pré-visualização das ações de aposta", () => {
 			cobrir: { novoTotal: 80, paga: 40, saldo: 410 },
 			aumentar: { minimo: 90, maximo: 290 },
 			maximo: { novoTotal: 290, paga: 250, saldo: 200, allIn: false },
-			sair: { novoTotal: 40, paga: 0, saldo: 450 },
+			// Sair deixa um só: a rodada acaba, e o próximo ante já é pago (APO-09).
+			sair: {
+				novoTotal: 40,
+				paga: 0,
+				saldo: 440,
+				vencedor: ordemDe(estado)[2],
+				eliminado: false,
+			},
 		});
 	});
 

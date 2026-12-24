@@ -245,6 +245,22 @@ describe("ELI-01 eliminação por saldo abaixo do mínimo", () => {
 		expect(saldoDe(depois, b)).toBe(0);
 	});
 
+	it("partida que nunca termina: quem só sai paga o ante a cada rodada, até acabar", () => {
+		// 50 por jogador: com o ante de 10, quem só sai paga 5 rodadas.
+		let estado = rodadaCom(50, 50);
+		const { a: desiste, b } = assentos(estado);
+		for (let i = 0; i < 20 && estado.fase === "APOSTAS"; i++) {
+			estado = agindo(estado, rodadaDe(estado).vez === b ? "PASSAR" : "SAIR");
+		}
+
+		expect(estado.fase).toBe("FIM");
+		expect(mesaDe(estado)).toMatchObject({
+			vencedores: [b],
+			ultimaRodada: { numero: 5, tipo: "VITORIA_AUTOMATICA" },
+		});
+		expect(saldoDe(estado, desiste)).toBe(0);
+	});
+
 	it("quando sobra um só, ele vence a partida", () => {
 		const estado = ateRodadaReal(rodadaCom(15, 500));
 		const { a, b } = assentos(estado);
@@ -490,6 +506,37 @@ describe("CONF-03 pré-visualização da liquidação", () => {
 			{ id: b, recebe: 10, saldo: 5, eliminado: false },
 			{ id: c, recebe: 10, saldo: 290, eliminado: false },
 		]);
+	});
+
+	it("sair com mais gente na rodada não muda o saldo", () => {
+		const estado = partidaDe(3);
+		const visao = visaoDoJogador(estado, rodadaDe(estado).vez ?? "");
+
+		expect(acoesDeAposta(visao)?.sair).toMatchObject({
+			saldo: 490,
+			vencedor: null,
+			eliminado: false,
+		});
+	});
+
+	it("a saída que deixa um só já mostra o saldo de depois da liquidação", () => {
+		const estado = agindo(rodadaCom(500, 500, 15), "SAIR");
+		const { b, c } = assentos(estado);
+
+		const daVez = (atual: Estado) =>
+			acoesDeAposta(visaoDoJogador(atual, rodadaDe(atual).vez ?? ""))?.sair;
+
+		expect(daVez(estado)).toMatchObject({
+			saldo: 480,
+			vencedor: c,
+			eliminado: false,
+		});
+		// Depois de b passar, a vez é de c, que ficaria abaixo do mínimo.
+		expect(daVez(agindo(estado, "PASSAR"))).toMatchObject({
+			saldo: 5,
+			vencedor: b,
+			eliminado: true,
+		});
 	});
 
 	it("sem vencedores marcados ou sem mesa, não há prévia", () => {

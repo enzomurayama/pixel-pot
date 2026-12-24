@@ -30,6 +30,7 @@ export {
 	type AcoesDeAposta,
 	acoesDeAposta,
 	type PreviaDeAposta,
+	type PreviaDeSair,
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,

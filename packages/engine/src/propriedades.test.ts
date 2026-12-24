@@ -42,6 +42,8 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 			return previaComecarJogo(visao, antes.configuracao);
 		case "COBRIR":
 			return soMinha(acoesDeAposta(visao)?.cobrir);
+		case "SAIR":
+			return soMinha(acoesDeAposta(visao)?.sair);
 		case "MAXIMO":
 			return soMinha(acoesDeAposta(visao)?.maximo);
 		case "AUMENTAR":

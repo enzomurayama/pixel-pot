@@ -2,7 +2,7 @@ import { type LimitesDoAumento, limitesDoAumento } from "./apostas.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { IdJogador, Valor } from "./estado.ts";
 import { dividirPote, fecharRodada } from "./liquidacao.ts";
-import type { VisaoJogador } from "./visao.ts";
+import type { VisaoJogador, VisaoLugar } from "./visao.ts";
 
 /*
  * As pré-visualizações do modal de confirmação (CONF-03): funções puras
@@ -41,7 +41,18 @@ export type AcoesDeAposta = {
 	aumentar: LimitesDoAumento | null;
 	/** `allIn`: o teto é o saldo inteiro do jogador (APO-03). */
 	maximo: (PreviaDeAposta & { allIn: boolean }) | null;
-	sair: PreviaDeAposta;
+	sair: PreviaDeSair;
+};
+
+/**
+ * O último a sair fecha a rodada no mesmo comando (APO-09): o saldo já é o de
+ * depois da liquidação, com o ante da próxima rodada pago se ele continua.
+ */
+export type PreviaDeSair = PreviaDeAposta & {
+	/** Quem vence na hora, por ser o único que resta. */
+	vencedor: IdJogador | null;
+	/** Fica abaixo do valor mínimo e sai da partida (ELI-01). */
+	eliminado: boolean;
 };
 
 /** A prévia de levar a aposta de quem vê ao novo total; null sem assento. */
@@ -82,7 +93,27 @@ export function acoesDeAposta(
 		cobrir: maiorAposta > 0 ? previaAumentar(visao, maiorAposta) : null,
 		aumentar,
 		maximo: maximo && { ...maximo, allIn: maximo.saldo === 0 },
-		sair: semPagar,
+		sair: { ...semPagar, ...depoisDeSair(visao, meu) },
+	};
+}
+
+function depoisDeSair(
+	visao: Pick<VisaoJogador, "mesa" | "configuracao">,
+	meu: VisaoLugar,
+): Pick<PreviaDeSair, "saldo" | "vencedor" | "eliminado"> {
+	const [outro, ...demais] = (visao.mesa?.lugares ?? []).filter(
+		({ id, situacao }) => id !== meu.id && situacao === "ATIVO",
+	);
+	if (outro === undefined || demais.length > 0) {
+		return { saldo: meu.saldo, vencedor: null, eliminado: false };
+	}
+	const depois = previaDeclararVencedores(visao, [outro.id]).find(
+		({ id }) => id === meu.id,
+	);
+	return {
+		saldo: depois?.saldo ?? meu.saldo,
+		vencedor: outro.id,
+		eliminado: depois?.eliminado ?? false,
 	};
 }
 
