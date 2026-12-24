@@ -7,6 +7,7 @@ import type {
 	Participante,
 	Rodada,
 } from "./estado.ts";
+import { prazoDoTurno } from "./prazos.ts";
 
 /** Um estado com uma rodada em andamento: há mesa, e a partida não acabou. */
 export type EstadoEmRodada = Estado & { mesa: Mesa & { rodada: Rodada } };
@@ -35,7 +36,8 @@ export function ativosDa({ participantes }: Rodada): Participante[] {
 
 /**
  * O começo de toda rodada: cobra o ante de cada um da ordem (APO-11), zera
- * as apostas, calcula o teto (APO-07) e dá a vez ao primeiro (ORD-03). Quem
+ * as apostas, calcula o teto (APO-07) e dá a vez ao primeiro (ORD-03), com o
+ * tempo do turno contando (INA-01). Quem
  * está na ordem sempre consegue pagar: o saldo inicial é maior que o valor
  * mínimo (SALA-05). Sem aprimoramentos ativos, a rodada começa direto nas
  * apostas (PERS-08).
@@ -44,8 +46,10 @@ export function comecarRodada(
 	lugares: readonly Lugar[],
 	ordem: readonly IdJogador[],
 	numero: number,
-	{ valorMinimo }: Configuracao,
+	configuracao: Configuracao,
+	agora: number,
 ): { lugares: Lugar[]; rodada: Rodada } {
+	const { valorMinimo } = configuracao;
 	const pagos = lugares.map((lugar) =>
 		ordem.includes(lugar.id)
 			? { ...lugar, saldo: lugar.saldo - valorMinimo }
@@ -67,6 +71,7 @@ export function comecarRodada(
 				...pagos.filter(({ id }) => ordem.includes(id)).map((l) => l.saldo),
 			),
 			vez: ordem[0] ?? null,
+			prazo: prazoDoTurno(configuracao, agora),
 		},
 	};
 }

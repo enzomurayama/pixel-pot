@@ -7,6 +7,7 @@ import {
 	type Mesa,
 } from "./estado.ts";
 import { poteDa } from "./mesa.ts";
+import { proximoPrazo } from "./prazos.ts";
 import {
 	acoesDeAposta,
 	type PreviaDeAposta,
@@ -34,6 +35,9 @@ const saldosDaMesa = ({ mesa }: Estado) =>
 
 /** O que o modal mostraria antes de cada comando que mexe no dinheiro. */
 function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
+	if (comando.tipo === "TEMPO_ESGOTADO") {
+		return null;
+	}
 	const visao = visaoDoJogador(antes, comando.idJogador);
 	const soMinha = (previa: PreviaDeAposta | null | undefined) =>
 		previa ? [{ id: comando.idJogador, saldo: previa.saldo }] : [];
@@ -97,6 +101,23 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
+	it("INA-01: há um prazo aberto nas apostas, e só nelas", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach(({ contexto }, i) => {
+					const estado = estados[i + 1] as Estado;
+					const prazo = proximoPrazo(estado);
+					if (estado.fase === "APOSTAS") {
+						expect(prazo).toBeGreaterThan(contexto.agora);
+					} else {
+						expect(prazo).toBeNull();
+					}
+				});
+			}),
+		);
+	});
+
 	it("CONF-03: cada prévia bate com o saldo depois do comando", () => {
 		fc.assert(
 			fc.property(roteiros, (roteiro) => {
@@ -140,6 +161,7 @@ describe("propriedades de uma partida qualquer", () => {
 			"NOVA_PARTIDA",
 			"PASSAR",
 			"SAIR",
+			"TEMPO_ESGOTADO",
 			"TROCAR_APELIDO",
 		]);
 	});

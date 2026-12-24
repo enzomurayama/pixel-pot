@@ -1,10 +1,12 @@
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import {
+	aplicar,
 	CODIGO_FECHAMENTO,
 	CONFIGURACAO_PADRAO,
 	CORES_FICHA,
 	type ComandoCliente,
+	type Estado,
 	estadoInicial,
 	type MensagemServidor,
 	VERSAO_ESQUEMA,
@@ -451,6 +453,44 @@ describe("CONF-04 comando repetido", () => {
 		const visao = await visaoDe(cliente);
 		expect(visao.versao).toBe(2);
 		expect(await contar(await stubDa(idSala), "eventos")).toBe(2);
+	});
+
+	it("um comando do sistema fica no log sem jogador, e o seu idComando não senta ninguém", async () => {
+		const idSala = await criarSala();
+		await partidaComDois(idSala);
+		const idComando = crypto.randomUUID();
+		await runInDurableObject(await stubDa(idSala), (sala: Sala) => {
+			const estado = sala.persistencia.lerEstado() as Estado;
+			const agora = estado.mesa?.rodada?.prazo ?? 0;
+			const comando = {
+				tipo: "TEMPO_ESGOTADO",
+				versao: estado.versao,
+			} as const;
+			const resultado = aplicar(estado, comando, { agora, conectados: [] });
+			if (!resultado.ok) {
+				throw new Error(resultado.erro);
+			}
+			const { partida, versao } = resultado.estado;
+			sala.persistencia.gravar(resultado.estado, {
+				idComando,
+				comando,
+				agora,
+				semente: 0,
+				partida,
+				versao,
+			});
+		});
+
+		const visitante = await conectar(idSala);
+		await visaoDe(visitante);
+		visitante.comando(4, { tipo: "SAIR" }, idComando);
+		visitante.comando(3, { tipo: "SAIR" });
+
+		// O repetido é ignorado: a primeira resposta já é a do comando seguinte.
+		expect(await visitante.proxima()).toMatchObject({
+			tipo: "ERRO",
+			erro: "VERSAO_ANTIGA",
+		});
 	});
 });
 

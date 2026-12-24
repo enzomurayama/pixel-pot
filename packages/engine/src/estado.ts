@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 5;
+export const VERSAO_ESQUEMA = 6;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -73,6 +73,8 @@ export const esquemaRodada = z.object({
 	teto: esquemaDinheiro,
 	/** De quem é a vez na fase de apostas; null fora dela. */
 	vez: z.string().min(1).nullable(),
+	/** O horário em que o turno da vez acaba (INA-01); null sem turno. */
+	prazo: z.number().int().nonnegative().nullable(),
 });
 
 /**

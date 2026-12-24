@@ -111,6 +111,7 @@ export function liquidar(
 	estado: EstadoEmRodada,
 	tipo: ResultadoRodada["tipo"],
 	recebidos: Valor[],
+	agora: number,
 ): Estado {
 	const { configuracao, mesa } = estado;
 	const { numero, participantes } = mesa.rodada;
@@ -139,7 +140,7 @@ export function liquidar(
 		...estado,
 		fase: "APOSTAS",
 		mesa: {
-			...comecarRodada(lugares, proximaOrdem, numero + 1, configuracao),
+			...comecarRodada(lugares, proximaOrdem, numero + 1, configuracao, agora),
 			ultimaRodada,
 			vencedores,
 		},
@@ -151,8 +152,14 @@ export function pagarPote(
 	estado: EstadoEmRodada,
 	tipo: "VITORIA" | "EMPATE" | "VITORIA_AUTOMATICA",
 	vencedores: readonly IdJogador[],
+	agora: number,
 ): Estado {
 	const { rodada } = estado.mesa;
 	const ordem = rodada.participantes.map(({ id }) => id);
-	return liquidar(estado, tipo, dividirPote(poteDa(rodada), vencedores, ordem));
+	return liquidar(
+		estado,
+		tipo,
+		dividirPote(poteDa(rodada), vencedores, ordem),
+		agora,
+	);
 }

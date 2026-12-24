@@ -31,6 +31,8 @@ export type VisaoMesa = {
 	pote: number;
 	/** De quem é a vez nas apostas; null fora delas. */
 	vez: IdJogador | null;
+	/** O horário do servidor em que o turno da vez acaba (INA-01). */
+	prazo: number | null;
 	/** O máximo da aposta de cada um nesta rodada (APO-07). */
 	teto: number;
 	maiorAposta: number;
@@ -106,6 +108,7 @@ function visaoDaMesa({
 		ordem: participantes.map(({ id }) => id),
 		pote: rodada === null ? 0 : poteDa(rodada),
 		vez: rodada?.vez ?? null,
+		prazo: rodada?.prazo ?? null,
 		teto: rodada?.teto ?? 0,
 		maiorAposta: rodada === null ? 0 : maiorApostaDa(rodada),
 		ultimaRodada,

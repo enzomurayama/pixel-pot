@@ -11,7 +11,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 5;
+export const VERSAO_PROTOCOLO = 6;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -95,6 +95,8 @@ const codigosErro = [
 	"NAO_E_SUA_VEZ",
 	"ACAO_INDISPONIVEL",
 	"AUMENTO_INVALIDO",
+	"PRAZO_ESGOTADO",
+	"PRAZO_ABERTO",
 	"VENCEDOR_INVALIDO",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
@@ -120,6 +122,7 @@ const esquemaVisaoMesa = z.object({
 	ordem: z.array(z.string()),
 	pote: z.number(),
 	vez: z.string().nullable(),
+	prazo: z.number().nullable(),
 	teto: z.number(),
 	maiorAposta: z.number(),
 	ultimaRodada: esquemaResultadoRodada.nullable(),

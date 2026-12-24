@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import { type Estado, estadoInicial, MAXIMO_JOGADORES } from "./estado.ts";
+import { proximoPrazo } from "./prazos.ts";
 import { acoesDeAposta } from "./previas.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
@@ -115,7 +116,10 @@ function apostasPossiveis(estado: Estado, valor: number): SemVersao[] {
 		throw new Error("ninguém tem a vez nas apostas");
 	}
 	const { passar, cobrir, aumentar, maximo } = acoes;
-	const possiveis: SemVersao[] = [{ tipo: "SAIR", idJogador }];
+	const possiveis: SemVersao[] = [
+		// O tempo acaba menos vezes: senão, quase toda rodada acabaria em saída.
+		valor % 3 === 0 ? { tipo: "TEMPO_ESGOTADO" } : { tipo: "SAIR", idJogador },
+	];
 	if (passar) {
 		possiveis.push({ tipo: "PASSAR", idJogador });
 	}
@@ -151,9 +155,15 @@ export function jogar({ jogadores, configuracao, passos }: Roteiro) {
 	const estados: Estado[] = [estadoInicial("sala-1")];
 	const aplicados: Aplicado[] = [];
 	const atual = () => estados.at(-1) as Estado;
+	let agora = 1_000;
 	const aplicarUm = (comando: SemVersao, semente: number) => {
+		// Cada comando leva 1 ms; o tempo só salta até o prazo que acabou.
+		agora =
+			comando.tipo === "TEMPO_ESGOTADO"
+				? (proximoPrazo(atual()) ?? agora)
+				: agora + 1;
 		const contexto: Contexto = {
-			agora: 1_000 + aplicados.length,
+			agora,
 			conectados: atual().jogadores.map(({ id }) => id),
 			semente,
 		};

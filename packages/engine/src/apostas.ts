@@ -1,4 +1,4 @@
-import type { Comando } from "./comandos.ts";
+import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado, IdJogador } from "./estado.ts";
 import {
@@ -33,10 +33,15 @@ type ComandoDeAposta = Extract<
 	{ tipo: "PASSAR" | "COBRIR" | "AUMENTAR" | "MAXIMO" | "SAIR" }
 >;
 
-/** As ações da vez na fase de apostas (APO-03), em turnos (APO-02). */
+/**
+ * As ações da vez na fase de apostas (APO-03), em turnos (APO-02). Depois do
+ * prazo, nenhuma vale, mesmo que o TEMPO_ESGOTADO ainda não tenha chegado
+ * (INA-01).
+ */
 export function agir(
 	estado: Estado,
 	comando: ComandoDeAposta,
+	{ agora }: Contexto,
 ): Estado | CodigoErro {
 	if (estado.fase !== "APOSTAS" || !emRodada(estado)) {
 		return "FORA_DA_FASE";
@@ -45,6 +50,9 @@ export function agir(
 	const { idJogador } = comando;
 	if (rodada.vez !== idJogador) {
 		return "NAO_E_SUA_VEZ";
+	}
+	if (rodada.prazo !== null && agora >= rodada.prazo) {
+		return "PRAZO_ESGOTADO";
 	}
 	const maiorAposta = maiorApostaDa(rodada);
 	const limites = limitesDoAumento(
@@ -55,11 +63,11 @@ export function agir(
 	switch (comando.tipo) {
 		case "PASSAR":
 			return maiorAposta === 0
-				? apostar(estado, idJogador, 0)
+				? apostar(estado, idJogador, 0, agora)
 				: "ACAO_INDISPONIVEL";
 		case "COBRIR":
 			return maiorAposta > 0
-				? apostar(estado, idJogador, maiorAposta)
+				? apostar(estado, idJogador, maiorAposta, agora)
 				: "ACAO_INDISPONIVEL";
 		case "AUMENTAR":
 			if (limites === null) {
@@ -68,15 +76,29 @@ export function agir(
 			return Number.isInteger(comando.novoTotal) &&
 				comando.novoTotal >= limites.minimo &&
 				comando.novoTotal <= limites.maximo
-				? aumentar(estado, idJogador, comando.novoTotal)
+				? aumentar(estado, idJogador, comando.novoTotal, agora)
 				: "AUMENTO_INVALIDO";
 		case "MAXIMO":
 			return limites === null
 				? "ACAO_INDISPONIVEL"
-				: aumentar(estado, idJogador, limites.maximo);
+				: aumentar(estado, idJogador, limites.maximo, agora);
 		case "SAIR":
-			return sairDaRodada(estado, idJogador);
+			return sairDaRodada(estado, idJogador, agora);
 	}
+}
+
+/** INA-01: o tempo de quem tem a vez acabou, e ele sai da rodada. */
+export function esgotarTempo(
+	estado: Estado,
+	{ agora }: Contexto,
+): Estado | CodigoErro {
+	if (estado.fase !== "APOSTAS" || !emRodada(estado)) {
+		return "FORA_DA_FASE";
+	}
+	const { vez, prazo } = estado.mesa.rodada;
+	return vez !== null && prazo !== null && agora >= prazo
+		? sairDaRodada(estado, vez, agora)
+		: "PRAZO_ABERTO";
 }
 
 /** Leva a aposta do jogador ao novo total, cobra a diferença e passa a vez. */
@@ -84,6 +106,7 @@ function apostar(
 	estado: EstadoEmRodada,
 	idJogador: IdJogador,
 	novoTotal: number,
+	agora: number,
 ): EstadoEmRodada {
 	const { lugares, rodada } = estado.mesa;
 	const antes = rodada.participantes.find(({ id }) => id === idJogador);
@@ -106,6 +129,7 @@ function apostar(
 			},
 		},
 		idJogador,
+		agora,
 	);
 }
 
@@ -114,6 +138,7 @@ function aumentar(
 	estado: EstadoEmRodada,
 	idJogador: IdJogador,
 	novoTotal: number,
+	agora: number,
 ): EstadoEmRodada {
 	const { rodada } = estado.mesa;
 	const reaberta = {
@@ -127,5 +152,6 @@ function aumentar(
 		{ ...estado, mesa: { ...estado.mesa, rodada: reaberta } },
 		idJogador,
 		novoTotal,
+		agora,
 	);
 }

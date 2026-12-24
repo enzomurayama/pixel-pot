@@ -1,4 +1,4 @@
-import { agir } from "./apostas.ts";
+import { agir, esgotarTempo } from "./apostas.ts";
 import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
@@ -50,12 +50,14 @@ function executar(
 		case "AUMENTAR":
 		case "MAXIMO":
 		case "SAIR":
-			return agir(estado, comando);
+			return agir(estado, comando, contexto);
 		case "INICIAR_RODADA_REAL":
 		case "DECLARAR_VENCEDORES":
 		case "ANULAR_RODADA":
-			return controlarRodadaReal(estado, comando);
+			return controlarRodadaReal(estado, comando, contexto);
 		case "NOVA_PARTIDA":
 			return novaPartida(estado, comando);
+		case "TEMPO_ESGOTADO":
+			return esgotarTempo(estado, contexto);
 	}
 }
