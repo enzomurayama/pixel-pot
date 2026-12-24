@@ -121,7 +121,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 
 As etapas do `engine` formam uma fila: cada uma depende da anterior, porque todas mexem no `Estado`, no esquema Zod e no gerador do fast-check. As etapas de servidor e de interface correm ao lado dessa fila, cada uma depois da etapa do `engine` que lhe dá os comandos.
 
-**Regras sem etapa própria:** CONF-01 (não existe desfazer) e ELI-04 (sem limite de rodadas nem de tempo) são ausências, sem código a escrever. APR-03 ("quanto mais caro, maior o efeito") e o risco de design da seção 6.6 orientam os preços do catálogo, revistos na E-36. A APO-08 foi removida. Toda outra regra das seções 6, 9 e 11 aparece no campo Regras de pelo menos uma etapa.
+**Regras sem etapa própria:** CONF-01 (não existe desfazer) e ELI-04 (sem limite de rodadas nem de tempo) são ausências, sem código a escrever. APR-03 ("quanto mais caro, maior o efeito") e o risco de design da seção 6.6 orientam os preços do catálogo, revistos na E-36. A VIS-06 (design aberto a ajustes) é uma regra de processo, sem código. A APO-08 foi removida. Toda outra regra das seções 6, 9 e 11 aparece no campo Regras de pelo menos uma etapa.
 
 ---
 
@@ -238,7 +238,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - o `docs/guia-visual.md` está na `main`, com as partes acima;
   - o dono aprovou a proposta;
   - a VIS-05 tem o link para o guia.
-- **Status:** em andamento
+- **Status:** concluída (aprovada pelo dono em 23/12/2026 como ponto de partida; o guia continua aberto a ajustes, VIS-06)
 
 ### E-06 · Protótipo visual
 
@@ -246,7 +246,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Branch:** `prototype/visual`
 - **Depende de:** E-02, E-05
 - **Regras:** VIS-02, VIS-04, VIS-05
-- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, num commit de documentação na `main` que também marca o Status. A branch nunca é mesclada.
+- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, num commit de documentação na `main` que também marca o Status, e pode ser revista depois (VIS-06). A branch nunca é mesclada.
 - **Fora:** aplicar a paleta e a fonte no código de verdade (E-13); os sons (E-40); sprites, ícones e animações finais (E-41 a E-43).
 - **Pronto quando:**
   - a paleta (nome e link do Lospec) e a fonte estão na seção 11 da especificação e no `docs/guia-visual.md`;
