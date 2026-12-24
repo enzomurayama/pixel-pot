@@ -541,7 +541,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - um teste mostra que confirmar um modal aberto antes de outra ação é recusado;
   - no deploy, com o modo escuro do celular ligado, as cores do jogo não mudam no Chrome;
   - no deploy: o líder configura a sala e começa o jogo.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-49 · Mesa na tela
 
