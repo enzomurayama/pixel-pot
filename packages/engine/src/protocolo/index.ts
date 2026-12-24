@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
 import type { VisaoJogador } from "../visao.ts";
 
@@ -79,7 +80,9 @@ export const esquemaVisao = z.object({
 	fase: z.literal("LOBBY"),
 	eu: z.string().nullable(),
 	idLider: z.string().nullable(),
-	jogadores: z.array(z.object({ id: z.string(), apelido: z.string() })),
+	jogadores: z.array(
+		z.object({ id: z.string(), apelido: z.string(), cor: esquemaCorFicha }),
+	),
 }) satisfies z.ZodType<VisaoJogador>;
 
 /** Servidor → cliente. */

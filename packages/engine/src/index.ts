@@ -1,5 +1,6 @@
 export { aplicar, type Resultado } from "./aplicar.ts";
 export type { Comando, Contexto } from "./comandos.ts";
+export { CORES_FICHA, type CorFicha } from "./cores.ts";
 export type { CodigoErro } from "./erros.ts";
 export {
 	type Estado,
@@ -11,6 +12,7 @@ export {
 	TAMANHO_MAXIMO_APELIDO,
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
+export { apelidoValido } from "./lobby.ts";
 export { proximoPrazo } from "./prazos.ts";
 export {
 	CODIGO_FECHAMENTO,

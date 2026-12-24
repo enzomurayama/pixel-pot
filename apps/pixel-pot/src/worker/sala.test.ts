@@ -2,6 +2,7 @@ import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import {
 	CODIGO_FECHAMENTO,
+	CORES_FICHA,
 	estadoInicial,
 	type MensagemServidor,
 	VERSAO_ESQUEMA,
@@ -190,7 +191,13 @@ describe("ARQ-01 cano genérico", () => {
 		expect(deEnzo.eu).not.toBeNull();
 		expect(deEnzo.idLider).toBe(deEnzo.eu);
 		expect(deAna.eu).toBeNull();
-		expect(deAna.jogadores).toEqual([{ id: deEnzo.eu, apelido: "Enzo" }]);
+		expect(deAna.jogadores).toEqual([
+			{
+				id: deEnzo.eu,
+				apelido: "Enzo",
+				cor: expect.toBeOneOf([...CORES_FICHA]),
+			},
+		]);
 	});
 
 	it("o erro de um comando recusado vai só para quem o enviou", async () => {
@@ -506,7 +513,7 @@ describe("SALA-08 token da sessão", () => {
 		await visaoDe(antes);
 		antes.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
 		const token = await sessaoDe(antes);
-		const { eu } = await visaoDe(antes);
+		const { eu, jogadores } = await visaoDe(antes);
 		antes.socket.close();
 
 		const depois = await conectar(idSala);
@@ -519,7 +526,7 @@ describe("SALA-08 token da sessão", () => {
 		// O assento é o mesmo: o comando seguinte vale para Enzo.
 		depois.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zé" });
 		expect((await visaoDe(depois)).jogadores).toEqual([
-			{ id: eu, apelido: "Zé" },
+			{ ...jogadores[0], id: eu, apelido: "Zé" },
 		]);
 	});
 
@@ -600,7 +607,7 @@ describe("Visitante", () => {
 		await visaoDe(enzo);
 		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
 		await sessaoDe(enzo);
-		const { eu } = await visaoDe(enzo);
+		const { eu, jogadores } = await visaoDe(enzo);
 
 		const visitante = await conectar(idSala);
 
@@ -610,7 +617,7 @@ describe("Visitante", () => {
 			fase: "LOBBY",
 			eu: null,
 			idLider: eu,
-			jogadores: [{ id: eu, apelido: "Enzo" }],
+			jogadores,
 		});
 	});
 

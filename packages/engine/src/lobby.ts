@@ -1,4 +1,5 @@
-import type { Comando } from "./comandos.ts";
+import type { Comando, Contexto } from "./comandos.ts";
+import { CORES_FICHA, type CorFicha } from "./cores.ts";
 import type { CodigoErro } from "./erros.ts";
 import {
 	type Estado,
@@ -6,6 +7,7 @@ import {
 	MAXIMO_JOGADORES,
 	TAMANHO_MAXIMO_APELIDO,
 } from "./estado.ts";
+import { novoSorteio } from "./sorteio.ts";
 
 type ResultadoLobby = Estado | CodigoErro;
 
@@ -17,7 +19,7 @@ function normalizar(apelido: string): string {
 	return apelido.normalize("NFC");
 }
 
-/** SALA-02: de 1 a 16 caracteres, sem espaços no começo nem no fim. */
+/** SALA-02: de 1 a 12 caracteres, sem espaços no começo nem no fim. */
 export function apelidoValido(apelido: string): boolean {
 	const tamanho = Array.from(apelido).length;
 	return (
@@ -41,14 +43,23 @@ function apelidoEmUso(
 	);
 }
 
+/** VIS-07: sorteia uma das cores de ficha que ninguém tem na sala. */
+function sortearCor(estado: Estado, contexto: Contexto): CorFicha | undefined {
+	const usadas = new Set(estado.jogadores.map((jogador) => jogador.cor));
+	const livres = CORES_FICHA.filter((cor) => !usadas.has(cor));
+	return livres[novoSorteio(contexto.semente ?? 0).inteiro(livres.length)];
+}
+
 export function entrar(
 	estado: Estado,
 	comando: Extract<Comando, { tipo: "ENTRAR" }>,
+	contexto: Contexto,
 ): ResultadoLobby {
 	if (estado.jogadores.some((jogador) => jogador.id === comando.idJogador)) {
 		return "JOGADOR_JA_SENTADO";
 	}
-	if (estado.jogadores.length >= MAXIMO_JOGADORES) {
+	const cor = sortearCor(estado, contexto);
+	if (estado.jogadores.length >= MAXIMO_JOGADORES || cor === undefined) {
 		return "SALA_CHEIA";
 	}
 	const apelido = normalizar(comando.apelido);
@@ -60,7 +71,7 @@ export function entrar(
 	}
 	return {
 		...estado,
-		jogadores: [...estado.jogadores, { id: comando.idJogador, apelido }],
+		jogadores: [...estado.jogadores, { id: comando.idJogador, apelido, cor }],
 		// SALA-01: o primeiro a entrar é quem criou a sala e vira o líder.
 		idLider: estado.idLider ?? comando.idJogador,
 	};

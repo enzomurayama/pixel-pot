@@ -5,8 +5,12 @@ import { type Estado, estadoInicial } from "./estado.ts";
 export const contexto: Contexto = { agora: 1_000, conectados: [] };
 
 /** Aplica um comando que precisa ser aceito, ou falha o teste. */
-export function aceito(estado: Estado, comando: Comando): Estado {
-	const resultado = aplicar(estado, comando, contexto);
+export function aceito(
+	estado: Estado,
+	comando: Comando,
+	com: Contexto = contexto,
+): Estado {
+	const resultado = aplicar(estado, comando, com);
 	if (!resultado.ok) {
 		throw new Error(`comando recusado: ${resultado.erro}`);
 	}
