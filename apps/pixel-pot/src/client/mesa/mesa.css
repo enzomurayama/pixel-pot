@@ -73,8 +73,13 @@
 		--assento: calc(var(--u) * 46);
 	}
 
-	/* O último recurso: só a lista dos outros rola. */
+	/*
+	 * O último recurso: só a lista dos outros rola. O lugar da seta de quem se
+	 * senta no alto passa para dentro dela, que cortaria o que fica acima.
+	 */
 	.mesa-transborda [data-reserva] {
+		margin-top: calc(var(--u) * -7);
+		padding-top: calc(var(--u) * 7);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}

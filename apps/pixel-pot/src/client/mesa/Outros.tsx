@@ -136,7 +136,8 @@ function AssentoDoOutro({
 						className="sombra"
 					/>
 				)}
-				<span className="min-w-0 truncate">
+				{/* Relativo, para o texto escondido se cortar com o nome. */}
+				<span className="relative min-w-0 truncate">
 					{apelido}
 					{vez && <span className="sr-only">, é a vez</span>}
 				</span>
