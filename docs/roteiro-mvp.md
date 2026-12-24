@@ -84,7 +84,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
   - a partir da E-12, o gerador do fast-check cobre os comandos e os tipos de efeito novos, e as propriedades passam;
   - nenhum `Math.random()`, `Date.now()` ou texto em português dentro do `engine`.
 - **Toda PR que mexe no servidor:** testes com o `@cloudflare/vitest-plugin` do que ela toca.
-- **Toda PR com tela** (a partir da E-13): nenhuma cor literal nos componentes (`grep`); o visual segue o `docs/guia-visual.md`, conferido pelo dono no celular; a seção "How to verify on the deploy" da PR diz o que olhar.
+- **Toda PR com tela** (a partir da E-13): nenhuma cor literal nos componentes (`grep`); o visual segue o `docs/guia-visual.md`, conferido pelo dono no celular; a tela funciona no celular, no tablet e no notebook (VIS-02), conferida pelo dono no deploy (um tablet pode ser a emulação do navegador) e, a partir da E-46, pelo teste do marco nos três viewports; a seção "How to verify on the deploy" da PR diz o que olhar.
 - **Toda etapa que fecha um marco:** o teste de ponta a ponta do marco (seção 3) passa no CI.
 
 ## 3. Estratégia de testes
@@ -93,7 +93,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 - **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
 - **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total é constante, nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
 - **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
-- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium, com viewport de celular e vários contextos. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes:
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium, com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes:
 
   | Marco | Teste | Etapa |
   |---|---|---|
@@ -105,7 +105,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
   | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
 
 - **Cobertura (Istanbul):** o `engine` exige 90% de linhas e de ramos no CI a partir da E-08; o servidor e o cliente só geram o relatório, sem mínimo.
-- **Cada ferramenta entra com o primeiro teste que a usa:** Vitest e o job `check` na E-02, o `@cloudflare/vitest-plugin` na E-09, o Playwright na E-11 e o fast-check na E-12.
+- **Cada ferramenta entra com o primeiro teste que a usa:** Vitest e o job `check` na E-02, o `@cloudflare/vitest-plugin` na E-09, o Playwright na E-11, o fast-check na E-12 e os viewports de tablet e de notebook na E-46.
 - **Regressões:** toda correção de bug traz um teste que falhava antes dela. Os bugs de uma partida de teste viram etapas novas deste roteiro, com esse teste no "Pronto quando". Etapas Sem PR, Protótipo e de documentação não exigem testes.
 
 ## 4. Visão geral
@@ -113,7 +113,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 | Marco | Ao fim dele | Etapas | Fecha com |
 |---|---|---|---|
 | 1. Esqueleto no ar | Criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev` | E-01 a E-11 | E-11 |
-| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 | E-22 (partida de teste 1) |
+| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 | E-22 (partida de teste 1) |
 | 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
 | 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
 | 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
@@ -246,12 +246,13 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Branch:** `prototype/visual`
 - **Depende de:** E-02, E-05
 - **Regras:** VIS-02, VIS-04, VIS-05
-- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, num commit de documentação na `main` que também marca o Status, e pode ser revista depois (VIS-06). A branch nunca é mesclada.
+- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, no celular, no tablet e no notebook, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos, confere num tablet e num notebook e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, com os layouts por tamanho de tela, num commit de documentação na `main` que também marca o Status, e pode ser revista depois (VIS-06). A branch nunca é mesclada.
 - **Fora:** aplicar a paleta e a fonte no código de verdade (E-13); os sons (E-40); sprites, ícones e animações finais (E-41 a E-43).
 - **Pronto quando:**
   - a paleta (nome e link do Lospec) e a fonte estão na seção 11 da especificação e no `docs/guia-visual.md`;
   - a fonte escolhida mostra ã, ç, é e ô;
   - o dono testou a página no celular com os amigos;
+  - a página funciona no celular, num tablet e num notebook, e os pontos de quebra estão no guia;
   - a branch `prototype/visual` está no GitHub, sem PR.
 - **Status:** pendente
 
@@ -347,7 +348,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 
 ## Marco 2: Mesa jogável
 
-Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com eliminação e vencedor manuais e o prazo do turno. As telas usam a paleta e a fonte finais, com transições simples.
+Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com eliminação e vencedor manuais e o prazo do turno. As telas usam a paleta e a fonte finais, com transições simples, e se adaptam ao celular, ao tablet e ao notebook.
 
 ### E-12 · Começo do jogo no `engine`
 
@@ -361,6 +362,21 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - O fast-check entra aqui: o gerador de sequências de comandos válidos e as três propriedades da seção 3 (dinheiro total constante, saldo ≥ 0 e determinismo).
 - **Fora:** apostas (E-14); custo da votação (E-23); catálogo e fase de compras (E-28, E-30); formulário (E-13).
 - **Pronto quando:** os itens comuns das PRs do `engine`, com as três propriedades passando.
+- **Status:** pendente
+
+### E-46 · Telas do Marco 1 no tablet e no notebook
+
+- **Tipo:** PR
+- **Branch:** `feat/ui-responsive-screens`
+- **Depende de:** E-11, E-06
+- **Regras:** VIS-02
+- **Escopo:**
+  - A moldura das telas deixa de ser uma coluna fixa de celular: a tela inicial, o lobby e os avisos (sala expirada, versão incompatível, partida em andamento) se adaptam ao celular, ao tablet e ao notebook, com os pontos de quebra do `docs/guia-visual.md`.
+  - O Playwright ganha os viewports de tablet e de notebook, e o teste do Marco 1 roda nos três.
+- **Fora:** a mesa e o formulário da configuração (E-13), que já nascem responsivos pelos itens comuns da seção 2.6; o tema final (E-13).
+- **Pronto quando:**
+  - o teste do Marco 1 passa no CI nos três viewports;
+  - no deploy: a tela inicial e o lobby aproveitam a largura do tablet e do notebook, sem a coluna estreita de celular, e continuam bons no celular.
 - **Status:** pendente
 
 ### E-13 · Configuração da sala e mesa na tela

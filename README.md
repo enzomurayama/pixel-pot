@@ -6,7 +6,7 @@ Os amigos jogam com um baralho de verdade, e o celular de cada um controla o din
 
 Com o dinheiro virtual, cada jogador também pode comprar aprimoramentos, efeitos que ajudam quem compra ou atrapalham os outros.
 
-Cada jogador entra pelo link da sala, só com um apelido, sem login e sem instalar nada. Quem quiser pode adicionar o app à tela inicial do celular, porque ele é uma PWA. O dinheiro é sempre virtual. Não há compra de fichas nem prêmio real.
+Cada jogador entra pelo link da sala, só com um apelido, sem login e sem instalar nada, pelo celular, pelo tablet ou pelo notebook. Quem quiser pode adicionar o app à tela inicial do celular, porque ele é uma PWA. O dinheiro é sempre virtual. Não há compra de fichas nem prêmio real.
 
 O app está em desenvolvimento. O [roteiro](docs/roteiro-mvp.md) lista as etapas até o MVP. Quando estiver no ar, o endereço será <https://pixel-pot.enzomurayama.workers.dev>.
 

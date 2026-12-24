@@ -1,6 +1,6 @@
 # Guia visual do Pixel Pot
 
-**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). A paleta e a fonte finais saem do protótipo visual (E-06), testado no celular; até lá, o `tema.css` usa cores provisórias (VIS-04).
+**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). A paleta e a fonte finais saem do protótipo visual (E-06), testado no celular, no tablet e no notebook; até lá, o `tema.css` usa cores provisórias (VIS-04).
 
 Este guia fixa um só padrão para toda a arte e todas as telas: referências, paletas e fontes candidatas, a grade dos sprites, o layout da mesa e as regras de estilo. As regras citadas pelos IDs estão na [especificação](especificacao-projeto.md), seção 11.
 
@@ -71,19 +71,20 @@ A VIS-02 pede uma só fonte. A sugestão é testar primeiro a Pixelify Sans, em 
 ## 4. Grade e escala
 
 - **Sprites e ícones:** grade de 16×16 px (VIS-04). Fichas, ícones de ação e de aprimoramento cabem num bloco; os assentos e retratos podem usar 2×2 blocos (32×32), nunca tamanhos quebrados.
-- **Escala:** só por números inteiros, 2x, 3x ou 4x, com `image-rendering: pixelated` (VIS-02). Numa mesma tela, todos os sprites usam a mesma escala: nada de misturar pixels de tamanhos diferentes.
-- **Interface:** textos, botões e listas são responsivos e não seguem a escala dos sprites (VIS-02, T-07); a fonte usa os tamanhos nítidos da seção 3.
+- **Escala:** só por números inteiros, 2x, 3x ou 4x, com `image-rendering: pixelated` (VIS-02). Numa mesma tela, todos os sprites usam a mesma escala: nada de misturar pixels de tamanhos diferentes. Em telas maiores, a escala pode subir (por exemplo, 2x no celular e 3x ou 4x no notebook), sempre por inteiros.
+- **Interface:** textos, botões e listas são responsivos, do celular de 360 px ao notebook, passando pelo tablet, e não seguem a escala dos sprites (VIS-02, T-07); a fonte usa os tamanhos nítidos da seção 3.
+- **Telas largas:** no tablet e no notebook, as telas usam a largura disponível em vez de uma coluna estreita de celular. Os pontos de quebra saem do protótipo (E-06) e são registrados aqui.
 - **Bordas:** a borda de pixel dos componentes do 8bitcn tem a espessura de 1 pixel da arte na escala da tela.
 
 ## 5. Layout da mesa
 
 - **Até 6 jogadores:** mesa circular, com os assentos na ordem sorteada (VIS-02). O assento de quem segura o celular fica sempre embaixo, no centro, e os outros seguem a ordem da mesa no sentido horário, como na mesa de verdade.
-- **De 7 a 10:** mesa oval, mais alta que larga, para caber na tela em pé. Se mesmo assim um apelido de 16 caracteres não couber, a mesa vira uma lista compacta: um assento por linha, na ordem da mesa, com o saldo e a aposta.
+- **De 7 a 10:** mesa oval, que acompanha a tela: mais alta que larga no celular em pé, mais larga que alta no tablet deitado e no notebook. Se mesmo assim um apelido de 16 caracteres não couber, a mesa vira uma lista compacta: um assento por linha, na ordem da mesa, com o saldo e a aposta.
 - **Pote:** no centro da mesa, em `destaque`, com o valor sempre em texto, além das fichas desenhadas.
 - **Vez de quem joga:** marcada no assento pela borda em `destaque` e por um indicador animado, nunca só pela cor.
-- **Ações:** numa barra fixa no rodapé, ao alcance do polegar.
+- **Ações:** no celular, numa barra fixa no rodapé, ao alcance do polegar. No tablet e no notebook, o protótipo decide se a barra continua no rodapé ou vai para o lado da mesa.
 
-O protótipo (E-06) testa a mesa com 2, 6 e 10 jogadores e apelidos longos.
+O protótipo (E-06) testa a mesa com 2, 6 e 10 jogadores e apelidos longos, no celular, no tablet e no notebook.
 
 ## 6. Regras de estilo
 
@@ -103,4 +104,5 @@ Valem para toda a arte: sprites, ícones, efeitos e telas.
 
 - A paleta, entre as três da seção 2, vista no celular, ao sol e no escuro.
 - A fonte, entre as da seção 3, nos tamanhos nítidos e com os textos mais longos do app.
+- O layout de cada tela no celular, no tablet e no notebook: os pontos de quebra, a escala dos sprites e o lugar da barra de ações.
 - Os ajustes deste guia que o protótipo mostrar, registrados na VIS-05.
