@@ -1,4 +1,9 @@
 @import "tailwindcss";
+/* E-06: as fontes candidatas do guia visual, servidas pelo Fontsource. */
+@import "@fontsource/pixelify-sans/latin-400.css";
+@import "@fontsource/pixelify-sans/latin-700.css";
+@import "@fontsource/press-start-2p/latin-400.css";
+@import "@fontsource/vt323/latin-400.css";
 
 /*
  * O jogo tem um só visual. Os componentes trazem variantes dark:, que o
@@ -18,6 +23,7 @@
 	--color-destaque: #f2c14e;
 	--color-superficie: #2b4d3b;
 	--color-perigo: #c8553d;
+	--color-escuro: #14141a;
 	--font-sans: system-ui, sans-serif;
 }
 
@@ -34,13 +40,13 @@
 	--popover: var(--color-superficie);
 	--popover-foreground: var(--color-texto);
 	--primary: var(--color-destaque);
-	--primary-foreground: var(--color-mesa);
+	--primary-foreground: var(--color-escuro);
 	--secondary: var(--color-superficie);
 	--secondary-foreground: var(--color-texto);
 	--muted: var(--color-superficie);
 	--muted-foreground: color-mix(in oklab, var(--color-texto) 65%, transparent);
 	--accent: var(--color-destaque);
-	--accent-foreground: var(--color-mesa);
+	--accent-foreground: var(--color-escuro);
 	--destructive: var(--color-perigo);
 	--border: var(--color-texto);
 	--input: var(--color-texto);
@@ -68,4 +74,83 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+}
+
+/*
+ * Protótipo visual (E-06): as paletas e as fontes candidatas do guia visual,
+ * escolhidas pelos atributos data-paleta e data-fonte do <html>. Os
+ * componentes não mudam: só as variáveis acima recebem outros valores.
+ */
+:root[data-paleta="endesga-32"] {
+	--color-mesa: #193c3e;
+	--color-superficie: #265c42;
+	--color-texto: #ead4aa;
+	--color-destaque: #feae34;
+	--color-perigo: #e43b44;
+	--color-escuro: #181425;
+}
+
+:root[data-paleta="resurrect-64"] {
+	--color-mesa: #165a4c;
+	--color-superficie: #313638;
+	--color-texto: #ffffff;
+	--color-destaque: #f9c22b;
+	--color-perigo: #e83b3b;
+	--color-escuro: #2e222f;
+}
+
+:root[data-paleta="apollo"] {
+	--color-mesa: #19332d;
+	--color-superficie: #25562e;
+	--color-texto: #ebede9;
+	--color-destaque: #e8c170;
+	--color-perigo: #cf573c;
+	--color-escuro: #090a14;
+}
+
+/*
+ * Cada fonte só nos tamanhos nítidos dela (guia visual, seção 3): todos os
+ * tamanhos do Tailwind caem num deles, para nenhum componente sair borrado.
+ */
+:root[data-fonte="pixelify-sans"] {
+	--font-sans: "Pixelify Sans", system-ui, sans-serif;
+	--text-xs: 20px;
+	--text-sm: 20px;
+	--text-base: 20px;
+	--text-lg: 20px;
+	--text-xl: 30px;
+	--text-2xl: 30px;
+	--text-3xl: 30px;
+	--text-4xl: 40px;
+}
+
+:root[data-fonte="press-start-2p"] {
+	--font-sans: "Press Start 2P", system-ui, sans-serif;
+	--text-xs: 16px;
+	--text-sm: 16px;
+	--text-base: 16px;
+	--text-lg: 16px;
+	--text-xl: 24px;
+	--text-2xl: 24px;
+	--text-3xl: 24px;
+	--text-4xl: 32px;
+}
+
+:root[data-fonte="vt323"] {
+	--font-sans: "VT323", system-ui, sans-serif;
+	--text-xs: 25px;
+	--text-sm: 25px;
+	--text-base: 25px;
+	--text-lg: 25px;
+	--text-xl: 25px;
+	--text-2xl: 50px;
+	--text-3xl: 50px;
+	--text-4xl: 50px;
+}
+
+:root[data-fonte] body {
+	font-family: var(--font-sans);
+	/* Sem negrito inventado pelo navegador nas fontes que só têm o peso 400. */
+	font-synthesis: none;
+	font-size: var(--text-base);
 }

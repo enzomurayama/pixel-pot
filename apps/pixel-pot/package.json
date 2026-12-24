@@ -9,6 +9,9 @@
 		"typecheck": "tsc --noEmit -p tsconfig.client.json && tsc --noEmit -p tsconfig.worker.json"
 	},
 	"dependencies": {
+		"@fontsource/pixelify-sans": "^5.3.1",
+		"@fontsource/press-start-2p": "^5.3.1",
+		"@fontsource/vt323": "^5.3.1",
 		"@pixel-pot/engine": "workspace:*",
 		"@radix-ui/react-alert-dialog": "^1.2.6",
 		"@radix-ui/react-checkbox": "^1.4.6",

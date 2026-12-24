@@ -1,4 +1,5 @@
 import { Toaster } from "sonner";
+import { Prototipo } from "./prototipo/Prototipo.tsx";
 import { useRota } from "./rotas.ts";
 import { Inicio } from "./telas/Inicio.tsx";
 import { Sala } from "./telas/Sala.tsx";
@@ -8,7 +9,13 @@ export function App() {
 
 	return (
 		<>
-			{rota.tela === "sala" ? <Sala idSala={rota.idSala} /> : <Inicio />}
+			{rota.tela === "sala" ? (
+				<Sala idSala={rota.idSala} />
+			) : rota.tela === "prototipo" ? (
+				<Prototipo />
+			) : (
+				<Inicio />
+			)}
 			<Toaster position="top-center" />
 		</>
 	);

@@ -1,9 +1,13 @@
 import { useMemo, useSyncExternalStore } from "react";
 
-/** As duas telas do app: a inicial e a sala (`/s/:id`). */
-export type Rota = { tela: "inicio" } | { tela: "sala"; idSala: string };
+/** As telas do app: a inicial, a sala (`/s/:id`) e o protótipo visual (E-06). */
+export type Rota =
+	{ tela: "inicio" } | { tela: "sala"; idSala: string } | { tela: "prototipo" };
 
 export function lerRota(caminho: string): Rota {
+	if (/^\/prototipo\/?$/.test(caminho)) {
+		return { tela: "prototipo" };
+	}
 	const sala = /^\/s\/([^/]+)\/?$/.exec(caminho)?.[1];
 	return sala === undefined
 		? { tela: "inicio" }
