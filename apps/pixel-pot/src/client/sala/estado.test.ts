@@ -282,6 +282,30 @@ describe("estado da sala no cliente", () => {
 		expect(podeEnviar(recusado)).toBe(true);
 	});
 
+	it("INA-04: quem foi removido com um comando pendente volta a poder entrar", () => {
+		// O comando foi aplicado, mas a conexão caiu antes da resposta.
+		const sentado = comVisao({ versao: 2, eu: "j1" });
+		const enviado = {
+			...sentado,
+			pendente: montarComando(sentado, entrar, "c1"),
+		};
+		const reaberto = abriu(fechou(enviado, 1006), true);
+		const comVisitante = receber(reaberto, {
+			tipo: "VISAO",
+			agora: 0,
+			visao: visao({ versao: 4 }),
+		});
+
+		const recusado = receber(comVisitante, {
+			tipo: "ERRO",
+			idComando: null,
+			erro: "SESSAO_INVALIDA",
+		});
+
+		expect(recusado.pendente).toBeNull();
+		expect(podeEnviar(recusado)).toBe(true);
+	});
+
 	it("ARQ-10 e ARQ-12: os códigos de fechamento próprios encerram a sala mesmo sem a mensagem", () => {
 		expect(
 			telaDaSala(fechou(comVisao(), CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL)),

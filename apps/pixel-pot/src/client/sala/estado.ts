@@ -92,6 +92,24 @@ export function fechou(estado: EstadoSala, codigo: number): EstadoSala {
 	}
 }
 
+/**
+ * Passa a mostrar uma visão. Uma mais nova que a do comando pendente o
+ * resolve: ou ele foi aplicado, ou outro comando passou na frente e o dele
+ * será recusado.
+ */
+function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
+	const { pendente } = estado;
+	const resolvido =
+		pendente !== null && visao !== null && visao.versao > pendente.versao;
+	return {
+		...estado,
+		visao,
+		pendente: resolvido ? null : pendente,
+		aguardandoAssento: false,
+		visaoDeVisitante: null,
+	};
+}
+
 /** Aplica uma mensagem do servidor ao estado do cliente. */
 export function receber(
 	estado: EstadoSala,
@@ -111,29 +129,12 @@ export function receber(
 			if (estado.aguardandoAssento && mensagem.visao.eu === null) {
 				return { ...estado, ...relogio, visaoDeVisitante: mensagem.visao };
 			}
-			// Uma visão mais nova que a do comando pendente o resolve: ou ele foi
-			// aplicado, ou outro comando passou na frente e o dele será recusado.
-			const resolvido =
-				estado.pendente !== null &&
-				mensagem.visao.versao > estado.pendente.versao;
-			return {
-				...estado,
-				...relogio,
-				visao: mensagem.visao,
-				pendente: resolvido ? null : estado.pendente,
-				aguardandoAssento: false,
-				visaoDeVisitante: null,
-			};
+			return { ...mostrar(estado, mensagem.visao), ...relogio };
 		}
 		case "ERRO":
 			// O token não vale mais: a pessoa segue como visitante.
 			if (mensagem.erro === "SESSAO_INVALIDA" && estado.aguardandoAssento) {
-				return {
-					...estado,
-					visao: estado.visaoDeVisitante ?? estado.visao,
-					aguardandoAssento: false,
-					visaoDeVisitante: null,
-				};
+				return mostrar(estado, estado.visaoDeVisitante ?? estado.visao);
 			}
 			return mensagem.idComando !== null &&
 				mensagem.idComando === estado.pendente?.idComando
