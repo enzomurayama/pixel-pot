@@ -9,10 +9,12 @@ import {
 	Acoes,
 	ANEIS,
 	type Cartao,
+	type Costura,
 	estiloCartao,
 	MedalhaoDe,
 	Moldura,
 	Placa,
+	type PlacaVez,
 	Valores,
 } from "./Kit.tsx";
 import { Icone, IconeAposta, Pote, Seta } from "./Sprites.tsx";
@@ -73,6 +75,8 @@ export type Visual = {
 	disposicao: Disposicao;
 	ajuste: Ajuste;
 	cartao: Cartao;
+	costura: Costura;
+	placaVez: PlacaVez;
 	estiloPote: EstiloPote;
 };
 
@@ -198,7 +202,14 @@ export function VersaoFeltro({
 	if (!eu) return null;
 	const { disposicao, ajuste } = visual;
 	const areaPote = <AreaPote lista={lista} estilo={visual.estiloPote} />;
-	const seuLugar = <SeuLugar eu={eu} cartao={visual.cartao} />;
+	const seuLugar = (
+		<SeuLugar
+			eu={eu}
+			cartao={visual.cartao}
+			costura={visual.costura}
+			placaVez={visual.placaVez}
+		/>
+	);
 	const poteEmbaixo = (outrosJogadores: ReactNode) => (
 		<>
 			{outrosJogadores}
@@ -491,14 +502,16 @@ function Oval({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
  * Tenta formas e aberturas, da elipse ao oval quase quadrado (que usa os
  * cantos), e fica com a primeira em que cabe.
  */
+// Primeiro as formas retangulares de cantos redondos, que acompanham a
+// mesa (pedido do dono); a elipse fica para quando elas não cabem.
 const FORMAS = [
-	{ curva: 2, vao: 280 },
-	{ curva: 3, vao: 280 },
-	{ curva: 2, vao: 300 },
-	{ curva: 3, vao: 300 },
 	{ curva: 4, vao: 300 },
-	{ curva: 3, vao: 260 },
+	{ curva: 4, vao: 280 },
+	{ curva: 5, vao: 300 },
 	{ curva: 4, vao: 320 },
+	{ curva: 3, vao: 300 },
+	{ curva: 3, vao: 280 },
+	{ curva: 2, vao: 280 },
 ];
 
 type Lugar = { x: number; y: number; w: number; h: number };
@@ -818,7 +831,7 @@ function Nome({ assento }: { assento: Assento }) {
 					<Icone nome="chave" />
 				</span>
 			)}
-			<span className="line-clamp-2 min-w-0 break-words">
+			<span className="relative min-w-0 truncate">
 				{assento.apelido}
 				{assento.vez && <span className="sr-only">, é a vez</span>}
 			</span>
@@ -920,8 +933,18 @@ function AssentoLinha({ assento }: { assento: Assento }) {
  * dos outros, a seta e o aro de ouro deles já dizem de quem é. O nome
  * ocupa o que a placa da vez deixa.
  */
-function SeuLugar({ eu, cartao }: { eu: Assento; cartao: Cartao }) {
-	const estilo = estiloCartao(cartao, eu.cor);
+function SeuLugar({
+	eu,
+	cartao,
+	costura,
+	placaVez,
+}: {
+	eu: Assento;
+	cartao: Cartao;
+	costura: Costura;
+	placaVez: PlacaVez;
+}) {
+	const estilo = estiloCartao(cartao, eu.cor, costura);
 	return (
 		<Moldura
 			aneis={estilo.aneis}
@@ -937,7 +960,7 @@ function SeuLugar({ eu, cartao }: { eu: Assento; cartao: Cartao }) {
 						<span className="truncate">{eu.apelido}</span>
 					</Placa>
 					{eu.vez && (
-						<Placa className="shrink-0">
+						<Placa cor={placaVez} className="shrink-0">
 							<Seta />
 							sua vez
 						</Placa>

@@ -73,9 +73,23 @@ export const CARTOES = [
 
 export type Cartao = (typeof CARTOES)[number]["id"];
 
+/**
+ * A linha da costura do cartão de couro. O dono quer a costura mais
+ * discreta, no tom do couro, para parecer de verdade: "caramelo" é o couro
+ * claro (o tom da própria almofada); "clara" é o couro mais claro.
+ */
+export const COSTURAS = [
+	{ id: "atual", nome: "Atual", cor: "marfim-escuro" },
+	{ id: "caramelo", nome: "Caramelo", cor: "couro-claro" },
+	{ id: "clara", nome: "Clara", cor: "couro-brilho" },
+] as const;
+
+export type Costura = (typeof COSTURAS)[number]["id"];
+
 export function estiloCartao(
 	cartao: Cartao,
 	cor: string,
+	costura: Costura = "caramelo",
 ): { aneis: string[]; fundo: string; costura?: string; texto: string } {
 	const ficha = (tom: string) => `var(--color-ficha-${cor}-${tom})`;
 	switch (cartao) {
@@ -83,7 +97,9 @@ export function estiloCartao(
 			return {
 				aneis: ["contorno", "couro-claro", "couro"].map(v),
 				fundo: v("couro-sombra"),
-				costura: v("marfim-escuro"),
+				costura: v(
+					COSTURAS.find((c) => c.id === costura)?.cor ?? "couro-claro",
+				),
 				texto: "",
 			};
 		case "veludo":
@@ -251,7 +267,33 @@ const PLACAS = {
 		fundo: v("cinza-sombra"),
 		texto: "text-marfim",
 	},
+	// As placas escuras da sua vez: o ouro da seta e do texto sobre um fundo
+	// escuro, como o nome em ouro de quem joga sobre o feltro.
+	mogno: {
+		aneis: ["contorno", "ouro"].map(v),
+		fundo: v("madeira-sombra"),
+		texto: "text-ouro-claro",
+	},
+	feltro: {
+		aneis: ["contorno", "ouro-claro"].map(v),
+		fundo: v("feltro-fundo"),
+		texto: "text-ouro-claro",
+	},
+	veludo: {
+		aneis: ["contorno", "ouro-claro"].map(v),
+		fundo: v("azul-profundo"),
+		texto: "text-ouro-claro",
+	},
 };
+
+/** As cores da placa "sua vez", para o dono escolher. */
+export const PLACAS_VEZ = [
+	{ id: "mogno", nome: "Mogno" },
+	{ id: "feltro", nome: "Feltro escuro" },
+	{ id: "veludo", nome: "Veludo azul" },
+] as const;
+
+export type PlacaVez = (typeof PLACAS_VEZ)[number]["id"];
 
 /**
  * Placa de metal com texto em 28 px: o seu nome e a sua vez na mesa. A
@@ -399,7 +441,7 @@ export function Valores({
 		);
 	if (!grande)
 		return (
-			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 leading-none tabular-nums">
+			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 gap-y-1 leading-none tabular-nums">
 				<span className={`flex ${icones}`}>
 					<Icone nome="saldo" />
 				</span>

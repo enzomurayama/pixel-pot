@@ -2,7 +2,14 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
 import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
-import { CARTOES, type Cartao } from "./Kit.tsx";
+import {
+	CARTOES,
+	type Cartao,
+	COSTURAS,
+	type Costura,
+	PLACAS_VEZ,
+	type PlacaVez,
+} from "./Kit.tsx";
 import { LobbyFalso } from "./LobbyFalso.tsx";
 import {
 	AJUSTES,
@@ -23,6 +30,8 @@ type Escolha = {
 	disposicao: Disposicao;
 	ajuste: Ajuste;
 	cartao: Cartao;
+	costura: Costura;
+	placaVez: PlacaVez;
 	estiloPote: EstiloPote;
 	nome: TamanhoNome;
 };
@@ -77,6 +86,16 @@ function lerEscolha(): Escolha {
 				CARTOES.map((c) => c.id),
 				p.get("cartao"),
 			) ?? "couro",
+		costura:
+			de(
+				COSTURAS.map((c) => c.id),
+				p.get("costura"),
+			) ?? "caramelo",
+		placaVez:
+			de(
+				PLACAS_VEZ.map((c) => c.id),
+				p.get("placa"),
+			) ?? "mogno",
 		estiloPote:
 			de(
 				ESTILOS_POTE.map((e) => e.id),
@@ -100,6 +119,8 @@ function gravarEscolha(e: Escolha): void {
 		disposicao: e.disposicao,
 		ajuste: e.ajuste,
 		cartao: e.cartao,
+		costura: e.costura,
+		placa: e.placaVez,
 		pote: e.estiloPote,
 		nome: e.nome,
 	});
@@ -147,6 +168,8 @@ export function Prototipo() {
 						disposicao: escolha.disposicao,
 						ajuste: escolha.ajuste,
 						cartao: escolha.cartao,
+						costura: escolha.costura,
+						placaVez: escolha.placaVez,
 						estiloPote: escolha.estiloPote,
 					}}
 				/>
@@ -207,6 +230,28 @@ function Controles({
 							key={c.id}
 							ativa={escolha.cartao === c.id}
 							ao={() => mudar({ cartao: c.id })}
+						>
+							{c.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Costura do couro">
+					{COSTURAS.map((c) => (
+						<Opcao
+							key={c.id}
+							ativa={escolha.costura === c.id}
+							ao={() => mudar({ costura: c.id })}
+						>
+							{c.nome}
+						</Opcao>
+					))}
+				</Grupo>
+				<Grupo titulo="Placa da sua vez">
+					{PLACAS_VEZ.map((c) => (
+						<Opcao
+							key={c.id}
+							ativa={escolha.placaVez === c.id}
+							ao={() => mudar({ placaVez: c.id })}
 						>
 							{c.nome}
 						</Opcao>

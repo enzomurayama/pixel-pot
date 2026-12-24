@@ -173,21 +173,26 @@
 		outline-offset: calc(var(--u) * 3);
 	}
 
-	/* Vermelho e azul usam o tom escuro com texto claro (contraste AA). */
+	/*
+	 * Vermelho e azul seguem o padrão do ouro e do verde: a base é o tom
+	 * vivo da rampa, a sombra o tom de baixo e o lábio o seguinte, sem
+	 * descer ao quase preto. O azul vivo pede texto escuro (6,4:1; o marfim
+	 * teria 2,7:1); o vermelho fica com o marfim (3,9:1, texto de 28 px).
+	 */
 	.pp-vermelho {
-		--b-luz: var(--color-vermelho);
-		--b-base: var(--color-vermelho-sombra);
-		--b-sombra: var(--color-vermelho-profundo);
-		--b-profundo: var(--color-madeira-sombra);
+		--b-luz: var(--color-ouro-sombra);
+		--b-base: var(--color-vermelho);
+		--b-sombra: var(--color-vermelho-sombra);
+		--b-profundo: var(--color-vermelho-profundo);
 		--b-texto: var(--color-marfim);
 	}
 
 	.pp-azul {
-		--b-luz: var(--color-azul);
-		--b-base: var(--color-azul-sombra);
-		--b-sombra: var(--color-azul-profundo);
-		--b-profundo: var(--color-cinza-profundo);
-		--b-texto: var(--color-marfim);
+		--b-luz: var(--color-azul-claro);
+		--b-base: var(--color-azul);
+		--b-sombra: var(--color-azul-sombra);
+		--b-profundo: var(--color-azul-profundo);
+		--b-texto: var(--color-contorno);
 	}
 
 	.pp-verde {
