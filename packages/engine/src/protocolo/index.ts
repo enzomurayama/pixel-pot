@@ -59,6 +59,13 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	}),
 	z.object({ tipo: z.literal("ANULAR_RODADA") }),
 	z.object({ tipo: z.literal("NOVA_PARTIDA") }),
+	z.object({ tipo: z.literal("ELIMINAR_JOGADOR"), jogador: z.string() }),
+	z.object({
+		tipo: z.literal("DECLARAR_VENCEDOR_PARTIDA"),
+		jogador: z.string(),
+	}),
+	z.object({ tipo: z.literal("REMOVER_JOGADOR"), jogador: z.string() }),
+	z.object({ tipo: z.literal("PASSAR_LIDERANCA"), jogador: z.string() }),
 ]);
 
 /** Cliente → servidor. */
@@ -98,6 +105,10 @@ const codigosErro = [
 	"PRAZO_ESGOTADO",
 	"PRAZO_ABERTO",
 	"VENCEDOR_INVALIDO",
+	"JOGADOR_FORA_DA_PARTIDA",
+	"JOGADOR_FORA_DA_SALA",
+	"LIDER_NAO_SE_REMOVE",
+	"NOVO_LIDER_DESCONECTADO",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
 ] as const satisfies readonly CodigoErro[];

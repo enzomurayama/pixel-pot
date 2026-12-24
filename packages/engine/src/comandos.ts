@@ -22,6 +22,10 @@ export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "DECLARAR_VENCEDORES"; vencedores: readonly IdJogador[] }
 	| { tipo: "ANULAR_RODADA" }
 	| { tipo: "NOVA_PARTIDA" }
+	| { tipo: "ELIMINAR_JOGADOR"; jogador: IdJogador }
+	| { tipo: "DECLARAR_VENCEDOR_PARTIDA"; jogador: IdJogador }
+	| { tipo: "REMOVER_JOGADOR"; jogador: IdJogador }
+	| { tipo: "PASSAR_LIDERANCA"; jogador: IdJogador }
 );
 
 /**

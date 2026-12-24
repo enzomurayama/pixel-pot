@@ -105,7 +105,10 @@ function visaoDaMesa({
 						: "ATIVO",
 			};
 		}),
-		ordem: participantes.map(({ id }) => id),
+		// Quem foi removido da sala no meio da rodada não está mais na mesa.
+		ordem: participantes
+			.map(({ id }) => id)
+			.filter((id) => lugares.some((lugar) => lugar.id === id)),
 		pote: rodada === null ? 0 : poteDa(rodada),
 		vez: rodada?.vez ?? null,
 		prazo: rodada?.prazo ?? null,

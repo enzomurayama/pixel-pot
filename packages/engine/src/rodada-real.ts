@@ -1,7 +1,7 @@
 import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
-import type { Estado, Rodada, Valor } from "./estado.ts";
-import { liquidar, pagarPote } from "./liquidacao.ts";
+import type { Estado } from "./estado.ts";
+import { devolucoesDa, liquidar, pagarPote } from "./liquidacao.ts";
 import { ativosDa, emRodada } from "./mesa.ts";
 
 type ComandoDaRodadaReal = Extract<
@@ -51,14 +51,6 @@ export function controlarRodadaReal(
 				: "VENCEDOR_INVALIDO";
 		}
 		case "ANULAR_RODADA":
-			return liquidar(estado, "ANULADA", devolucoesDa(rodada), agora);
+			return liquidar(estado, "ANULADA", devolucoesDa(estado), agora);
 	}
-}
-
-/** VEN-06: cada um recebe de volta o ante e as apostas que pôs no pote. */
-function devolucoesDa({ participantes }: Rodada): Valor[] {
-	return participantes.map(({ id, ante, aposta }) => ({
-		id,
-		valor: ante + aposta,
-	}));
 }

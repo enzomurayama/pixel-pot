@@ -46,10 +46,14 @@ export function dividirPote(
 	}));
 }
 
-/** Paga cada um, elimina e avança a ordem (APR-13, passos 2, 4 e 5). */
+/**
+ * Paga cada um, elimina e avança a ordem (APR-13, passos 2, 4 e 5). Com um
+ * vencedor da partida declarado pelo líder (ELI-07), ela acaba aqui.
+ */
 export function fecharRodada(
 	{ lugares, ordem, valorMinimo }: ContasDaRodada,
 	recebidos: readonly Valor[],
+	vencedorDaPartida?: IdJogador,
 ): Fechamento {
 	const pagos = lugares.map((lugar) => ({
 		...lugar,
@@ -60,6 +64,16 @@ export function fecharRodada(
 	const naPartida = pagos.filter(({ eliminado }) => !eliminado);
 	// ELI-01: quem não consegue pagar o próximo ante é eliminado.
 	const ficam = naPartida.filter(({ saldo }) => saldo >= valorMinimo);
+	if (vencedorDaPartida !== undefined) {
+		return {
+			saldos,
+			eliminados: idsMenos(naPartida, ficam).filter(
+				(id) => id !== vencedorDaPartida,
+			),
+			vencedores: [vencedorDaPartida],
+			proximaOrdem: [],
+		};
+	}
 	if (ficam.length > 1) {
 		return {
 			saldos,
@@ -112,6 +126,7 @@ export function liquidar(
 	tipo: ResultadoRodada["tipo"],
 	recebidos: Valor[],
 	agora: number,
+	vencedorDaPartida?: IdJogador,
 ): Estado {
 	const { configuracao, mesa } = estado;
 	const { numero, participantes } = mesa.rodada;
@@ -122,6 +137,7 @@ export function liquidar(
 			valorMinimo: configuracao.valorMinimo,
 		},
 		recebidos,
+		vencedorDaPartida,
 	);
 	const lugares = mesa.lugares.map((lugar) => ({
 		...lugar,
@@ -162,4 +178,14 @@ export function pagarPote(
 		dividirPote(poteDa(rodada), vencedores, ordem),
 		agora,
 	);
+}
+
+/**
+ * VEN-06: cada um recebe de volta o ante e as apostas que pôs no pote. O de
+ * quem foi removido da sala não tem para quem voltar, e sai do jogo.
+ */
+export function devolucoesDa({ mesa }: EstadoEmRodada): Valor[] {
+	return mesa.rodada.participantes
+		.filter(({ id }) => mesa.lugares.some((lugar) => lugar.id === id))
+		.map(({ id, ante, aposta }) => ({ id, valor: ante + aposta }));
 }

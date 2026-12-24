@@ -6,7 +6,7 @@ import {
 	estadoInicial,
 	type Mesa,
 } from "./estado.ts";
-import { poteDa } from "./mesa.ts";
+import { ativosDa, poteDa } from "./mesa.ts";
 import { proximoPrazo } from "./prazos.ts";
 import {
 	acoesDeAposta,
@@ -14,7 +14,10 @@ import {
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
+	previaDeclararVencedorDaPartida,
 	previaDeclararVencedores,
+	previaEliminar,
+	previaRemover,
 	type SaldoPrevisto,
 } from "./previas.ts";
 import { esquemaVisao } from "./protocolo/index.ts";
@@ -28,6 +31,25 @@ function dinheiroTotal({ lugares, rodada }: Mesa): number {
 		lugares.reduce((soma, { saldo }) => soma + saldo, 0) +
 		(rodada === null ? 0 : poteDa(rodada))
 	);
+}
+
+/**
+ * O que sai do jogo com o comando: o saldo de quem o líder elimina ou remove
+ * (ELI-06, INA-04) e, se a rodada é anulada, o que o removido pôs no pote.
+ */
+function tiradoDoJogo({ mesa }: Estado, comando: SemVersao): number {
+	switch (comando.tipo) {
+		case "ELIMINAR_JOGADOR":
+		case "REMOVER_JOGADOR":
+			return mesa?.lugares.find(({ id }) => id === comando.jogador)?.saldo ?? 0;
+		case "ANULAR_RODADA":
+		case "DECLARAR_VENCEDOR_PARTIDA":
+			return (mesa?.rodada?.participantes ?? [])
+				.filter(({ id }) => !mesa?.lugares.some((lugar) => lugar.id === id))
+				.reduce((soma, { ante, aposta }) => soma + ante + aposta, 0);
+		default:
+			return 0;
+	}
 }
 
 const saldosDaMesa = ({ mesa }: Estado) =>
@@ -56,22 +78,79 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 			return previaDeclararVencedores(visao, comando.vencedores);
 		case "ANULAR_RODADA":
 			return previaAnularRodada(visao);
+		case "ELIMINAR_JOGADOR":
+			return previaEliminar(visao, comando.jogador).saldos;
+		case "DECLARAR_VENCEDOR_PARTIDA":
+			return previaDeclararVencedorDaPartida(visao, comando.jogador);
+		case "REMOVER_JOGADOR":
+			return antes.mesa && previaRemover(visao, comando.jogador).saldos;
 		default:
 			return null;
 	}
 }
 
 describe("propriedades de uma partida qualquer", () => {
-	it("o dinheiro total de cada partida é constante", () => {
+	it("o dinheiro total de cada partida é constante, com o que o líder tira do jogo", () => {
 		fc.assert(
 			fc.property(roteiros, (roteiro) => {
-				for (const { mesa, configuracao } of jogar(roteiro).estados) {
+				const { estados, aplicados } = jogar(roteiro);
+				let saiu = 0;
+				let esperado = 0;
+				aplicados.forEach(({ comando }, i) => {
+					const antes = estados[i] as Estado;
+					const { mesa, jogadores, configuracao } = estados[i + 1] as Estado;
+					if (comando.tipo === "COMECAR_JOGO") {
+						saiu = 0;
+						esperado = jogadores.length * configuracao.saldoInicial;
+					}
+					saiu += tiradoDoJogo(antes, comando);
 					if (mesa !== null) {
-						expect(dinheiroTotal(mesa)).toBe(
-							mesa.lugares.length * configuracao.saldoInicial,
-						);
+						expect(dinheiroTotal(mesa) + saiu).toBe(esperado);
+					}
+				});
+			}),
+		);
+	});
+
+	it("APO-09: enquanto há rodada, há dois ativos ou mais, e a vez é de um deles", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				for (const { mesa, fase, jogadores } of jogar(roteiro).estados) {
+					if (mesa?.rodada) {
+						const ativos = ativosDa(mesa.rodada).map(({ id }) => id);
+						expect(ativos.length).toBeGreaterThan(1);
+						for (const id of ativos) {
+							expect(jogadores.some((jogador) => jogador.id === id)).toBe(true);
+							expect(mesa.lugares).toContainEqual(
+								expect.objectContaining({ id, eliminado: false }),
+							);
+						}
+						if (fase === "APOSTAS") {
+							expect(ativos).toContain(mesa.rodada.vez);
+						}
 					}
 				}
+			}),
+		);
+	});
+
+	it("ELI-03: só se elimina alguém pelo saldo abaixo do mínimo ou pelo líder", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach(({ comando }, i) => {
+					const antes = estados[i]?.mesa?.lugares ?? [];
+					const { mesa, configuracao } = estados[i + 1] as Estado;
+					for (const { id, saldo, eliminado } of mesa?.lugares ?? []) {
+						const novo =
+							eliminado && !antes.find((lugar) => lugar.id === id)?.eliminado;
+						const peloLider =
+							comando.tipo === "ELIMINAR_JOGADOR" && comando.jogador === id;
+						if (novo && !peloLider) {
+							expect(saldo).toBeLessThan(configuracao.valorMinimo);
+						}
+					}
+				});
 			}),
 		);
 	});
@@ -155,11 +234,15 @@ describe("propriedades de uma partida qualquer", () => {
 			"COMECAR_JOGO",
 			"CONFIGURAR_SALA",
 			"DECLARAR_VENCEDORES",
+			"DECLARAR_VENCEDOR_PARTIDA",
+			"ELIMINAR_JOGADOR",
 			"ENTRAR",
 			"INICIAR_RODADA_REAL",
 			"MAXIMO",
 			"NOVA_PARTIDA",
 			"PASSAR",
+			"PASSAR_LIDERANCA",
+			"REMOVER_JOGADOR",
 			"SAIR",
 			"TEMPO_ESGOTADO",
 			"TROCAR_APELIDO",
