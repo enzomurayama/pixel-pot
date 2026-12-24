@@ -113,7 +113,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 | Marco | Ao fim dele | Etapas | Fecha com |
 |---|---|---|---|
 | 1. Esqueleto no ar | Criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev` | E-01 a E-11 | E-11 |
-| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22, E-46 e E-47 | E-22 (partida de teste 1) |
+| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 a E-48 | E-22 (partida de teste 1) |
 | 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
 | 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
 | 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
@@ -246,7 +246,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Branch:** `prototype/visual`
 - **Depende de:** E-02, E-05
 - **Regras:** VIS-02, VIS-04, VIS-05
-- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, no celular, no tablet e no notebook, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos, confere num tablet e num notebook e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, com os layouts por tamanho de tela, num commit de documentação na `main` que também marca o Status, e pode ser revista depois (VIS-06). A branch nunca é mesclada.
+- **Escopo:** uma página com dados falsos, criada a partir da `main` depois do esqueleto e usando o `tema.css` de verdade: a mesa com 3, 6 e 10 assentos (circular, oval ou lista compacta), saldos, pote, a vez de quem joga, um modal de confirmação e o lobby, no celular, no tablet e no notebook, nas paletas e nas fontes candidatas do guia, trocáveis só pelo `tema.css`. Começa pela fonte (VIS-04). O dono testa no celular com os amigos, confere num tablet e num notebook e escolhe a paleta e a fonte. A escolha vai para a seção 11 da especificação e para o guia, com os layouts por tamanho de tela, num commit de documentação na `main` que também marca o Status, e pode ser revista depois (VIS-06). A branch nunca é mesclada. Ao longo da etapa, o dono recusou as candidatas e escolheu a AAP-64 e a Jersey 10, trocou a mesa circular pela versão Feltro e criou a regra das cores de ficha (VIS-02, VIS-07); o registro está no guia visual, seção 8.
 - **Fora:** aplicar a paleta e a fonte no código de verdade (E-13); os sons (E-40); sprites, ícones e animações finais (E-41 a E-43).
 - **Pronto quando:**
   - a paleta (nome e link do Lospec) e a fonte estão na seção 11 da especificação e no `docs/guia-visual.md`;
@@ -350,11 +350,27 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 
 Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com eliminação e vencedor manuais e o prazo do turno. As telas usam a paleta e a fonte finais, com transições simples, e se adaptam ao celular, ao tablet e ao notebook.
 
+### E-48 · Apelido de 12 caracteres e cor de ficha
+
+- **Tipo:** PR
+- **Branch:** `feat/nickname-and-chip-color`
+- **Depende de:** E-11, E-06
+- **Regras:** SALA-02, VIS-07
+- **Escopo:** as duas regras que o protótipo visual mudou ou criou e que já valem para o lobby. Vem antes da E-12 porque mexe no `Estado` e no esquema Zod, como as outras etapas da fila do `engine`.
+  - O apelido passa a ter de 1 a 12 caracteres (SALA-02): o limite do `engine`, a mensagem de erro e o campo do lobby no cliente, e os testes que usavam 16.
+  - A cor de ficha (VIS-07): no `ENTRAR`, o `engine` sorteia, pela semente do `contexto`, uma das 10 cores ainda livres na sala; a cor fica no assento, no esquema e na visão do lobby, e o lobby mostra cada jogador com a sua cor.
+- **Fora:** a mesa na tela (E-13); os sprites recoloridos por jogador (E-47).
+- **Pronto quando:**
+  - os itens comuns das PRs do `engine` (seção 2.6);
+  - um apelido de 12 caracteres entra, e um de 13 é recusado, no `engine` e no campo do lobby;
+  - dois jogadores da mesma sala nunca têm a mesma cor, e o mesmo `contexto` dá a mesma cor (determinismo).
+- **Status:** pendente
+
 ### E-12 · Começo do jogo no `engine`
 
 - **Tipo:** PR
 - **Branch:** `feat/engine-game-start`
-- **Depende de:** E-08
+- **Depende de:** E-08, E-48
 - **Regras:** SALA-04, SALA-05, SALA-06, SALA-07, SALA-11, SALA-15 (sem o custo da votação), ORD-01, APO-11, APR-07
 - **Escopo:**
   - `CONFIGURAR_SALA`, com o esquema Zod da configuração (faixas e padrões da SALA-15), compartilhado com o formulário.
@@ -389,7 +405,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   1. **Contrato do PNG.** O gerador valida cada arquivo e quebra o build, dizendo o arquivo e o pixel, se algo falhar:
      - Um PNG por sprite em `apps/pixel-pot/src/client/arte/`, com nome em kebab-case em português (`bolsa-saldo.png`, `ficha-lado.png`). Uma animação é uma tira horizontal de quadros do mesmo tamanho. Os arquivos do editor (`.aseprite`, `.piskel`), quando houver, ficam em `arte/fontes/` e não entram no build. O editor é livre (Aseprite recomendado; Piskel e LibreSprite servem): o contrato é o PNG.
      - A tela do sprite é um bloco da grade, de 16×16 ou de 32×32 (2×2 blocos, guia visual, seção 4). O desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual (os ícones de 10×10 ficam centrados num bloco de 16×16, como no protótipo). As únicas exceções, declaradas no manifesto, são as fatias de moldura e as tiras de animação.
-     - Só as cores da AAP-64 que estão no `tema.css`, mais as cores-chave. Transparência só de 0 ou de 100%, porque a semitransparência borra a borda na ampliação. No máximo 8 cores por sprite, sem contar o contorno (guia visual, seção 6).
+     - Só as cores do `tema.css` (a AAP-64 e as exceções aceitas pelo dono, guia visual, seção 2), mais as cores-chave. Transparência só de 0 ou de 100%, porque a semitransparência borra a borda na ampliação. No máximo 8 cores por sprite, sem contar o contorno (guia visual, seção 6).
      - Os pixels são lidos crus, ignorando o perfil de cor (os chunks `iCCP`, `gAMA` e `sRGB`), e a saída sai sem esses chunks, para nenhum navegador "corrigir" as cores.
   2. **Cores-chave e variações:**
      - Os sprites que mudam por jogador (a ficha de cima e a de lado, os medalhões de 16×16 e de 20×20 e o ícone da aposta) usam uma rampa-chave de 4 cores (profundo, sombra, base e claro) e uma cor-chave para as listras, todas fora da AAP-64 (magentas puros), que nunca aparecem na tela.
@@ -431,12 +447,12 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR
 - **Branch:** `feat/ui-room-setup`
 - **Depende de:** E-12, E-11, E-06, E-47
-- **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15, ORD-01, CONF-02, CONF-03, VIS-02, VIS-04
+- **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15, ORD-01, CONF-02, CONF-03, VIS-02, VIS-04, VIS-07
 - **Escopo:**
   - O tema final: a paleta e a fonte escolhidas na E-06 entram no `tema.css`, e a fonte é servida pelo Fontsource.
   - O formulário do `CONFIGURAR_SALA` no lobby, com o esquema Zod compartilhado e o aviso da SALA-05 (saldo inicial abaixo de 10 vezes o mínimo).
   - "Começar jogo" com o modal e o resumo da configuração.
-  - A mesa com a ordem sorteada (circular, oval ou lista compacta, VIS-02), os saldos, o pote e o ante.
+  - A mesa com a ordem sorteada (na versão Feltro, VIS-02, com a disposição escolhida no protótipo), os saldos, o pote e o ante, cada jogador na sua cor de ficha (VIS-07).
 - **Fora:** ações de aposta (E-15); custo da votação no formulário (E-24); catálogo no lobby (E-29); animações (E-42).
 - **Pronto quando:**
   - o `tema.css` tem a paleta e a fonte da seção 11 da especificação, sem valores provisórios;
@@ -798,7 +814,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Branch:** `feat/art-icons`
 - **Depende de:** E-39, E-38, E-47
 - **Regras:** VIS-01, VIS-02, VIS-04, PERS-10, PERS-11
-- **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (raio, escudo, caveira, moeda, olho, coração, estrela, bomba, chave, fogo), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
+- **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (raio, escudo, caveira, trevo, olho, coração, estrela, bomba, dado, fogo; sem a chave do líder nem a moeda do pote), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
 - **Fora:** sprites animados (E-42); ícone do app (E-45).
 - **Pronto quando:**
   - o catálogo, a fase de compras e o formulário do personalizado mostram os ícones finais em escala inteira, sem borrar;

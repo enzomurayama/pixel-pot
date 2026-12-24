@@ -5,7 +5,7 @@
 | Projeto | Pixel Pot (`pixel-pot`) |
 | Tipo | Web app (PWA) que funciona como mesa de apostas virtual para jogos de cartas presenciais |
 | Estado | Em implementação: ver [`docs/roteiro-mvp.md`](roteiro-mvp.md) |
-| Última revisão | 23/12/2026 |
+| Última revisão | 24/12/2026 |
 | Idioma do produto | Português do Brasil |
 | Público deste documento | Quem for continuar o projeto, pessoa ou assistente de IA |
 
@@ -21,8 +21,8 @@ Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a pro
 |---|---|
 | **[Decidido]** | Escolha explícita do dono do projeto. Só muda com a aprovação dele. |
 | **[Padrão]** | Recomendação técnica assumida sem discussão explícita. Vale até alguém mudar. |
-| **[Em aberto]** | Precisa de decisão. Fica na seção 13, com uma recomendação. Em 23/12/2026 não há nenhuma pendente. |
-| **⚠ P-xx / T-xx** | A regra tem um problema apontado numa revisão (seção 14). Não implemente sem resolver o problema citado. Em 23/12/2026 nenhuma regra tem essa marca. |
+| **[Em aberto]** | Precisa de decisão. Fica na seção 13, com uma recomendação. Em 24/12/2026 não há nenhuma pendente. |
+| **⚠ P-xx / T-xx** | A regra tem um problema apontado numa revisão (seção 14). Não implemente sem resolver o problema citado. Em 24/12/2026 nenhuma regra tem essa marca. |
 
 **IDs:** cada regra tem um ID estável (por exemplo, `APO-07`). Use os IDs em discussões, testes e commits. Não renumere: se uma regra sair, marque-a como removida.
 
@@ -109,7 +109,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | Comando | Quem envia | Fase | Modal de confirmação | Regras |
 |---|---|---|---|---|
 | **Sala e lobby** | | | | |
-| `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07 |
+| `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07, VIS-07 |
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
 | `RECONECTAR(token)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer | Não | SALA-08, SALA-09 |
 | `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
@@ -147,7 +147,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 
 - **SALA-01** Um jogador cria a sala, vira o líder e recebe um **link de convite** para enviar aos outros. **[Decidido]**
 - **SALA-02** Quem abre o link entra **naquela sala**, informando só um apelido, sem login. **[Decidido]**
-  - O apelido tem de 1 a 16 caracteres, sem espaços no começo e no fim.
+  - O apelido tem de 1 a 12 caracteres, sem espaços no começo e no fim. (Era de 16; o dono baixou para 12 no protótipo visual em 24/12/2026, para o nome caber na mesa.)
   - É único na sala, sem diferenciar maiúsculas de minúsculas: se "Enzo" já está sentado, "enzo" é recusado.
   - Pode ser trocado no lobby (`TROCAR_APELIDO`), mas não durante a partida. **[Decidido]**
 - **SALA-03** A sala aceita de **2 a 10 jogadores**. **[Decidido]**
@@ -304,7 +304,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - No máximo 20 personalizados por sala.
   - Texto exibido sempre como texto, nunca como HTML.
 - **PERS-10** Os personalizados usam um **visual padrão**: uma moldura pixelada genérica, diferente da usada pelos oficiais. **[Decidido]**
-- **PERS-11** Para dar variedade, o líder escolhe um **ícone** entre 8 e 12 genéricos (raio, escudo, caveira, moeda, olho...) e uma **cor** da paleta do jogo. **[Padrão]**
+- **PERS-11** Para dar variedade, o líder escolhe um **ícone** entre 8 e 12 genéricos (raio, escudo, caveira, olho, trevo...) e uma **cor** da paleta do jogo. **[Padrão]** Nenhum ícone genérico repete um ícone que já tem significado no jogo, como a chave do líder e a moeda do pote e dos preços (dono, 24/12/2026).
 - **PERS-12** **Preços em múltiplos do mínimo:** todo preço de aprimoramento, pré-definido ou personalizado, é guardado como múltiplo do valor mínimo (por exemplo, 2x). Se o líder mudar o mínimo no lobby, todos os preços se ajustam sozinhos. A interface mostra o múltiplo e o valor ("2x = 20"). **[Decidido]** O valor é arredondado para o inteiro mais próximo, com ,5 para cima, e nunca fica abaixo de 1 (VEN-07). **[Decidido]**
 
 ### 6.11 Tipos de efeito (`EFE`)
@@ -476,19 +476,21 @@ pixel-pot/
 - **VIS-02** Diretrizes técnicas. **[Padrão]**
   - `image-rendering: pixelated` e escala só por números inteiros (2x, 3x, 4x) **nos sprites e ilustrações**. A interface (textos, botões, listas) é responsiva e se adapta a celulares, tablets e notebooks já no MVP, com as fontes pixeladas em tamanhos múltiplos da grade delas. **[Decidido]** (T-07; ampliada para tablets e notebooks pelo dono em 23/12/2026)
   - **Sem mixels:** a arte (sprites, ícones, fichas, medalhões, molduras) tem um só tamanho de pixel por tela, sempre um número inteiro de pixels do aparelho, e é desenhada num editor e guardada como PNG; as cores de cada jogador saem de cores-chave trocadas no build. O texto é outra camada, na grade da própria fonte; letras que fazem parte da arte, como a inicial do medalhão, são sprites. **[Decidido]** (dono, 24/12/2026; [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md), E-47 do roteiro)
-  - Paleta fechada, tirada do Lospec, aplicada também à interface. Escolhida no protótipo visual (VIS-05).
-  - Fontes pixeladas: Pixelify Sans, Press Start 2P (para títulos) ou VT323, servidas pelo próprio app via Fontsource, sem CDN do Google. Escolher só uma fonte que tenha os acentos do português (ã, ç, é, ô). **[Decidido]** (T-08) A escolha é feita no protótipo visual (VIS-05).
+  - Paleta fechada: a [AAP-64](https://lospec.com/palette-list/aap-64) (Adigun A. Polack, 64 cores, Lospec), aplicada também à interface. As únicas cores fora dela são o brilho do tapete de fundo e o risco do nome eliminado, aceitas pelo dono ([guia visual](guia-visual.md), seção 2). **[Decidido]** (dono, no protótipo visual, 24/12/2026; VIS-05)
+  - Fonte pixelada: a [Jersey 10](https://fontsource.org/fonts/jersey-10), uma só, com os acentos do português (ã, ç, é, ô), servida pelo próprio app via Fontsource, sem CDN do Google. **[Decidido]** (T-08; as candidatas Pixelify Sans, Press Start 2P e VT323 foram recusadas pelo dono, que escolheu a Jersey 10 no protótipo visual em 24/12/2026, VIS-06)
   - Animar só `transform` e `opacity` (60 fps em Android intermediário), usar springs do Motion e respeitar `prefers-reduced-motion`.
-  - Mesa circular com os assentos na ordem sorteada, fichas e pote visíveis. Com mais de 6 jogadores, a mesa vira oval ou uma lista compacta. **[Decidido]** (T-07)
+  - Mesa de feltro vista de cima, a versão Feltro do protótipo: você embaixo, num cartão próprio; os outros na ordem sorteada, com fichas e pote visíveis; as ações num rodapé. A tela do jogo nunca rola, do celular de 360×640, em pé ou deitado, ao notebook. A disposição dos outros (fileiras, ao redor ou placar) ainda está em escolha no protótipo. **[Decidido]** (T-07; a mesa circular, oval ou em lista deu lugar à versão Feltro, pelo dono, em 24/12/2026, VIS-06)
   - Toques que valorizam o jogo: tremor de tela na eliminação, piscar ao ganhar, partículas no pote, sons 8 bits (jsfxr, Howler.js) e vibração em "sua vez" (funciona no Android; no iPhone, o Safari não suporta). Vibração em "sua vez": depois do MVP (adiada pelo dono no roteiro de 23/12/2026).
 - **VIS-03** **Mistura de animação:** quadro a quadro em sprites para o que tem vida própria (fichas girando, cartas, explosões de efeito) e movimento suave com Motion para deslocamentos (fichas indo ao pote, banners entrando). **[Decidido]** (D-7)
 - **VIS-04** **Visual centralizado desde o primeiro componente**, para que o design possa ser ajustado durante o desenvolvimento sem retrabalho. **[Decidido]**
-  - Cores, fontes e tamanhos de texto são variáveis no `@theme` do Tailwind v4, num arquivo só (`tema.css`). Os componentes usam só os nomes (`bg-mesa`, `text-destaque`), nunca valores escritos direto. Até a paleta ser escolhida, as variáveis recebem cores provisórias.
+  - Cores, fontes e tamanhos de texto são variáveis no `@theme` do Tailwind v4, num arquivo só (`tema.css`). Os componentes usam só os nomes (`bg-mesa`, `text-destaque`), nunca valores escritos direto. Até a E-13 aplicar a paleta e a fonte escolhidas (VIS-02), o app usa valores provisórios.
   - Os sons tocam sempre por uma única função, `tocarSom('aposta')`, com uma tabela que liga cada nome a um arquivo. A tabela pode começar vazia.
   - A grade dos sprites é de **16×16 px**, ampliada só por múltiplos inteiros (VIS-02). É a escolha mais cara de mudar depois, porque obriga a redesenhar os sprites.
   - A fonte é a primeira coisa escolhida no protótipo, antes de montar as telas: as fontes pixeladas têm larguras muito diferentes (a Press Start 2P ocupa quase o dobro da VT323), e trocá-la depois pode quebrar os layouts no celular.
-- **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos (o protótipo visual também num tablet e num notebook) e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]** A paleta e a fonte saem do **protótipo visual** (`prototype/visual`, E-06 do roteiro), a partir das candidatas da proposta de design (E-05); os sons saem do protótipo `prototype/sounds` do Acabamento (E-40), não do protótipo visual. (Ajuste do roteiro de 23/12/2026.) A proposta de design da E-05 está no [guia visual](guia-visual.md).
+- **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos (o protótipo visual também num tablet e num notebook) e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]** A paleta e a fonte saem do **protótipo visual** (`prototype/visual`, E-06 do roteiro), a partir das candidatas da proposta de design (E-05) (no fim, o dono recusou as candidatas e escolheu a AAP-64 e a Jersey 10, fora delas); os sons saem do protótipo `prototype/sounds` do Acabamento (E-40), não do protótipo visual. (Ajuste do roteiro de 23/12/2026.) A proposta de design da E-05 está no [guia visual](guia-visual.md).
+  - **Registro do protótipo visual (24/12/2026):** a paleta AAP-64 e a fonte Jersey 10 (VIS-02), a mesa na versão Feltro (VIS-02), as cores de ficha (VIS-07) e as decisões de layout e de estilo, no [guia visual](guia-visual.md), seção 8.
 - **VIS-06** **Design aberto a ajustes:** o guia visual, a paleta, a fonte e as demais decisões visuais podem mudar a qualquer momento, inclusive depois do protótipo visual (E-06), com o aval do dono. A mudança vai para o [guia visual](guia-visual.md) e, quando muda uma regra VIS, também para esta seção, num commit de documentação na `main`. **[Decidido]** (dono, 23/12/2026)
+- **VIS-07** **Cor de ficha:** cada jogador recebe, ao entrar na sala, uma das 10 cores de ficha, sorteada e sem repetir na sala. A cor fica com ele enquanto estiver na sala, também nas partidas seguintes, e ninguém a escolhe. O medalhão, o ícone da aposta e a pilha dele no pote usam essa cor; quem foi eliminado fica cinza. **[Decidido]** (dono, no protótipo visual, 24/12/2026)
 - Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`, no contrato de PNG da E-47 do roteiro; o dono revisa e, se quiser, retoca num editor de pixel art (Aseprite recomendado; Piskel e LibreSprite servem).
 - Recomendação de processo: fazer primeiro um **protótipo só visual** da mesa, com dados falsos, para validar o visual com os amigos antes do backend.
 
@@ -852,6 +854,8 @@ Alternativas descartadas: só fast-check; manter só testes de exemplo e Playwri
 
 **Complemento (24/12/2026, dono):** a escala inteira é contada em pixels do aparelho, não em pixels CSS, para não haver mixels em telas de densidade quebrada (2,625, 2,75, Windows a 125%). A arte vira PNG com cores-chave, e o texto fica numa camada própria, na grade da fonte ([ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md)).
 
+**Revisão (24/12/2026, dono):** a mesa circular, oval ou em lista deu lugar à versão Feltro do protótipo visual, que cabe sem rolagem do celular de 360×640 ao notebook (VIS-02, [guia visual](guia-visual.md), seção 8).
+
 Alternativa descartada: uma tela de tamanho fixo escalada por inteiro.
 
 #### T-08 Fontes e CI
@@ -859,6 +863,8 @@ Alternativa descartada: uma tela de tamanho fixo escalada por inteiro.
 **Problema:** a stack citava o Google Fonts e deixava duas opções de CI em aberto.
 
 **Decisão (23/12/2026):** fontes servidas pelo próprio app via Fontsource, conferindo os acentos do português (VIS-02); CI no GitHub Actions, com os testes bloqueando o deploy (seção 10).
+
+**Revisão (24/12/2026, dono):** a fonte é a Jersey 10, escolhida no protótipo visual; as três candidatas da VIS-02 (Pixelify Sans, Press Start 2P e VT323) foram recusadas. Continua servida pelo Fontsource.
 
 Alternativas descartadas: Google Fonts pela CDN; o build integrado da Cloudflare.
 
@@ -895,7 +901,7 @@ Sessão de perguntas para encontrar o que ainda precisava ser decidido antes da 
 | G-10 | Proteção contra abuso da URL pública | Risco aceito no MVP; limite por IP se acontecer | Seção 10.1 |
 | G-11 | Como ajustar o design durante o desenvolvimento sem retrabalho? | Tema centralizado, `tocarSom`, grade de 16×16 e fonte escolhida primeiro | VIS-04 |
 | G-12 | O que acontece com uma sala aberta quando sai uma versão nova? | `versaoEsquema` com migrações; se falhar, a sala aparece como expirada | ARQ-12 |
-| G-13 | Regras do apelido | De 1 a 16 caracteres, único na sala, trocável só no lobby | SALA-02, seção 5.2 |
+| G-13 | Regras do apelido | De 1 a 12 caracteres (eram 16 até 24/12/2026), único na sala, trocável só no lobby | SALA-02, seção 5.2 |
 | G-14 | Licença do repositório (público e sem licença) | MIT | Seção 10 |
 | G-15 | Confirmar as regras [Padrão] que entraram junto com as decisões | Confirmadas e marcadas como [Decidido] | SALA-13, SALA-14, INA-02, APR-14, ELI-06, ELI-07, PERS-06, PERS-09, EFE-10 |
 

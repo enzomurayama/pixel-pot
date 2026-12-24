@@ -1,8 +1,8 @@
 # Guia visual do Pixel Pot
 
-**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). A paleta e a fonte finais saem do protótipo visual (E-06), testado no celular, no tablet e no notebook; até lá, o `tema.css` usa cores provisórias (VIS-04).
+**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). No protótipo visual (E-06, em andamento), o dono escolheu a paleta **AAP-64** e a fonte **Jersey 10** e tomou as decisões da [seção 8](#8-decisões-do-protótipo-visual-e-06), que valem sobre o resto deste guia onde os dois divergirem. Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). O app de verdade usa cores provisórias no `tema.css` até a E-13 aplicar as finais (VIS-04).
 
-Este guia fixa um só padrão para toda a arte e todas as telas: referências, paletas e fontes candidatas, a grade dos sprites, o layout da mesa e as regras de estilo. As regras citadas pelos IDs estão na [especificação](especificacao-projeto.md), seção 11.
+Este guia fixa um só padrão para toda a arte e todas as telas: referências, paleta e fonte, a grade dos sprites, o layout da mesa, as regras de estilo e as decisões do protótipo. As regras citadas pelos IDs estão na [especificação](especificacao-projeto.md), seção 11.
 
 ## 1. Referências
 
@@ -19,7 +19,11 @@ Servem para estudar soluções, não para copiar: nenhum sprite, carta, tela ou 
 | [Pixelblog, de Raymond Schlitter (Slynyrd)](https://www.slynyrd.com/pixelblog-catalogue) | Tutoriais de montagem de paleta com variação de matiz, ícones, interface e sprites pequenos. |
 | [AdamCYounis](https://www.youtube.com/@AdamCYounis) e os [tutoriais do Lospec](https://lospec.com/pixel-art-tutorials) | Linhas limpas, uso de uma paleta fechada (ele é o autor da Apollo, abaixo) e um catálogo de tutoriais por tema. |
 
-## 2. Paletas candidatas
+## 2. Paleta
+
+**Escolhida: a [AAP-64](https://lospec.com/palette-list/aap-64)** (Adigun A. Polack, 64 cores), pelo dono, em 24/12/2026. Nenhuma das três candidatas abaixo agradou: o dono pediu outras opções, mais vivas e já usadas em jogos, e escolheu a AAP-64 entre elas. As rampas por material (feltro, mogno, ouro, couro, cinza, marfim) e as 10 cores de ficha estão no `tema.css` da branch `prototype/visual`, e entram no app na E-13. Há duas cores fora da AAP-64, aceitas pelo dono (seção 8): o brilho do tapete de fundo, `#4a3a5e`, porque a paleta não tem um roxo tão perto do fundo, e o risco do nome eliminado, `#a8a294`, porque ela não tem um cinza neutro (os cinzas dela puxam para o azul).
+
+### Candidatas da E-05 (recusadas)
 
 Três paletas do Lospec com um verde fundo, bom para o feltro da mesa, e um dourado, bom para as fichas e o pote. A paleta inteira vale também para a interface (VIS-02): nenhuma cor fora dela, nem nos componentes. Os tokens são os do `tema.css` (VIS-04).
 
@@ -50,7 +54,21 @@ Contraste (WCAG), calculado com essas cores:
 
 Em todas, o `perigo` não serve como cor de texto sobre a `mesa` (contraste abaixo de 4,5): ele é sempre fundo, com texto escuro, como num botão ou num selo. A cor nunca é o único sinal: a eliminação e o erro levam também ícone e texto.
 
-## 3. Fontes candidatas
+## 3. Fonte
+
+**Escolhida: a [Jersey 10](https://fontsource.org/fonts/jersey-10)**, pelo dono, em 24/12/2026, servida pelo Fontsource (`@fontsource/jersey-10`, subconjunto `latin`, peso 400). As três candidatas abaixo foram recusadas, e a VIS-02 foi revista. A Jersey 10 tem os acentos do português e uma grade de 9,333 px por pixel da fonte; os tamanhos nítidos são os múltiplos dessa grade, que são os tokens do tema:
+
+| Token | Tamanho | Pixels por pixel da fonte | Uso |
+|---|---|---|---|
+| `legenda` | 18,667 px | 2 | Legendas do lobby; valores dos outros no degrau mínimo da mesa |
+| `nome` | 18,667 px no celular | 2 por pixel da arte | Nomes na mesa e as placas do seu lugar (seção 8) |
+| `corpo` | 28 px | 3 | Texto, botões e valores dos outros |
+| `titulo` | 37,333 px | 4 | Títulos, o valor do pote |
+| `numero` | 56 px | 6 | Os seus valores e o título do lobby no tablet |
+
+Sem negrito: a fonte só tem o peso 400, e o navegador não inventa outro (`font-synthesis: none`).
+
+### Candidatas da E-05 (recusadas)
 
 As três fontes da VIS-02, conferidas nos arquivos do Fontsource (versão 5.3.1, licença OFL 1.1), subconjunto `latin`:
 
@@ -70,42 +88,100 @@ A VIS-02 pede uma só fonte. A sugestão é testar primeiro a Pixelify Sans, em 
 
 ## 4. Grade e escala
 
-- **Sprites e ícones:** grade de 16×16 px (VIS-04). Fichas, ícones de ação e de aprimoramento cabem num bloco; os assentos e retratos podem usar 2×2 blocos (32×32), nunca tamanhos quebrados.
+- **Sprites e ícones:** grade de 16×16 px (VIS-04). Fichas, ícones de ação e de aprimoramento cabem num bloco; os assentos e retratos podem usar 2×2 blocos (32×32), nunca tamanhos quebrados. No protótipo, os ícones ocupam 10×10, centrados no bloco, todos com o mesmo peso ao lado do número; os de saldo e aposta dos outros jogadores, 8×8. O medalhão tem 20×20 (o seu e o do lobby) ou 16×16 (os outros, na mesa).
 - **Escala:** só por números inteiros, com `image-rendering: pixelated` (VIS-02). Numa mesma tela, toda a arte usa o mesmo tamanho de pixel (`--u`): nada de misturar pixels de tamanhos diferentes (mixels). Em telas maiores, o pixel cresce (o alvo é 2 px no celular, 3 no tablet e 4 no notebook), e o tamanho real é sempre um número inteiro de pixels do aparelho: numa tela de densidade 2,625, o pixel da arte tem 5 pixels do aparelho (1,905 px CSS), não 5,25. A conta e o encaixe na grade do aparelho estão na E-47 do roteiro e no [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md).
 - **Maior é desenhado maior:** nenhum sprite é ampliado sozinho para parecer maior (`transform: scale`, `zoom`, largura em porcentagem). Um medalhão de 20×20 é outro desenho, não o de 16×16 ampliado.
 - **Formato:** cada sprite é um PNG na paleta, desenhado num editor (Aseprite recomendado; Piskel e LibreSprite servem), com transparência só de 0 ou de 100%. O que muda de cor por jogador é desenhado uma vez com cores-chave, trocadas no build pela rampa de cada cor de ficha. O contrato completo está na E-47.
 - **Interface:** textos, botões e listas são responsivos, do celular de 360 px ao notebook, passando pelo tablet, e não seguem a escala dos sprites (VIS-02, T-07); a fonte usa os tamanhos nítidos da seção 3.
 - **Duas camadas (escolha do dono, 24/12/2026):** a arte tem o pixel `--u`; o texto tem o pixel da própria fonte, com os tamanhos do tema, e os dois podem diferir, como a escala da interface e o zoom do mundo no Stardew Valley. Letras que fazem parte da arte (a inicial do medalhão, números pintados numa ficha) são sprites, na camada da arte.
-- **Telas largas:** no tablet e no notebook, as telas usam a largura disponível em vez de uma coluna estreita de celular. Os pontos de quebra saem do protótipo (E-06) e são registrados aqui.
+- **Telas largas:** no tablet e no notebook, as telas usam a largura disponível em vez de uma coluna estreita de celular.
+- **Pontos de quebra do protótipo:**
+  - pixel da arte (`--u`) de 2 px; de 3 px a partir de 768 px de largura e 760 de altura; de 4 px a partir de 1024 de largura e 1000 de altura. A altura conta porque a mesa cabe inteira: um notebook baixo fica no pixel de 2;
+  - celular em pé (`orientation: portrait` e até 767 px de largura): o pote vai para a bandeja no trilho da mesa (seção 8);
+  - celular deitado (`orientation: landscape` e até 599 px de altura): o seu cartão e as ações vão para uma coluna à direita da mesa, de 17rem;
+  - ações em 2 colunas no celular e deitado, em 4 a partir de 768 px de largura;
+  - a partir de 1024 px de largura, os nomes têm no mínimo 28 px, e o assento dos outros, no mínimo 160 px.
 - **Bordas:** a borda de pixel dos componentes do 8bitcn tem a espessura de 1 pixel da arte na escala da tela.
 
 ## 5. Layout da mesa
 
-- **Até 6 jogadores:** mesa circular, com os assentos na ordem sorteada (VIS-02). O assento de quem segura o celular fica sempre embaixo, no centro, e os outros seguem a ordem da mesa no sentido horário, como na mesa de verdade.
-- **De 7 a 10:** mesa oval, que acompanha a tela: mais alta que larga no celular em pé, mais larga que alta no tablet deitado e no notebook. Se mesmo assim um apelido de 16 caracteres não couber, a mesa vira uma lista compacta: um assento por linha, na ordem da mesa, com o saldo e a aposta.
-- **Pote:** no centro da mesa, em `destaque`, com o valor sempre em texto, além das fichas desenhadas.
-- **Vez de quem joga:** marcada no assento pela borda em `destaque` e por um indicador animado, nunca só pela cor.
-- **Ações:** no celular, numa barra fixa no rodapé, ao alcance do polegar. No tablet e no notebook, o protótipo decide se a barra continua no rodapé ou vai para o lado da mesa.
+A proposta da E-05 (mesa circular até 6 jogadores, oval ou lista acima disso) deu lugar à versão Feltro do protótipo, escolhida pelo dono em 24/12/2026 (VIS-02):
 
-O protótipo (E-06) testa a mesa com 2, 6 e 10 jogadores e apelidos longos, no celular, no tablet e no notebook.
+- **Mesa:** um feltro de borda de mogno com filete de ouro, visto de cima, do tamanho da tela. A tela do jogo nunca rola, do celular de 360×640, em pé ou deitado, ao notebook.
+- **Você:** embaixo, num cartão de couro próprio (seção 8). Deitado, o cartão vai para a coluna da direita, com as ações.
+- **Os outros:** na ordem sorteada, no sentido dos turnos a partir de você. A disposição ainda está em escolha entre três propostas: fileiras no alto da mesa, ao redor (sempre na borda) e placar (uma linha por jogador).
+- **Pote:** o valor em ouro, com a moeda ao lado, e uma pilha de fichas da cor de cada jogador que apostou. No celular em pé, numa bandeja no trilho de cima da mesa.
+- **Vez de quem joga:** a seta de ouro acima do assento, o aro de ouro no medalhão e o nome em ouro, nunca só pela cor.
+- **Ações:** num rodapé, embaixo da mesa (no celular deitado, na coluna da direita), ao alcance do polegar.
+
+O protótipo testa a mesa com 3, 6, 8 e 10 jogadores, com apelidos curtos e de 12 caracteres, no celular, no tablet e no notebook.
 
 ## 6. Regras de estilo
 
 Valem para toda a arte: sprites, ícones, efeitos e telas.
 
-- **Contorno:** de 1 pixel, na cor mais escura da rampa do próprio objeto, nunca preto puro; o contorno some do lado da luz quando isso deixar a forma mais clara. Linhas internas só onde a leitura pede. Sem antisserrilhado manual em sprites de 16×16.
+- **Contorno:** de 1 pixel, no `contorno` (`#141013`, um quase preto quente, nunca o preto puro), em volta de tudo o que tem forma, como no protótipo aprovado; o contorno some do lado da luz quando isso deixar a forma mais clara. Linhas internas só onde a leitura pede. Sem antisserrilhado manual em sprites de 16×16.
 - **Luz:** uma fonte só, de cima e da esquerda, em todo o jogo. A sombra fica embaixo e à direita, inclusive no chanfro de botões e painéis.
 - **Sombreamento:** cada material usa uma rampa de 3 tons da paleta (sombra, base e luz), mais um brilho opcional. As sombras puxam para o frio e as luzes para o quente (variação de matiz). Nada de sombra "almofada", que escurece todas as bordas por igual.
 - **Dithering:** só em áreas grandes, como a textura do feltro e o fundo de um efeito, com o xadrez de 50% entre duas cores vizinhas da rampa. Nunca em sprites de 16×16, em ícones, em texto ou em componentes da interface.
 - **Densidade:** cada objeto é desenhado na grade dele (seção 4) e não é girado em ângulos livres nem redimensionado fora dos inteiros. Um giro é feito com quadros desenhados; os deslocamentos com o Motion andam só por `transform` e `opacity` (VIS-02).
-- **Paleta nos ícones:** de 2 a 4 cores mais o contorno, com o mesmo significado em todo o app: dourado para dinheiro (saldo, aposta, pote), `perigo` para perdas (eliminação, votação), verde para a mesa e o que é neutro.
+- **Paleta nos ícones:** de 2 a 4 cores mais o contorno, com o mesmo significado em todo o app: dourado para dinheiro (saldo, aposta, pote), `perigo` para perdas (eliminação, votação), verde para a mesa e o que é neutro. Exceção, pedida pelo dono em 24/12/2026: a placa "sua vez" é vermelha, com a seta de ouro e o texto marfim; a seta e as palavras dizem que é a vez, não uma perda.
+- **Sombra projetada:** o tom escuro da superfície embaixo (`--sombra`), 1 pixel da arte para baixo e para a direita (2 nos painéis). Exceção: as placas que ficam metade no feltro e metade no couro do seu cartão projetam o contorno a 55%, que escurece o que está embaixo em vez de pintar o verde do feltro sobre o couro.
 - **Paleta nos sprites:** as rampas da paleta escolhida, sem cores novas; um sprite usa no máximo 8 cores.
 - **Paleta nos efeitos:** as cores mais claras e saturadas da paleta, de 4 a 8 quadros (VIS-03); partículas de 1 ou 2 pixels da arte.
-- **Paleta nas telas:** só os tokens do `tema.css` (VIS-04). Uma cor nova é antes acrescentada ao tema, e só pode vir da paleta.
+- **Paleta nas telas:** só os tokens do `tema.css` (VIS-04). Uma cor nova é antes acrescentada ao tema, e só pode vir da paleta. As únicas exceções são o brilho do tapete e o risco do eliminado (seção 2).
+- **Cores fixas:** o modo escuro e a economia de energia do aparelho não mudam as cores do jogo (decisão do dono, 24/12/2026). O jogo já é escuro e diz isso ao navegador: `<meta name="color-scheme" content="only dark">` e `color-scheme: only dark` no `:root`, mais `<meta name="darkreader-lock">` para a extensão Dark Reader. O Chrome e a WebView do Android respeitam; o Samsung Internet com "Modo escuro forçado" ainda pode escurecer a página, e não há saída garantida do lado do site.
 
 ## 7. O que a E-06 decide
 
-- A paleta, entre as três da seção 2, vista no celular, ao sol e no escuro.
-- A fonte, entre as da seção 3, nos tamanhos nítidos e com os textos mais longos do app.
-- O layout de cada tela no celular, no tablet e no notebook: os pontos de quebra, a escala dos sprites e o lugar da barra de ações.
-- Os ajustes deste guia que o protótipo mostrar, registrados na VIS-05.
+- A paleta: decidida, a AAP-64 (seção 2).
+- A fonte: decidida, a Jersey 10 (seção 3).
+- O layout de cada tela no celular, no tablet e no notebook: decididos os pontos de quebra, a escala dos sprites e o lugar da barra de ações (seções 4 e 5). Falta escolher a disposição dos outros jogadores na mesa (seção 8).
+- Os ajustes deste guia que o protótipo mostrar, registrados na seção 8 e na VIS-05.
+- Falta o dono testar a página no celular com os amigos.
+
+## 8. Decisões do protótipo visual (E-06)
+
+Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prototype/visual`). Valem até ele pedir mudança.
+
+### Mesa
+
+- **Sem rolagem:** a tela do jogo cabe inteira, em pé e deitado, a partir de 360×640. Quando não cabe, a mesa aperta em degraus, um de cada vez: os espaços descem um degrau; os valores dos outros ficam do tamanho dos nomes e o seu cartão vai para uma linha só; os valores descem a 18,7 px; e, como último recurso, só a lista dos outros rola, com um assento cortado pela metade para mostrar que continua. O lobby e a configuração do líder podem rolar.
+- **Espaços**, na grade de 4 px do celular, que cresce com o pixel da arte: 4 px entre um ícone e o seu texto, 8 px entre as linhas de um item, 12 px entre itens irmãos (assentos, botões), 16 px entre blocos e por dentro da borda do feltro.
+- **Ao redor, sempre na borda:** os outros sentados à mesma distância da borda da mesa, num U em volta do pote, aberto embaixo, onde você senta, com o mesmo espaço entre um e outro. Quando a borda não cabe (10 jogadores num celular de 360 px), entra uma reserva: uma fileira no alto e os lados embaixo dela.
+- **Assentos de uma fileira alinhados por cima:** os nomes ficam na mesma linha, em todas as disposições.
+- **Pote:** a versão com a moeda, o valor em ouro direto no feltro, sem placa, e uma pilha por jogador que apostou, da cor dele, com a altura pela aposta. No celular em pé, o pote fica sempre numa bandeja de mogno no trilho de cima da mesa; deitado e em telas maiores, no meio, com as pilhas.
+- **Ações:** 12 px entre os botões e 16 px da mesa. Todas as sombras seguem o mesmo padrão: a faixa de baixo e o lábio são tons mais escuros da cor do próprio botão.
+
+### O seu lugar
+
+- **Cartão de couro:** anéis de contorno, `couro-claro` e `couro`, o miolo em `couro-sombra` e uma costura tracejada rosada (`couro-linha`, `#ba756a`), quase se fundindo com o couro.
+- **Placa do nome:** a placa de ouro de sempre, com o texto em `madeira` (5,3:1). O amarelo escuro pedido pelo dono não serve: os laranjas da rampa do ouro sobre o ouro ficam entre 1,4 e 1,8:1.
+- **Placa "sua vez":** só na sua vez, vermelha (`vermelho-sombra` com aro `vermelho`), com a seta de ouro pequena (7×5) e "sua vez" em marfim. É o único sinal da vez no seu lugar: sem seta em cima do seu medalhão. As duas placas têm o tamanho dos nomes da mesa.
+- **Saldo e aposta:** ícones de 10×10, alinhados no começo do cartão, 6 pixels da arte depois do medalhão e 10 entre o saldo e a aposta (12 com o cartão a partir de 24rem). Nunca quebram de linha: se não cabem, a mesa desce um degrau.
+
+### Os outros jogadores
+
+- **Nomes:** 2 pixels da Jersey 10 por pixel da arte: 18,7 px no celular, 28 px no tablet e 37,3 px no monitor grande, e no mínimo 28 px a partir de 1024 px de largura. Numa linha só, cortados com reticências se não couberem (12 caracteres cabem quase sempre).
+- **Saldo e aposta:** ícones de 8×8, os valores alinhados à esquerda. No placar, os números ficam alinhados à direita, em colunas, para comparar os valores, como num placar.
+- **Líder:** uma chave de ouro (argola vazada, haste fina e dentes) antes do nome. Na mesa, só a chave; no lobby, a chave com a palavra "líder".
+- **Eliminado:** o nome riscado em `risco` (`#a8a294`), um cinza neutro no matiz do nome, 1,7:1 sobre ele, com a espessura de 1 pixel da fonte, na altura onde cairia o risco da fonte, passando 1 pixel da fonte para cada lado do nome; embaixo, só o medalhão cinza e liso, no meio, sem valores. A palavra "eliminado" não aparece; o leitor de tela a ouve.
+- **Saiu da rodada:** o texto em `marfim-sombra`, a arte a 60% e "saiu" no lugar da aposta.
+
+### Cores e fundo
+
+- **Cores de ficha:** 10 cores, uma por jogador, sorteadas ao entrar na sala e sem repetir (VIS-07): vermelho, ouro, lima, verde, ciano, azul, roxo, rosa, marrom e branco, cada uma com 4 tons (profundo, sombra, base e claro). O medalhão, o ícone da aposta e a pilha no pote usam a cor do jogador. O cinza fica para quem foi eliminado.
+- **Tapete de fundo:** brilhos de quatro pontas e pontinhos, num ladrilho de 24 pixels da arte, em `tapete-brilho` (`#4a3a5e`) sobre o `tapete` (`#403353`), com contraste de 1,13:1, para não roubar a atenção.
+- **Cores fixas:** seção 6.
+
+### Lobby e catálogo
+
+- **Logo:** por enquanto, só o texto "Pixel Pot" na Jersey 10, sem a pilha do pote.
+- **Apelido:** até 12 caracteres (SALA-02).
+- **Painéis:** as mesmas peças da mesa (mogno, filete de ouro e feltro), com o título numa placa de ouro pequena.
+- **Cartas de aprimoramento:** papel claro e neutro (`papel`), com o ícone do aprimoramento ao lado do nome e o preço como "2,5x = 25" (PERS-12). Cada item do catálogo ganha um ícone próprio no Acabamento (E-41 a E-43); os personalizados usam os ícones genéricos da PERS-11, que nunca repetem um ícone com significado no jogo: a chave e a moeda deram lugar ao trevo e ao dado (decisão do dono).
+
+### Em aberto
+
+- A disposição dos outros jogadores (fileiras, ao redor ou placar) e os ajustes de cada uma.
+- Se o "Modo escuro forçado" do Samsung Internet continuar mudando as cores, avisar o jogador na tela.

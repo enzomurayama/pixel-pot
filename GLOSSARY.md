@@ -26,7 +26,10 @@ _Evite_: mesa
 Quem abriu o link da **Sala** e ainda não tem **Assento**. Não faz nada além de entrar na sala; durante a **Partida**, não vê a **Mesa**. Diferente do **Espectador**, que é um jogador eliminado (ELI-05).
 
 **Assento**:
-O lugar de um **Jogador** na **Sala**: apelido, **Saldo** e posição na **Ordem da mesa**. Fica ligado a um aparelho.
+O lugar de um **Jogador** na **Sala**: apelido, **Cor de ficha**, **Saldo** e posição na **Ordem da mesa**. Fica ligado a um aparelho.
+
+**Cor de ficha**:
+A cor que identifica um **Jogador** na **Sala**, sorteada ao entrar, sem repetir e sem escolha (VIS-07). Não é dinheiro: o dinheiro é o **Saldo**.
 
 **Removido**:
 **Jogador** tirado da **Sala** pelo **Líder** (INA-04). O **Saldo** dele sai do jogo.
