@@ -34,6 +34,7 @@ export type Tela =
 	| "versao-incompativel"
 	| "indisponivel"
 	| "lobby"
+	| "partida"
 	| "partida-em-andamento";
 
 export function estadoInicialSala(idSala: string): EstadoSala {
@@ -147,11 +148,13 @@ export function montarComando(
 	estado: EstadoSala,
 	comando: ComandoCliente,
 	idComando: string,
+	/** A versão que a pessoa via, se não for a atual (CONF-04). */
+	versao = estado.visao?.versao,
 ): ComandoPendente | null {
-	if (!podeEnviar(estado) || estado.visao === null) {
+	if (!podeEnviar(estado) || versao === undefined) {
 		return null;
 	}
-	return { tipo: "COMANDO", idComando, versao: estado.visao.versao, comando };
+	return { tipo: "COMANDO", idComando, versao, comando };
 }
 
 /** Qual tela da sala mostrar. */
@@ -165,9 +168,9 @@ export function telaDaSala(estado: EstadoSala): Tela {
 	if (estado.visao === null) {
 		return "conectando";
 	}
-	// O visitante não vê a mesa durante a partida: a sala está travada (SALA-07).
-	if (estado.visao.fase !== "LOBBY" && estado.visao.eu === null) {
-		return "partida-em-andamento";
+	if (estado.visao.fase === "LOBBY") {
+		return "lobby";
 	}
-	return "lobby";
+	// O visitante não vê a mesa durante a partida: a sala está travada (SALA-07).
+	return estado.visao.mesa === null ? "partida-em-andamento" : "partida";
 }

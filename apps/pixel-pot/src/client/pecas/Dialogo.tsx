@@ -1,0 +1,91 @@
+import { AlertDialog, Dialog } from "radix-ui";
+import { type ReactNode, useState } from "react";
+import { Painel } from "./Painel.tsx";
+
+/*
+ * Os modais do jogo, sobre os primitivos da Radix, que cuidam do foco, do Esc
+ * e do leitor de tela. O painel é centrado por uma grade, e não por um
+ * translate de -50%, que o tiraria da grade do aparelho (encaixe.ts).
+ */
+
+const FUNDO =
+	"fixed inset-0 z-50 grid place-items-center overflow-y-auto overscroll-contain bg-contorno/70 p-3";
+const CAIXA =
+	"w-full max-w-md deitado:max-w-2xl font-sans text-corpo text-marfim leading-tight outline-none [--sombra:var(--color-contorno)]";
+
+/**
+ * Devolve o foco a quem abriu o modal. A Radix faz isso pelo Trigger dela, que
+ * não é usado aqui: quem abre o modal é o estado da tela.
+ */
+function useDevolverFoco() {
+	const [quemAbriu] = useState(() => document.activeElement);
+	return (evento: Event) => {
+		evento.preventDefault();
+		if (quemAbriu instanceof HTMLElement) {
+			quemAbriu.focus();
+		}
+	};
+}
+
+/** Um formulário, ou outra coisa que se fecha sem consequência. */
+export function Dialogo({
+	titulo,
+	aoFechar,
+	children,
+}: {
+	titulo: string;
+	aoFechar: () => void;
+	children: ReactNode;
+}) {
+	const devolverFoco = useDevolverFoco();
+	return (
+		<Dialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
+			<Dialog.Portal>
+				<Dialog.Overlay className={FUNDO}>
+					<Dialog.Content
+						className={CAIXA}
+						aria-describedby={undefined}
+						onCloseAutoFocus={devolverFoco}
+					>
+						<Painel
+							titulo={
+								<Dialog.Title asChild>
+									<span>{titulo}</span>
+								</Dialog.Title>
+							}
+						>
+							{children}
+						</Painel>
+					</Dialog.Content>
+				</Dialog.Overlay>
+			</Dialog.Portal>
+		</Dialog.Root>
+	);
+}
+
+/** Um alerta: só fecha por um dos botões ou pelo Esc. */
+export function Alerta({
+	placa,
+	aoFechar,
+	children,
+}: {
+	placa: string;
+	aoFechar: () => void;
+	children: ReactNode;
+}) {
+	const devolverFoco = useDevolverFoco();
+	return (
+		<AlertDialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
+			<AlertDialog.Portal>
+				<AlertDialog.Overlay className={FUNDO}>
+					<AlertDialog.Content
+						className={CAIXA}
+						onCloseAutoFocus={devolverFoco}
+					>
+						<Painel titulo={placa}>{children}</Painel>
+					</AlertDialog.Content>
+				</AlertDialog.Overlay>
+			</AlertDialog.Portal>
+		</AlertDialog.Root>
+	);
+}

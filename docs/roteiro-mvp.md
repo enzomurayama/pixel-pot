@@ -541,7 +541,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - um teste mostra que confirmar um modal aberto antes de outra ação é recusado;
   - no deploy, com o modo escuro do celular ligado, as cores do jogo não mudam no Chrome;
   - no deploy: o líder configura a sala e começa o jogo.
-- **Status:** em andamento
+- **Status:** concluída ([PR #17](https://github.com/enzomurayama/pixel-pot/pull/17); conferência do dono pendente: no deploy, cores com o modo escuro do celular ligado no Chrome, e o líder configura a sala e começa o jogo)
 
 ### E-49 · Mesa na tela
 

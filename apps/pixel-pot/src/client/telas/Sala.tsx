@@ -9,6 +9,7 @@ import {
 	VersaoIncompativel,
 } from "./Avisos.tsx";
 import { Lobby } from "./Lobby.tsx";
+import { Partida } from "./Partida.tsx";
 
 /** A sala (`/s/:id`): conecta e escolhe a tela pelo estado. */
 export function Sala({ idSala }: { idSala: string }) {
@@ -19,6 +20,7 @@ export function Sala({ idSala }: { idSala: string }) {
 	if (estado.idSala !== idSala) {
 		return <Conectando />;
 	}
+	const reconectando = estado.conexao === "reconectando";
 	switch (telaDaSala(estado)) {
 		case "versao-incompativel":
 			return <VersaoIncompativel />;
@@ -34,9 +36,18 @@ export function Sala({ idSala }: { idSala: string }) {
 			return estado.visao ? (
 				<Lobby
 					visao={estado.visao}
-					reconectando={estado.conexao === "reconectando"}
-					enviando={estado.pendente !== null}
+					reconectando={reconectando}
 					bloqueado={!podeEnviar(estado)}
+				/>
+			) : (
+				<Conectando />
+			);
+		case "partida":
+			return estado.visao?.mesa ? (
+				<Partida
+					visao={estado.visao}
+					mesa={estado.visao.mesa}
+					reconectando={reconectando}
 				/>
 			) : (
 				<Conectando />

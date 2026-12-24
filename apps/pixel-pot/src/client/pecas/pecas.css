@@ -1,0 +1,140 @@
+/*
+ * As peças da interface que não são sprites (guia visual, seções 6 e 8): a
+ * tecla dos botões, o rebaixo dos campos e o contorno das letras. Tudo em
+ * pixels da arte (--u) e com as cores do tema.css.
+ */
+@layer components {
+	/* Letras com contorno de 1 pixel, para os títulos sobre o tapete. */
+	.texto-contorno {
+		text-shadow:
+			var(--u) 0 0 var(--color-contorno),
+			calc(var(--u) * -1) 0 0 var(--color-contorno),
+			0 var(--u) 0 var(--color-contorno),
+			0 calc(var(--u) * -1) 0 var(--color-contorno),
+			var(--u) var(--u) 0 var(--color-contorno);
+	}
+
+	/*
+	 * O botão é uma tecla: luz em cima, sombra embaixo e a borda grossa (o
+	 * lábio), em tons mais escuros da própria cor. Ao tocar, desce 2 pixels, e
+	 * o lábio encolhe. Uma tecla baixa ainda tem 44 px de toque.
+	 */
+	.botao {
+		--b-luz: var(--color-ouro-claro);
+		--b-base: var(--color-ouro);
+		--b-sombra: var(--color-ouro-profundo);
+		--b-profundo: var(--color-couro-sombra);
+		--b-texto: var(--color-contorno);
+		--b-labio: calc(var(--u) * 3);
+		position: relative;
+		min-height: 44px;
+		margin: var(--u) var(--u) calc(var(--u) * 5);
+		padding: calc(var(--u) * 4) calc(var(--u) * 5);
+		background: var(--b-base);
+		color: var(--b-texto);
+		cursor: pointer;
+		/* O botão desenha o próprio toque: sem o clarão cinza do celular. */
+		-webkit-tap-highlight-color: transparent;
+		box-shadow:
+			inset 0 var(--u) 0 0 var(--b-luz),
+			inset 0 calc(var(--u) * -2) 0 0 var(--b-sombra),
+			0 calc(var(--u) * -1) 0 0 var(--color-contorno),
+			calc(var(--u) * -1) 0 0 0 var(--color-contorno),
+			var(--u) 0 0 0 var(--color-contorno),
+			0 var(--b-labio) 0 0 var(--b-profundo),
+			calc(var(--u) * -1) var(--b-labio) 0 0 var(--color-contorno),
+			var(--u) var(--b-labio) 0 0 var(--color-contorno),
+			0 calc(var(--b-labio) + var(--u)) 0 0 var(--color-contorno),
+			var(--u) calc(var(--b-labio) + var(--u) * 2) 0 0
+			var(--sombra, transparent);
+	}
+
+	.botao-azul {
+		--b-luz: var(--color-azul-claro);
+		--b-base: var(--color-azul);
+		--b-sombra: var(--color-azul-sombra);
+		--b-profundo: var(--color-azul-profundo);
+	}
+
+	.botao-verde {
+		--b-luz: var(--color-verde-claro);
+		--b-base: var(--color-verde);
+		--b-sombra: var(--color-verde-profundo);
+		--b-profundo: var(--color-feltro-sombra);
+	}
+
+	.botao-vermelho {
+		--b-luz: var(--color-ouro-sombra);
+		--b-base: var(--color-vermelho);
+		--b-sombra: var(--color-vermelho-sombra);
+		--b-profundo: var(--color-vermelho-profundo);
+		--b-texto: var(--color-marfim);
+	}
+
+	.botao-cinza {
+		--b-luz: var(--color-cinza-claro);
+		--b-base: var(--color-cinza);
+		--b-sombra: var(--color-cinza-sombra);
+		--b-profundo: var(--color-cinza-profundo);
+		--b-texto: var(--color-marfim);
+	}
+
+	/* Depois das cores, que ele apaga. */
+	.botao:disabled {
+		--b-luz: var(--color-cinza);
+		--b-base: var(--color-cinza-sombra);
+		--b-sombra: var(--color-cinza-profundo);
+		--b-profundo: var(--color-contorno);
+		--b-texto: var(--color-cinza-brilho);
+		cursor: not-allowed;
+	}
+
+	.botao:focus-visible {
+		outline: var(--u) solid var(--color-marfim);
+		outline-offset: calc(var(--u) * 3);
+	}
+
+	.botao:active:not(:disabled) {
+		--b-labio: var(--u);
+		transform: translateY(calc(var(--u) * 2));
+	}
+
+	/* O campo de texto é um rebaixo no feltro, com a sombra em cima. */
+	.campo {
+		min-width: 0;
+		min-height: 44px;
+		margin: var(--u);
+		padding: var(--u) calc(var(--u) * 3);
+		background: var(--color-feltro-fundo);
+		color: var(--color-marfim);
+		box-shadow:
+			inset 0 var(--u) 0 0 var(--color-contorno),
+			0 0 0 var(--u) var(--color-contorno),
+			0 calc(var(--u) * 2) 0 0 var(--color-feltro-luz);
+	}
+
+	.campo[aria-invalid="true"] {
+		box-shadow:
+			inset 0 var(--u) 0 0 var(--color-contorno),
+			0 0 0 var(--u) var(--color-vermelho),
+			0 calc(var(--u) * 2) 0 0 var(--color-vermelho-profundo);
+	}
+
+	.campo::placeholder {
+		color: var(--color-marfim-escuro);
+	}
+
+	.campo:focus-visible,
+	.contorno-de-foco:focus-visible {
+		outline: var(--u) solid var(--color-ouro-claro);
+		outline-offset: calc(var(--u) * 2);
+	}
+
+	/* No alto contraste do Windows, que apaga as sombras, sobra a borda. */
+	@media (forced-colors: active) {
+		.botao,
+		.campo {
+			border: 2px solid;
+		}
+	}
+}
