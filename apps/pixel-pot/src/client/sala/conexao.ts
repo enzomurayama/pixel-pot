@@ -8,7 +8,7 @@ import {
 	VERSAO_PROTOCOLO,
 } from "@pixel-pot/engine";
 import PartySocket from "partysocket";
-import { toast } from "@/components/ui/8bit/toast.tsx";
+import { avisar } from "../avisar.tsx";
 import { mensagensDeErro } from "../erros.ts";
 import {
 	abriu,
@@ -89,14 +89,16 @@ export function conectarSala(idSala: string): () => void {
 }
 
 /**
- * Envia um comando com a versão da visão atual; um por vez, e só com a
+ * Envia um comando com a versão da visão que a pessoa via: a atual, ou a de
+ * quando o modal de confirmação abriu (CONF-04). Um por vez, e só com a
  * conexão aberta, para não sair antes do RECONECTAR.
  */
-export function enviarComando(comando: ComandoCliente): void {
+export function enviarComando(comando: ComandoCliente, versao?: number): void {
 	const pendente = montarComando(
 		useSala.getState(),
 		comando,
 		crypto.randomUUID(),
+		versao,
 	);
 	if (atual === null || pendente === null) {
 		return;
@@ -119,7 +121,7 @@ function efeitos(
 			if (mensagem.erro === "SESSAO_INVALIDA") {
 				apagarToken(idSala);
 			}
-			toast(mensagensDeErro[mensagem.erro]);
+			avisar(mensagensDeErro[mensagem.erro]);
 			return;
 		case "SALA_INDISPONIVEL":
 			apagarToken(idSala);

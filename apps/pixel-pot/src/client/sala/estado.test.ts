@@ -2,6 +2,7 @@ import {
 	CODIGO_FECHAMENTO,
 	CONFIGURACAO_PADRAO,
 	type VisaoJogador,
+	type VisaoMesa,
 } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
@@ -79,6 +80,12 @@ describe("estado da sala no cliente", () => {
 		expect(montarComando(pendente, entrar, "c2")).toBeNull();
 	});
 
+	it("CONF-04: um modal manda a versão de quando abriu, não a atual", () => {
+		const comando = montarComando(comVisao({ versao: 5 }), entrar, "c1", 3);
+
+		expect(comando?.versao).toBe(3);
+	});
+
 	it("uma visão mais nova resolve o pendente; a mesma versão não", () => {
 		const estado = comVisao({ versao: 2 });
 		const pendente = {
@@ -152,6 +159,26 @@ describe("estado da sala no cliente", () => {
 		expect(telaDaSala(comVisao({ fase: "APOSTAS" }))).toBe(
 			"partida-em-andamento",
 		);
+	});
+
+	it("quem está sentado vê a partida, também quando a conexão cai", () => {
+		const mesa: VisaoMesa = {
+			rodada: 1,
+			lugares: [],
+			ordem: [],
+			pote: 0,
+			vez: null,
+			prazo: null,
+			teto: 0,
+			maiorAposta: 0,
+			ultimaRodada: null,
+			vencedores: [],
+			removidos: [],
+		};
+		const estado = comVisao({ fase: "APOSTAS", eu: "j1", mesa });
+
+		expect(telaDaSala(estado)).toBe("partida");
+		expect(telaDaSala(fechou(estado, 1006))).toBe("partida");
 	});
 
 	it("um id com escape cortado começa como sala inexistente", () => {
