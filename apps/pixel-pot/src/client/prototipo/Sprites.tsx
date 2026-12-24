@@ -1,10 +1,13 @@
 /*
  * Sprites do protótipo visual (E-06), desenhados em código (VIS-04). Cada
- * pixel da arte tem o tamanho --u, então a escala é sempre inteira: 2x no
- * celular, 3x no tablet e 4x no notebook. O estilo segue as referências do
- * dono: contorno escuro de 1 pixel, rampa de cores por material (a sombra
- * puxa para o vermelho ou o roxo, a luz para o amarelo), brilho especular e,
- * com a classe pp-sombra, a sombra projetada no tom escuro da superfície.
+ * pixel da arte tem o tamanho --u, então a escala é sempre inteira e a
+ * mesma para tudo na tela. O estilo segue as referências do dono: contorno
+ * escuro de 1 pixel, rampa de cores por material (a sombra puxa para o
+ * vermelho ou o roxo, a luz para o amarelo), brilho especular e, com a
+ * classe pp-sombra, a sombra projetada no tom escuro da superfície.
+ *
+ * Tamanhos: todos os ícones ocupam o mesmo bloco de 10×10 (cabe num bloco
+ * de 16×16 da grade, VIS-04); o medalhão do jogador tem 20×20.
  */
 
 type Mapa = (string | null)[][];
@@ -13,29 +16,58 @@ const v = (nome: string) => `var(--color-${nome})`;
 
 const CONTORNO = v("contorno");
 
-export type CorFicha =
-	"vermelho" | "azul" | "verde" | "roxo" | "ouro" | "cinza";
+/** As 10 cores de ficha, uma por jogador, sorteadas ao entrar na sala. */
+export const CORES_FICHA = [
+	"vermelho",
+	"ouro",
+	"lima",
+	"verde",
+	"ciano",
+	"azul",
+	"roxo",
+	"rosa",
+	"marrom",
+	"branco",
+] as const;
+
+export type CorFicha = (typeof CORES_FICHA)[number];
 
 type Rampa = { profundo: string; sombra: string; base: string; claro: string };
 
-const rampa = (cor: CorFicha): Rampa => ({
-	profundo: v(`${cor}-profundo`),
-	sombra: v(`${cor}-sombra`),
-	base: v(cor),
-	claro: v(`${cor}-claro`),
-});
+function rampa(cor: CorFicha): Rampa {
+	const t = (tom: string) => v(`ficha-${cor}-${tom}`);
+	return {
+		profundo: t("profundo"),
+		sombra: t("sombra"),
+		base: t("base"),
+		claro: t("claro"),
+	};
+}
 
-/** As listras das fichas: marfim, ou cinza claro nas apagadas. */
+/** As listras da borda: marfim; na ficha branca, vermelhas. */
 function listras(cor: CorFicha) {
-	return cor === "cinza"
-		? { luz: v("cinza-brilho"), sombra: v("cinza-claro") }
+	return cor === "branco"
+		? { luz: v("ficha-vermelho-base"), sombra: v("ficha-vermelho-sombra") }
 		: { luz: v("marfim"), sombra: v("marfim-escuro") };
 }
+
+/** O cinza de quem foi eliminado: liso, sem listras. */
+const APAGADA: Rampa = {
+	profundo: v("cinza-profundo"),
+	sombra: v("cinza-sombra"),
+	base: v("cinza"),
+	claro: v("cinza-claro"),
+};
 
 function novoMapa(largura: number, altura: number): Mapa {
 	return Array.from({ length: altura }, () =>
 		Array.from({ length: largura }, () => null),
 	);
+}
+
+function pintar(m: Mapa, x: number, y: number, cor: string): void {
+	const linha = m[y];
+	if (linha && x >= 0 && x < linha.length) linha[x] = cor;
 }
 
 /** Um pixel de contorno em volta de tudo o que foi pintado (vizinhos em cruz). */
@@ -47,14 +79,12 @@ function contornar(m: Mapa, cor: string | null = CONTORNO): Mapa {
 	for (let y = 0; y < altura; y++) {
 		for (let x = 0; x < largura; x++) {
 			const proprio = em(x, y);
-			const linha = saida[y];
-			if (!linha) continue;
-			if (proprio) linha[x] = proprio;
+			if (proprio) pintar(saida, x, y, proprio);
 			else if (
 				cor &&
 				(em(x - 1, y) || em(x + 1, y) || em(x, y - 1) || em(x, y + 1))
 			)
-				linha[x] = cor;
+				pintar(saida, x, y, cor);
 		}
 	}
 	return saida;
@@ -71,9 +101,7 @@ function deTexto(linhas: string[], legenda: Record<string, string>): Mapa {
 function colar(destino: Mapa, origem: Mapa, dx: number, dy: number): void {
 	origem.forEach((linha, y) => {
 		linha.forEach((cor, x) => {
-			const alvo = destino[y + dy];
-			if (cor && alvo && x + dx >= 0 && x + dx < alvo.length)
-				alvo[x + dx] = cor;
+			if (cor) pintar(destino, x + dx, y + dy, cor);
 		});
 	});
 }
@@ -114,6 +142,7 @@ export function Grade({
 				height: `calc(var(--u) * ${altura})`,
 			}}
 		>
+			{rotulo && <title>{rotulo}</title>}
 			{retangulos.map(({ x, y, w, cor }) => (
 				<rect key={`${x}-${y}`} x={x} y={y} width={w} height={1} fill={cor} />
 			))}
@@ -127,23 +156,23 @@ export function Grade({
  * separação. A luz vem de cima e da esquerda, então a direita escurece.
  */
 function mapaPilha(
-	cores: CorFicha[],
+	cor: CorFicha,
+	quantas: number,
 	largura: number,
 	espessura: number,
 ): Mapa {
+	const r = rampa(cor);
+	const l = listras(cor);
 	const a = largura / 2;
 	const b = largura / 4;
-	const altura = Math.round(b * 2) + cores.length * espessura;
+	const altura = Math.round(b * 2) + quantas * espessura;
 	const m = novoMapa(largura, altura);
 	const posicao = (x: number, y: number, oy: number) => ({
 		nx: (x + 0.5 - a) / a,
 		ny: (y + 0.5 - oy - b) / b,
 	});
-	cores.forEach((cor, i) => {
-		const r = rampa(cor);
-		const l = listras(cor);
-		const moeda = cor === "ouro";
-		const oy = (cores.length - 1 - i) * espessura;
+	for (let i = 0; i < quantas; i++) {
+		const oy = (quantas - 1 - i) * espessura;
 		// A lateral: as elipses deslocadas para baixo, da mais baixa (a linha
 		// escura de separação) para a mais alta, cada uma por cima da anterior.
 		for (let s = espessura; s >= 1; s--) {
@@ -154,11 +183,9 @@ function mapaPilha(
 					const direita = nx > 0.45;
 					let pinta: string;
 					if (s === espessura) pinta = r.profundo;
-					else if (!moeda && (x + i * 3) % 6 < 2)
-						pinta = direita ? l.sombra : l.luz;
+					else if ((x + i * 3) % 6 < 2) pinta = direita ? l.sombra : l.luz;
 					else pinta = direita ? r.sombra : nx < -0.6 ? r.claro : r.base;
-					const linha = m[y];
-					if (linha) linha[x] = pinta;
+					pintar(m, x, y, pinta);
 				}
 			}
 		}
@@ -170,88 +197,73 @@ function mapaPilha(
 				if (d > 1) continue;
 				let pinta = r.base;
 				if (d > 0.7) {
-					if (moeda) pinta = nx + ny > 0.3 ? r.sombra : r.claro;
-					else {
-						const setor = Math.floor(
-							((Math.atan2(ny, nx) + Math.PI) / (2 * Math.PI)) * 8,
-						);
-						pinta = setor % 2 === 0 ? l.luz : nx + ny > 0.4 ? r.sombra : r.base;
-					}
-				} else if (d > 0.45) pinta = moeda ? r.base : r.sombra;
+					const setor = Math.floor(
+						((Math.atan2(ny, nx) + Math.PI) / (2 * Math.PI)) * 8,
+					);
+					pinta = setor % 2 === 0 ? l.luz : nx + ny > 0.4 ? r.sombra : r.base;
+				} else if (d > 0.45) pinta = r.sombra;
 				if (d <= 0.45 && nx + ny < -0.2) pinta = r.claro;
-				const linha = m[y];
-				if (linha) linha[x] = pinta;
+				pintar(m, x, y, pinta);
 			}
 		}
-	});
+	}
 	return m;
 }
 
-type Monte = { cores: CorFicha[]; x: number; base: number; largura?: number };
-
-/** Vários montes num desenho só: os de trás primeiro, cada um contornado. */
-function mapaMontes(montes: Monte[]): Mapa {
-	const pecas = montes
-		.map((monte) => ({
-			...monte,
-			mapa: contornar(
-				mapaPilha(
-					monte.cores,
-					monte.largura ?? 14,
-					monte.cores[0] === "ouro" ? 2 : 3,
-				),
-			),
-		}))
-		.sort((p, q) => p.base - q.base);
-	const topo = Math.min(...pecas.map((p) => p.base - p.mapa.length));
-	const largura = Math.max(...pecas.map((p) => p.x + (p.mapa[0]?.length ?? 0)));
-	const altura = Math.max(...pecas.map((p) => p.base)) - topo;
-	const m = novoMapa(largura, altura);
-	for (const p of pecas) colar(m, p.mapa, p.x, p.base - p.mapa.length - topo);
-	return m;
+/** Centraliza um desenho no bloco de 10×10 dos ícones. */
+function noBloco(m: Mapa): Mapa {
+	const bloco = novoMapa(10, 10);
+	const dx = Math.floor((10 - (m[0]?.length ?? 0)) / 2);
+	const dy = Math.floor((10 - m.length) / 2);
+	colar(bloco, m, dx, dy);
+	return bloco;
 }
 
-const POTE = mapaMontes([
-	{
-		cores: ["azul", "azul", "azul", "azul", "azul", "azul", "azul"],
-		x: 13,
-		base: 26,
-	},
-	{
-		cores: ["vermelho", "vermelho", "vermelho", "vermelho", "vermelho"],
-		x: 1,
-		base: 28,
-	},
-	{ cores: ["roxo", "roxo", "roxo", "roxo"], x: 23, base: 31 },
-	{ cores: ["verde", "verde", "verde"], x: 8, base: 33 },
-	{ cores: ["ouro", "ouro", "ouro"], x: 0, base: 36, largura: 10 },
-	{ cores: ["ouro", "ouro"], x: 21, base: 37, largura: 10 },
-]);
-
-/** O pote no centro da mesa: montes de fichas e moedas soltas. */
-export function Pote({ className = "" }: { className?: string }) {
-	return <Grade mapa={POTE} className={`pp-sombra ${className}`} />;
-}
-
-const APOSTA = contornar(
-	mapaPilha(["vermelho", "vermelho", "vermelho"], 12, 3),
-);
-const APOSTA_PEQUENA = contornar(
-	mapaPilha(["vermelho", "vermelho", "vermelho"], 10, 2),
-);
-
-/** O ícone da aposta: uma pilha de fichas, as que o jogador já pôs na mesa. */
-export function IconeAposta({ pequeno = false }: { pequeno?: boolean }) {
+/** O ícone da aposta: uma pilha de fichas da cor do jogador. */
+export function IconeAposta({ cor }: { cor: CorFicha }) {
 	return (
 		<Grade
-			mapa={pequeno ? APOSTA_PEQUENA : APOSTA}
+			mapa={noBloco(contornar(mapaPilha(cor, 2, 8, 2)))}
 			rotulo="aposta"
 			className="pp-sombra"
 		/>
 	);
 }
 
-const COURO = {
+/*
+ * O pote: uma pilha por jogador que apostou, da cor da ficha dele, com
+ * altura pela aposta. As pilhas alternam entre a fileira de trás e a da
+ * frente, para caberem 10 sem ficar largo demais.
+ */
+export function Pote({
+	apostas,
+	className = "",
+}: {
+	apostas: { cor: CorFicha; valor: number }[];
+	className?: string;
+}) {
+	const maior = Math.max(1, ...apostas.map((a) => a.valor));
+	const pilhas = apostas
+		.filter((a) => a.valor > 0)
+		.map((a, i) => {
+			const quantas = Math.max(2, Math.round((a.valor / maior) * 7));
+			const mapa = contornar(mapaPilha(a.cor, quantas, 14, 3));
+			return { mapa, x: i * 9, base: i % 2 === 1 ? 0 : 6 };
+		})
+		// As de trás (mais altas na tela) primeiro, as da frente por cima.
+		.sort((p, q) => q.base - p.base);
+	if (pilhas.length === 0) return null;
+	const largura = Math.max(
+		...pilhas.map((p) => p.x + (p.mapa[0]?.length ?? 0)),
+	);
+	const altura = Math.max(...pilhas.map((p) => p.mapa.length + p.base));
+	const m = novoMapa(largura, altura);
+	for (const p of pilhas)
+		colar(m, p.mapa, p.x, altura - p.base - p.mapa.length);
+	return <Grade mapa={m} className={`pp-sombra ${className}`} />;
+}
+
+const LEGENDA: Record<string, string> = {
 	O: CONTORNO,
 	B: v("ouro-brilho"),
 	Y: v("ouro-claro"),
@@ -263,171 +275,156 @@ const COURO = {
 	H: v("couro-brilho"),
 	C: v("vermelho"),
 	c: v("vermelho-sombra"),
+	V: v("vidro"),
+	W: v("marfim"),
+	A: v("azul"),
+	T: v("azul-claro"),
 };
 
-const BOLSA = deTexto(
-	[
-		"....OOOO....",
-		"..OOBYYGOO..",
-		".OYYGYBGGRO.",
-		".OMLLLMMMPO.",
-		"..OPMMMMPO..",
-		"...OCCCcO...",
-		"..OLMMMMPO..",
-		".OLHLMMMMPO.",
-		"OLHLMMMMMMPO",
-		"OLLMMMMMMMPO",
-		"OMMMMMMMMPPO",
-		".OPMMMMMPPO.",
-		"..OOOOOOOO..",
-	],
-	COURO,
-);
+const icone = (linhas: string[]) => deTexto(linhas, LEGENDA);
 
-const BOLSA_PEQUENA = deTexto(
-	[
-		"..OOOO..",
-		".OYBYGO.",
-		".OMLMPO.",
-		"..OCcO..",
-		".OLMMPO.",
-		"OLHMMMPO",
-		"OLMMMMPO",
-		"OMMMMPPO",
-		".OOOOOO.",
-	],
-	COURO,
-);
+/** A seta circular do "Gira a mesa", sombreada pela posição. */
+function mapaGira(): Mapa {
+	const forma = [
+		"..XXXX.X",
+		".XX..XXX",
+		"XX...XXX",
+		"X.......",
+		"X......X",
+		"XX....XX",
+		".XX..XX.",
+		"..XXXX..",
+	];
+	const m = forma.map((linha, y) =>
+		[...linha].map((c, x) =>
+			c === "X"
+				? x + y < 5
+					? v("azul-claro")
+					: x + y > 9
+						? v("azul-sombra")
+						: v("azul")
+				: null,
+		),
+	);
+	return contornar(m);
+}
 
-/** O ícone do saldo: a bolsa de moedas, o dinheiro que o jogador ainda tem. */
-export function IconeSaldo({ pequeno = false }: { pequeno?: boolean }) {
+const ICONES = {
+	saldo: icone([
+		"...OOOO...",
+		"..OYBYGO..",
+		"..OMLMPO..",
+		"...OCcO...",
+		"..OLMMPO..",
+		".OLHMMMPO.",
+		"OLHLMMMMPO",
+		"OLMMMMMMPO",
+		"OMMMMMMPPO",
+		".OOOOOOOO.",
+	]),
+	moeda: icone([
+		"...OOOO...",
+		".OOYYYGOO.",
+		".OYBYYGGO.",
+		"OYBYGGGGRO",
+		"OYYGYYGGRO",
+		"OYYGYYGGRO",
+		"OGGGGGGRRO",
+		".OGGGGRRO.",
+		".OORRRROO.",
+		"...OOOO...",
+	]),
+	coroa: icone([
+		"..........",
+		"O...OO...O",
+		"OO.OYYO.OO",
+		"OYOYBYYOYO",
+		"OYYYYYYYYO",
+		"OYCYYYYCYO",
+		"OYYYAAYYGO",
+		"ORRRRRRRRO",
+		"OOOOOOOOOO",
+		"..........",
+	]),
+	prazo: icone([
+		".OOOOOOOO.",
+		".OMLLLLPO.",
+		"..OVVVVO..",
+		"..OYYYYO..",
+		"...OYYO...",
+		"...OVVO...",
+		"..OVYYVO..",
+		"..OYYYYO..",
+		".OMLLLLPO.",
+		".OOOOOOOO.",
+	]),
+	espelho: icone([
+		"..OOOOOO..",
+		".OYYYYYGO.",
+		"OYWVVVVTRO",
+		"OYVWVVVTRO",
+		"OYVVVVTTRO",
+		"OGVVVTTTRO",
+		".OGRRRRRO.",
+		"..OOGROO..",
+		"...OGRO...",
+		"...OOOO...",
+	]),
+	gira: mapaGira(),
+} as const;
+
+export type NomeIcone = keyof typeof ICONES;
+
+const ROTULO: Record<NomeIcone, string> = {
+	saldo: "saldo",
+	moeda: "preço",
+	coroa: "líder",
+	prazo: "prazo do turno",
+	espelho: "Espelho",
+	gira: "Gira a mesa",
+};
+
+/** Um ícone do bloco de 10×10, com a sombra na superfície embaixo. */
+export function Icone({ nome }: { nome: NomeIcone }) {
 	return (
 		<Grade
-			mapa={pequeno ? BOLSA_PEQUENA : BOLSA}
-			rotulo="saldo"
+			mapa={noBloco(ICONES[nome])}
+			rotulo={ROTULO[nome]}
 			className="pp-sombra"
 		/>
 	);
 }
 
-const MOEDA = deTexto(
-	[
-		"..OOOO..",
-		".OYYYGO.",
-		"OYBGGGRO",
-		"OYGYYGRO",
-		"OYGYYGRO",
-		"OGGGGRRO",
-		".ORRRRO.",
-		"..OOOO..",
-	],
-	COURO,
-);
-
-/** Uma moeda, para preços. */
-export function Moeda() {
-	return <Grade mapa={MOEDA} className="pp-sombra" />;
-}
-
-const COROA = deTexto(
-	[
-		".O...O...O.",
-		"OBO.OYO.OYO",
-		"OYYOYBYOYGO",
-		"OYYYYYYYYGO",
-		"OYCYYAYYCGO",
-		"ORRRRRRRRRO",
-		"OOOOOOOOOOO",
-	],
-	{ ...COURO, A: v("azul") },
-);
-
-/** A coroa do líder. */
-export function Coroa() {
-	return <Grade mapa={COROA} rotulo="líder" className="pp-sombra" />;
-}
-
-const SETA = deTexto(
-	[
-		"OOOOOOOOO",
-		"OBYYYYYRO",
-		".OYYYYRO.",
-		"..OYYRO..",
-		"...ORO...",
-		"....O....",
-	],
-	COURO,
-);
+const SETA = icone([
+	"OOOOOOOOOO",
+	"OBYYYYYYRO",
+	".OYYYYYRO.",
+	"..OYYYRO..",
+	"...OYRO...",
+	"....OO....",
+]);
 
 /** A seta de quem joga agora; pula se o aparelho permitir movimento. */
 export function Seta() {
 	return <Grade mapa={SETA} className="pp-pulo pp-sombra" />;
 }
 
-const AMPULHETA = deTexto(
-	[
-		"OOOOOOO",
-		"OMLLLPO",
-		".OVVVO.",
-		".OYYYO.",
-		"..OYO..",
-		"..OVO..",
-		".OVYVO.",
-		".OYYYO.",
-		"OMLLLPO",
-		"OOOOOOO",
-	],
-	{ ...COURO, V: v("vidro") },
-);
-
-/** O prazo do turno. */
-export function Ampulheta() {
-	return <Grade mapa={AMPULHETA} className="pp-sombra" />;
-}
-
-const COPAS = deTexto(
-	[".OO.OO.", "OLROSRO", "ORRSRRO", ".ORRSO.", "..OSO..", "...O..."],
-	{
-		O: CONTORNO,
-		L: v("vermelho-claro"),
-		R: v("vermelho"),
-		S: v("vermelho-sombra"),
-	},
-);
-
-const ESPADAS = deTexto(
-	[
-		"...O...",
-		"..OLO..",
-		".OLKKO.",
-		"OLKKKSO",
-		"OKKOKSO",
-		".OOKOO.",
-		"..OSO..",
-		"..OOO..",
-	],
-	{ O: CONTORNO, L: v("cinza-claro"), K: v("cinza"), S: v("cinza-sombra") },
-);
-
-/** Naipes, para as cartas do catálogo. */
-export function Naipe({ tipo }: { tipo: "copas" | "espadas" }) {
-	return <Grade mapa={tipo === "copas" ? COPAS : ESPADAS} />;
-}
-
 /**
- * Medalhão do jogador: uma ficha vista de cima, da cor do assento, com a
- * inicial. Na vez dele, o contorno vira ouro.
+ * Medalhão do jogador: a ficha dele vista de cima, com a inicial. Na vez
+ * dele, o contorno vira ouro. Eliminado, a ficha fica cinza e lisa.
  */
 export function Medalhao({
 	apelido,
 	cor,
 	vez = false,
+	eliminado = false,
 }: {
 	apelido: string;
 	cor: CorFicha;
 	vez?: boolean;
+	eliminado?: boolean;
 }) {
-	const r = rampa(cor);
+	const r = eliminado ? APAGADA : rampa(cor);
 	const l = listras(cor);
 	const m = novoMapa(16, 16);
 	for (let y = 0; y < 16; y++) {
@@ -442,20 +439,14 @@ export function Medalhao({
 				const setor = Math.floor(
 					((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 8,
 				);
-				pinta =
-					setor % 2 === 0
-						? escuro
-							? l.sombra
-							: l.luz
-						: escuro
-							? r.sombra
-							: r.base;
+				const listra = !eliminado && setor % 2 === 0;
+				if (listra) pinta = escuro ? l.sombra : l.luz;
+				else pinta = escuro ? r.sombra : r.base;
 			} else if (d > 5) pinta = r.profundo;
 			else if (dx + dy < -4.5 && d > 3) pinta = r.claro;
 			else if (dx + dy > 5) pinta = r.sombra;
 			else pinta = r.base;
-			const linha = m[y];
-			if (linha) linha[x] = pinta;
+			pintar(m, x, y, pinta);
 		}
 	}
 	const mapa = contornar(
@@ -465,7 +456,9 @@ export function Medalhao({
 	return (
 		<span className="relative inline-flex shrink-0 items-center justify-center">
 			<Grade mapa={mapa} className="pp-sombra" />
-			<span className="pp-texto-contorno absolute font-numero text-detalhe text-marfim md:text-corpo">
+			<span
+				className={`pp-texto-contorno absolute font-numero text-detalhe md:text-corpo ${eliminado ? "text-cinza-brilho" : "text-marfim"}`}
+			>
 				{[...apelido][0]}
 			</span>
 		</span>
@@ -483,8 +476,7 @@ export function mapaCanto(aneis: string[], raio: number): Mapa {
 		for (let x = 0; x < raio; x++) {
 			const d = raio - Math.hypot(raio - x - 0.5, raio - y - 0.5);
 			const anel = d >= 0 ? aneis[Math.floor(d)] : undefined;
-			const linha = m[y];
-			if (linha && anel) linha[x] = anel;
+			if (anel) pintar(m, x, y, anel);
 		}
 	}
 	return m;

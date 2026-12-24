@@ -1,80 +1,96 @@
-import { useState } from "react";
 import { type Assento, dinheiro, pote } from "./dados.ts";
 import { Acoes, ANEIS, Lugar, Moldura, Placa, Valores } from "./Kit.tsx";
-import { Coroa, Pote } from "./Sprites.tsx";
+import { Icone, Pote } from "./Sprites.tsx";
 
 /**
- * A mesa vista de cima, na versão Feltro escolhida pelo dono. Os outros
- * ficam na borda de cima, cada um com o saldo (bolsa) e a aposta (fichas);
- * tocar num deles mostra o nome inteiro e a situação. O pote fica no centro,
- * e você fica na borda de baixo, num lugar marcado no feltro, como as áreas
- * impressas de uma mesa de cassino.
+ * A mesa vista de cima, na versão Feltro escolhida pelo dono, sempre do
+ * tamanho da tela, sem rolagem. Os outros ficam na borda de cima, cada um
+ * com o medalhão, o nome, o saldo (bolsa) e a aposta (pilha da cor dele). O
+ * pote fica no centro, com uma pilha por jogador que apostou; se a altura
+ * não der, as pilhas somem e fica só a placa com o valor. Você fica na
+ * borda de baixo, num lugar marcado no feltro, com a placa de quem é a vez.
  */
 export function VersaoFeltro({ lista }: { lista: Assento[] }) {
 	const [eu, ...outros] = lista;
-	const [aberto, setAberto] = useState<string | null>(null);
 	if (!eu) return null;
-	const escolhido = outros.find((a) => a.apelido === aberto);
+	const daVez = lista.find((a) => a.vez);
+	const apostas = lista
+		.filter((a) => a.situacao !== "eliminado")
+		.map((a) => ({ cor: a.cor, valor: a.aposta }));
 
 	return (
-		<div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
+		<div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-1">
 			<Moldura
 				aneis={ANEIS.mesa}
 				raio={12}
 				feltro
-				className="flex-1"
-				interior="flex flex-col justify-between gap-6"
+				espaco={9}
+				className="min-h-0 flex-1"
+				interior="flex flex-col gap-3"
 			>
 				<ol
 					aria-label="Outros jogadores"
-					className="flex flex-wrap justify-center gap-x-1 gap-y-3 md:gap-x-4"
+					className="grid grid-cols-2 gap-x-2 md:grid-cols-3 lg:grid-cols-4"
+					style={{
+						rowGap: "calc(var(--u) * 8)",
+						paddingTop: "calc(var(--u) * 6)",
+					}}
 				>
 					{outros.map((a) => (
-						<li key={a.apelido}>
-							<button
-								type="button"
-								aria-expanded={aberto === a.apelido}
-								onClick={() =>
-									setAberto(aberto === a.apelido ? null : a.apelido)
-								}
-								className={`flex w-[5.5rem] flex-col items-center gap-1 md:w-28 ${a.situacao === "saiu" ? "opacity-60" : ""}`}
-							>
-								<Lugar assento={a} />
+						<li
+							key={a.apelido}
+							className={`flex min-w-0 items-center gap-2 ${a.situacao === "saiu" ? "opacity-60" : ""}`}
+						>
+							<Lugar assento={a} />
+							<span className="flex min-w-0 flex-col gap-1">
 								<span
-									className={`w-full truncate text-center text-detalhe ${a.vez ? "text-ouro-claro" : ""}`}
+									className={`flex min-w-0 items-center gap-1 text-detalhe leading-none md:text-corpo ${a.vez ? "text-ouro-claro" : ""}`}
 								>
-									{a.apelido}
+									{a.lider && <Icone nome="coroa" />}
+									<span className="truncate">{a.apelido}</span>
 								</span>
 								<Valores assento={a} />
-							</button>
+							</span>
 						</li>
 					))}
 				</ol>
 
-				{escolhido && <Detalhe assento={escolhido} />}
-
-				<div className="flex flex-col items-center gap-1">
-					<Pote />
-					<Placa livre>
-						<span className="text-detalhe">pote</span>
-						<span className="font-numero text-titulo">
-							{dinheiro(pote(lista))}
-						</span>
-					</Placa>
+				<div className="pp-area-pote flex-1 gap-1">
+					<div>
+						<Placa livre>
+							<span className="text-detalhe">pote</span>
+							<span className="font-numero text-titulo">
+								{dinheiro(pote(lista))}
+							</span>
+						</Placa>
+					</div>
+					<div>
+						<Pote apostas={apostas} />
+					</div>
 				</div>
 
 				<Moldura
 					aneis={ANEIS.linha}
 					raio={4}
 					sombra={false}
-					className="mx-auto w-full max-w-xl"
+					className="mx-auto w-full max-w-xl shrink-0"
 					titulo={
-						<div className="flex w-full items-center justify-between px-[calc(var(--u)*6)]">
+						<div className="flex w-full items-center justify-between gap-2 px-[calc(var(--u)*5)]">
 							<Placa>
-								<span className="max-w-[55vw] truncate">{eu.apelido}</span>
-								{eu.lider && <Coroa />}
+								{eu.lider && <Icone nome="coroa" />}
+								<span className="max-w-[38vw] truncate">{eu.apelido}</span>
 							</Placa>
-							{eu.vez && <Placa cor="vermelho">sua vez</Placa>}
+							{eu.vez ? (
+								<Placa cor="vermelho">sua vez</Placa>
+							) : (
+								daVez && (
+									<Placa cor="cinza">
+										<span className="max-w-[38vw] truncate">
+											vez de {daVez.apelido}
+										</span>
+									</Placa>
+								)
+							)}
 						</div>
 					}
 					interior="flex items-center gap-4"
@@ -84,39 +100,9 @@ export function VersaoFeltro({ lista }: { lista: Assento[] }) {
 				</Moldura>
 			</Moldura>
 
-			<div className="mx-auto w-full max-w-3xl">
+			<div className="mx-auto w-full max-w-3xl shrink-0">
 				<Acoes lista={lista} />
 			</div>
 		</div>
-	);
-}
-
-const SITUACAO = {
-	jogando: "jogando",
-	saiu: "saiu da rodada",
-	eliminado: "eliminado",
-} as const;
-
-/** O que se sabe de um jogador: nome inteiro, situação, saldo e aposta. */
-function Detalhe({ assento }: { assento: Assento }) {
-	return (
-		<Moldura
-			aneis={ANEIS.linha}
-			raio={4}
-			sombra={false}
-			fundo="var(--color-feltro-sombra)"
-			className="mx-auto w-full max-w-sm"
-			interior="flex flex-col gap-2"
-		>
-			<span className="flex items-center gap-2 break-words">
-				{assento.apelido}
-				{assento.lider && <Coroa />}
-			</span>
-			<span className="text-detalhe text-texto-suave">
-				{assento.vez ? "jogando agora" : SITUACAO[assento.situacao]}
-				{assento.lider && " · líder da mesa"}
-			</span>
-			<Valores assento={assento} grande />
-		</Moldura>
 	);
 }

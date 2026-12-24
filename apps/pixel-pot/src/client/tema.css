@@ -108,23 +108,62 @@
 	--color-couro: #bb7547;
 	--color-couro-claro: #dba463;
 	--color-couro-brilho: #f4d29c;
-	/* As cores das fichas e dos botões. */
+	/* As cores dos botões e dos ícones (as fichas têm as suas, abaixo). */
 	--color-vermelho-profundo: #73172d;
 	--color-vermelho-sombra: #b4202a;
 	--color-vermelho: #df3e23;
-	--color-vermelho-claro: #e86a73;
 	--color-azul-profundo: #143464;
 	--color-azul-sombra: #285cc4;
 	--color-azul: #249fde;
 	--color-azul-claro: #20d6c7;
 	--color-verde-profundo: #1a7a3e;
-	--color-verde-sombra: #14a02e;
 	--color-verde: #59c135;
 	--color-verde-claro: #9cdb43;
-	--color-roxo-profundo: #403353;
-	--color-roxo-sombra: #793a80;
-	--color-roxo: #bc4a9b;
-	--color-roxo-claro: #f5a097;
+	/*
+	 * As 10 cores de ficha dos jogadores, uma por assento, sorteadas ao
+	 * entrar na sala. Cada uma tem 4 tons: profundo, sombra, base e claro.
+	 * O cinza fica de fora: é a cor de quem foi eliminado.
+	 */
+	--color-ficha-vermelho-profundo: #73172d;
+	--color-ficha-vermelho-sombra: #b4202a;
+	--color-ficha-vermelho-base: #df3e23;
+	--color-ficha-vermelho-claro: #fa6a0a;
+	--color-ficha-ouro-profundo: #bb7547;
+	--color-ficha-ouro-sombra: #fa6a0a;
+	--color-ficha-ouro-base: #f9a31b;
+	--color-ficha-ouro-claro: #ffd541;
+	--color-ficha-lima-profundo: #14a02e;
+	--color-ficha-lima-sombra: #59c135;
+	--color-ficha-lima-base: #9cdb43;
+	--color-ficha-lima-claro: #d6f264;
+	--color-ficha-verde-profundo: #24523b;
+	--color-ficha-verde-sombra: #1a7a3e;
+	--color-ficha-verde-base: #14a02e;
+	--color-ficha-verde-claro: #59c135;
+	--color-ficha-ciano-profundo: #285cc4;
+	--color-ficha-ciano-sombra: #249fde;
+	--color-ficha-ciano-base: #20d6c7;
+	--color-ficha-ciano-claro: #a6fcdb;
+	--color-ficha-azul-profundo: #242234;
+	--color-ficha-azul-sombra: #143464;
+	--color-ficha-azul-base: #285cc4;
+	--color-ficha-azul-claro: #249fde;
+	--color-ficha-roxo-profundo: #242234;
+	--color-ficha-roxo-sombra: #403353;
+	--color-ficha-roxo-base: #793a80;
+	--color-ficha-roxo-claro: #bc4a9b;
+	--color-ficha-rosa-profundo: #793a80;
+	--color-ficha-rosa-sombra: #bc4a9b;
+	--color-ficha-rosa-base: #e86a73;
+	--color-ficha-rosa-claro: #f5a097;
+	--color-ficha-marrom-profundo: #3b1725;
+	--color-ficha-marrom-sombra: #71413b;
+	--color-ficha-marrom-base: #bb7547;
+	--color-ficha-marrom-claro: #dba463;
+	--color-ficha-branco-profundo: #6d758d;
+	--color-ficha-branco-sombra: #b3b9d1;
+	--color-ficha-branco-base: #dae0ea;
+	--color-ficha-branco-claro: #ffffff;
 	/* Cinza: o que está apagado (eliminado, botão sem ação). */
 	--color-cinza-profundo: #242234;
 	--color-cinza-sombra: #333941;
@@ -136,6 +175,9 @@
 	--color-marfim-sombra: #e4d2aa;
 	--color-marfim: #fef3c0;
 	--color-vidro: #a6fcdb;
+	/* Papel das cartas e do convite: claro e neutro, sem puxar para o amarelo. */
+	--color-papel: #dae0ea;
+	--color-papel-sombra: #b3b9d1;
 	--color-texto-suave: #b3b9d1;
 	/* Jersey 10, a fonte escolhida: só os tamanhos nítidos da grade dela. */
 	--font-titulo: "Jersey 10", system-ui, sans-serif;

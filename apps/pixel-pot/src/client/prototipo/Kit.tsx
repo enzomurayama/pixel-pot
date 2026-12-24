@@ -9,8 +9,8 @@ import { type Assento, dinheiro, maiorAposta } from "./dados.ts";
 import {
 	espelhar,
 	Grade,
+	Icone,
 	IconeAposta,
-	IconeSaldo,
 	inicioDoCanto,
 	Medalhao,
 	mapaCanto,
@@ -50,8 +50,9 @@ export const ANEIS = {
 	].map(v),
 	placa: ["contorno", "ouro-claro"].map(v),
 	placaVermelha: ["contorno", "vermelho"].map(v),
+	placaCinza: ["contorno", "cinza-claro"].map(v),
 	linha: ["feltro-linha"].map(v),
-	carta: ["contorno", "marfim-sombra"].map(v),
+	carta: ["contorno", "papel-sombra"].map(v),
 };
 
 /** O caminho do clip-path com os cantos em degraus de pixel. */
@@ -122,14 +123,16 @@ export function Moldura({
 		boxShadow: aneis
 			.map((cor, i) => `inset 0 0 0 calc(var(--u) * ${i + 1}) ${cor}`)
 			.join(", "),
-		padding: `calc(var(--u) * ${espaco}) calc(var(--u) * ${espaco + 1})`,
+		// Com placa de título, o conteúdo começa logo abaixo da metade de dentro
+		// dela (a placa tem ALTURA_PLACA e fica centrada na borda de cima).
+		padding: `calc(var(--u) * ${titulo ? Math.max(espaco, ALTURA_PLACA / 2 + 1) : espaco}) calc(var(--u) * ${espaco + 1}) calc(var(--u) * ${espaco})`,
 	};
 	if (feltro) estilo["--sombra"] = v("feltro-sombra");
 	return (
 		<div
 			className={`relative flex flex-col ${sombra ? "pp-sombra-grande" : ""} ${titulo ? "mt-[calc(var(--u)*9)]" : ""} ${className}`}
 		>
-			<div className={`relative flex-1 ${interior}`} style={estilo}>
+			<div className={`relative min-h-0 flex-1 ${interior}`} style={estilo}>
 				{CANTOS.map((c) => (
 					<span
 						key={c.lugar}
@@ -138,13 +141,6 @@ export function Moldura({
 						<Grade mapa={espelhar(canto, c.h, c.v)} />
 					</span>
 				))}
-				{titulo && (
-					<div
-						style={{
-							height: `calc(var(--u) * ${Math.max(0, ALTURA_PLACA / 2 + 1 - espaco)})`,
-						}}
-					/>
-				)}
 				{children}
 			</div>
 			{titulo && (
@@ -166,9 +162,24 @@ export function Moldura({
  */
 const ALTURA_PLACA = 18;
 
+const PLACAS = {
+	ouro: { aneis: ANEIS.placa, fundo: v("ouro"), texto: "text-contorno" },
+	vermelho: {
+		aneis: ANEIS.placaVermelha,
+		fundo: v("vermelho-sombra"),
+		texto: "text-marfim",
+	},
+	cinza: {
+		aneis: ANEIS.placaCinza,
+		fundo: v("cinza-sombra"),
+		texto: "text-marfim",
+	},
+};
+
 /**
  * Placa de metal com texto: títulos dos painéis e seu nome, com altura fixa;
- * "livre" deixa a altura seguir o conteúdo, como no pote.
+ * "livre" deixa a altura seguir o conteúdo, como no pote. A vermelha marca a
+ * sua vez; a cinza, a vez de outro.
  */
 export function Placa({
 	cor = "ouro",
@@ -176,20 +187,20 @@ export function Placa({
 	className = "",
 	children,
 }: {
-	cor?: "ouro" | "vermelho";
+	cor?: keyof typeof PLACAS;
 	livre?: boolean;
 	className?: string;
 	children: ReactNode;
 }) {
-	const ouro = cor === "ouro";
+	const placa = PLACAS[cor];
 	return (
 		<Moldura
-			aneis={ouro ? ANEIS.placa : ANEIS.placaVermelha}
+			aneis={placa.aneis}
 			raio={2}
-			fundo={ouro ? v("ouro") : v("vermelho-sombra")}
+			fundo={placa.fundo}
 			espaco={3}
 			className={className}
-			interior={`flex items-center gap-2 whitespace-nowrap leading-none ${ouro ? "text-contorno" : "text-marfim"}`}
+			interior={`flex items-center gap-2 whitespace-nowrap leading-none ${placa.texto}`}
 		>
 			<div
 				className={`flex items-center gap-2 ${livre ? "" : "text-detalhe md:text-corpo"}`}
@@ -222,7 +233,7 @@ export function Botao({
 	return (
 		<button
 			type="button"
-			className={`pp-botao ${classe} text-center leading-none ${className}`}
+			className={`pp-botao ${classe} whitespace-nowrap text-center leading-none ${className}`}
 			disabled={disabled}
 			onClick={onClick}
 		>
@@ -232,9 +243,10 @@ export function Botao({
 }
 
 /**
- * O medalhão com o espaço da seta em cima, sempre reservado: a seta nunca
- * fica embaixo do medalhão nem empurra a linha. No seu lugar não há seta:
- * a placa "sua vez" e o aro de ouro já marcam a vez.
+ * O medalhão do jogador. A seta da vez fica por cima, fora do fluxo, no
+ * espaço entre as linhas (que a mesa reserva): nunca fica embaixo do
+ * medalhão nem empurra o layout. No seu lugar não há seta: a placa "sua
+ * vez" e o aro de ouro já marcam a vez.
  */
 export function Lugar({
 	assento,
@@ -244,28 +256,30 @@ export function Lugar({
 	seta?: boolean;
 }) {
 	return (
-		<span className="flex flex-col items-center">
-			{seta && (
+		<span className="relative inline-flex shrink-0">
+			{seta && assento.vez && (
 				<span
-					className="flex items-end justify-center"
-					style={{ height: "calc(var(--u) * 9)" }}
+					className="absolute bottom-full z-10"
+					style={{ left: "calc(var(--u) * 5)" }}
 				>
-					{assento.vez && <Seta />}
+					<Seta />
 				</span>
 			)}
 			<Medalhao
 				apelido={assento.apelido}
-				cor={assento.situacao === "eliminado" ? "cinza" : assento.cor}
+				cor={assento.cor}
 				vez={assento.vez}
+				eliminado={assento.situacao === "eliminado"}
 			/>
 		</span>
 	);
 }
 
 /**
- * Saldo e aposta, cada um com o seu ícone: a bolsa é o dinheiro que o
- * jogador ainda tem, as fichas são o que ele já pôs na mesa nesta rodada.
- * Grande (o seu) leva rótulo; pequeno (os outros) só ícone e número.
+ * Saldo e aposta, cada um com o seu ícone, do mesmo tamanho: a bolsa é o
+ * dinheiro que o jogador ainda tem; a pilha, da cor da ficha dele, é o que
+ * ele já pôs na mesa nesta rodada. O seu leva rótulo e número grande; o dos
+ * outros, só ícone e número, numa linha.
  */
 export function Valores({
 	assento,
@@ -275,35 +289,35 @@ export function Valores({
 	grande?: boolean;
 }) {
 	if (assento.situacao === "eliminado")
-		return <span className="text-detalhe text-marfim-sombra">eliminado</span>;
+		return (
+			<span className="text-detalhe text-marfim-sombra md:text-corpo">
+				eliminado
+			</span>
+		);
 	const aposta =
 		assento.situacao === "saiu" ? "saiu" : dinheiro(assento.aposta);
 	if (!grande)
 		return (
-			<span className="flex flex-col items-start text-detalhe leading-none">
-				<span className="flex items-center gap-1 text-ouro-claro">
-					<IconeSaldo pequeno />
-					{dinheiro(assento.saldo)}
-				</span>
-				<span className="flex items-center gap-1 text-marfim">
-					<IconeAposta pequeno />
-					{aposta}
-				</span>
+			<span className="flex items-center gap-x-1 text-detalhe leading-none md:text-corpo">
+				<Icone nome="saldo" />
+				<span className="mr-2 text-ouro-claro">{dinheiro(assento.saldo)}</span>
+				<IconeAposta cor={assento.cor} />
+				<span>{aposta}</span>
 			</span>
 		);
 	return (
-		<span className="flex flex-wrap items-end gap-x-6 gap-y-2">
+		<span className="flex flex-wrap items-end gap-x-6 gap-y-1">
 			<span className="flex flex-col">
-				<span className="flex items-center gap-2 text-detalhe">
-					<IconeSaldo /> saldo
+				<span className="flex items-center gap-1 text-detalhe">
+					<Icone nome="saldo" /> saldo
 				</span>
 				<span className="font-numero text-numero leading-none text-ouro-claro">
 					{dinheiro(assento.saldo)}
 				</span>
 			</span>
 			<span className="flex flex-col">
-				<span className="flex items-center gap-2 text-detalhe">
-					<IconeAposta /> aposta
+				<span className="flex items-center gap-1 text-detalhe">
+					<IconeAposta cor={assento.cor} /> aposta
 				</span>
 				<span className="font-numero text-numero leading-none">{aposta}</span>
 			</span>
@@ -315,11 +329,11 @@ type Pedido = { titulo: string; texto: string; rotulo: string; cor: CorBotao };
 
 /**
  * As ações da vez (APO), cada uma com o modal de confirmação (CONF-02).
- * Fora da vez, os botões ficam apagados e dizem de quem é a vez.
+ * Fora da vez, os botões ficam apagados; de quem é a vez, a placa do seu
+ * lugar diz.
  */
 export function Acoes({ lista }: { lista: Assento[] }) {
 	const eu = lista[0];
-	const daVez = lista.find((a) => a.vez);
 	const minhaVez = eu?.vez ?? false;
 	const maior = maiorAposta(lista);
 	const cobrir = maior - (eu?.aposta ?? 0);
@@ -328,11 +342,6 @@ export function Acoes({ lista }: { lista: Assento[] }) {
 
 	return (
 		<div className="flex flex-col gap-2">
-			{!minhaVez && daVez && (
-				<p className="pp-texto-contorno text-center">
-					Vez de <span className="text-ouro-claro">{daVez.apelido}</span>
-				</p>
-			)}
 			<div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-4">
 				<Botao cor="azul" disabled={!minhaVez}>
 					Passar

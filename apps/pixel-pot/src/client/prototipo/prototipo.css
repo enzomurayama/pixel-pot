@@ -15,24 +15,31 @@
 @layer theme, base, components, utilities;
 
 @layer components {
+	/*
+	 * A escala sobe com a largura e também com a altura: a tela do jogo
+	 * cabe inteira, sem rolagem, então um notebook baixo fica em 3x.
+	 */
 	.prototipo {
 		--u: 2px;
 		image-rendering: pixelated;
 	}
 
-	@media (min-width: 768px) {
+	@media (min-width: 768px) and (min-height: 700px) {
 		.prototipo {
 			--u: 3px;
 		}
 	}
 
-	@media (min-width: 1024px) {
+	@media (min-width: 1024px) and (min-height: 1000px) {
 		.prototipo {
 			--u: 4px;
 		}
 	}
 
-	/* O tapete do cassino: losangos no tom escuro, a cada 16 pixels. */
+	/*
+	 * O tapete do cassino: losangos vazados pequenos e espaçados, em xadrez,
+	 * no tom escuro do roxo. Discreto, para não roubar a atenção da mesa.
+	 */
 	.pp-tapete {
 		--sombra: var(--color-tapete-sombra);
 		position: relative;
@@ -47,7 +54,7 @@
 		z-index: -1;
 		background-color: var(--color-tapete-sombra);
 		mask:
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM8 0h1v1h-1zM1 1h1v1h-1zM15 1h1v1h-1zM2 2h1v1h-1zM14 2h1v1h-1zM3 3h1v1h-1zM13 3h1v1h-1zM4 4h1v1h-1zM12 4h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM5 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM13 13h1v1h-1zM2 14h1v1h-1zM14 14h1v1h-1zM1 15h1v1h-1zM15 15h1v1h-1z'/%3E%3C/svg%3E")
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM12 14h1v1h-1z'/%3E%3C/svg%3E")
 			0 0 / calc(var(--u) * 16) calc(var(--u) * 16) repeat;
 	}
 
@@ -74,14 +81,15 @@
 
 	/*
 	 * Botão: uma tecla com contorno de cantos chanfrados, luz em cima, sombra
-	 * embaixo e a borda grossa (o lábio) no tom mais escuro da cor dele.
-	 * Ao tocar, desce 2 pixels e o lábio encolhe.
+	 * embaixo e a borda grossa (o lábio). Todos seguem o mesmo padrão: a
+	 * sombra e o lábio são tons mais escuros da própria cor, o lábio o mais
+	 * escuro, sem trocar de matiz. Ao tocar, desce 2 pixels e o lábio encolhe.
 	 */
 	.pp-botao {
 		--b-luz: var(--color-ouro-claro);
 		--b-base: var(--color-ouro);
-		--b-sombra: var(--color-ouro-sombra);
-		--b-profundo: var(--color-ouro-profundo);
+		--b-sombra: var(--color-ouro-profundo);
+		--b-profundo: var(--color-couro-sombra);
 		--b-texto: var(--color-contorno);
 		--b-labio: calc(var(--u) * 3);
 		position: relative;
@@ -143,8 +151,8 @@
 	.pp-verde {
 		--b-luz: var(--color-verde-claro);
 		--b-base: var(--color-verde);
-		--b-sombra: var(--color-verde-sombra);
-		--b-profundo: var(--color-verde-profundo);
+		--b-sombra: var(--color-verde-profundo);
+		--b-profundo: var(--color-feltro-sombra);
 		--b-texto: var(--color-contorno);
 	}
 
@@ -171,6 +179,28 @@
 	.pp-campo:focus-visible {
 		outline: var(--u) solid var(--color-ouro-claro);
 		outline-offset: calc(var(--u) * 2);
+	}
+
+	/*
+	 * A área do pote ocupa a altura que sobra na mesa. Os itens vêm de baixo
+	 * para cima (a placa do valor primeiro, as pilhas em cima) e quebram em
+	 * colunas: se as pilhas não cabem, vão para uma segunda coluna, fora da
+	 * área, e só a placa fica. Assim a tela nunca rola por causa do pote.
+	 */
+	.pp-area-pote {
+		display: flex;
+		flex-direction: column-reverse;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		justify-content: center;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.pp-area-pote > * {
+		width: 100%;
+		display: flex;
+		justify-content: center;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

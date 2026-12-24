@@ -7,7 +7,7 @@ import type { CorFicha } from "./Sprites.tsx";
 export const QUANTIDADES = [3, 6, 10] as const;
 
 export type Quantidade = (typeof QUANTIDADES)[number];
-export type Tela = "mesa" | "lobby";
+export type Tela = "mesa" | "lobby" | "cartas";
 
 export type Assento = {
 	apelido: string;
@@ -49,16 +49,33 @@ const LONGOS = [
 
 const SALDOS = [1250, 980, 2040, 610, 1500, 0, 870, 1320, 455, 1100];
 const APOSTAS = [50, 100, 100, 0, 100, 0, 0, 100, 0, 50];
-const CORES: CorFicha[] = ["vermelho", "azul", "verde", "roxo", "ouro"];
+/**
+ * A cor de cada assento, como se tivesse sido sorteada na entrada: cada
+ * jogador recebe uma das 10 cores de ficha, sem repetir na sala.
+ */
+const CORES: CorFicha[] = [
+	"vermelho",
+	"ciano",
+	"lima",
+	"roxo",
+	"ouro",
+	"rosa",
+	"azul",
+	"marrom",
+	"branco",
+	"verde",
+];
 
 /**
  * A mesa na ordem sorteada, começando por quem segura o celular. Com
- * "suaVez", a vez é de quem segura o celular; senão, a do terceiro.
+ * "suaVez", a vez é de quem segura o celular; senão, a do terceiro. Com
+ * "voceLider", quem segura o celular é o líder; senão, o segundo.
  */
 export function assentos(
 	quantidade: Quantidade,
 	longos: boolean,
 	suaVez: boolean,
+	voceLider: boolean,
 ): Assento[] {
 	const nomes = longos ? LONGOS : CURTOS;
 	return Array.from({ length: quantidade }, (_, i) => {
@@ -69,10 +86,10 @@ export function assentos(
 			saldo: SALDOS[i] ?? 0,
 			aposta: eliminado || saiu ? 0 : (APOSTAS[i] ?? 0),
 			situacao: eliminado ? "eliminado" : saiu ? "saiu" : "jogando",
-			lider: i === 1,
+			lider: voceLider ? i === 0 : i === 1,
 			voce: i === 0,
 			vez: suaVez ? i === 0 : i === 2,
-			cor: CORES[i % CORES.length] ?? "cinza",
+			cor: CORES[i] ?? "vermelho",
 		};
 	});
 }
@@ -95,15 +112,17 @@ export function dinheiro(valor: number): string {
 /** Textos longos do catálogo (CAT-07, CAT-09), para medir a fonte. */
 export const APRIMORAMENTOS = [
 	{
+		icone: "espelho",
 		nome: "Espelho",
 		preco: 25,
 		descricao:
 			"Aprimoramentos lançados só contra você voltam para quem os comprou; os lançados contra vários jogadores só deixam de atingir você.",
 	},
 	{
+		icone: "gira",
 		nome: "Gira a mesa",
 		preco: 30,
 		descricao:
 			"Todos os jogadores sem escudo nem espelho passam a mão inteira para o próximo, no sentido dos turnos.",
 	},
-];
+] as const;

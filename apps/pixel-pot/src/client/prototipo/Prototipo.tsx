@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
+import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
 import { LobbyFalso } from "./LobbyFalso.tsx";
 import { VersaoFeltro } from "./VersaoFeltro.tsx";
@@ -9,7 +10,14 @@ type Escolha = {
 	jogadores: Quantidade;
 	longos: boolean;
 	suaVez: boolean;
+	voceLider: boolean;
 };
+
+const TELAS: { id: Tela; nome: string }[] = [
+	{ id: "mesa", nome: "Mesa" },
+	{ id: "lobby", nome: "Lobby" },
+	{ id: "cartas", nome: "Cartas" },
+];
 
 function de<T extends string | number>(
 	lista: readonly T[],
@@ -22,10 +30,15 @@ function de<T extends string | number>(
 function lerEscolha(): Escolha {
 	const p = new URLSearchParams(location.search);
 	return {
-		tela: p.get("tela") === "lobby" ? "lobby" : "mesa",
+		tela:
+			de(
+				TELAS.map((t) => t.id),
+				p.get("tela"),
+			) ?? "mesa",
 		jogadores: de(QUANTIDADES, p.get("jogadores")) ?? 6,
 		longos: p.get("apelidos") === "longos",
 		suaVez: p.get("vez") !== "outro",
+		voceLider: p.get("lider") === "voce",
 	};
 }
 
@@ -35,13 +48,16 @@ function gravarEscolha(e: Escolha): void {
 		jogadores: String(e.jogadores),
 		apelidos: e.longos ? "longos" : "curtos",
 		vez: e.suaVez ? "sua" : "outro",
+		lider: e.voceLider ? "voce" : "outro",
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
 
 /**
  * Protótipo visual (E-06): a mesa na versão Feltro, com a paleta AAP-64 e a
- * fonte Jersey 10 escolhidas pelo dono, e o lobby, com dados falsos.
+ * fonte Jersey 10 escolhidas pelo dono, o lobby e uma amostra das cartas,
+ * com dados falsos. Cada tela ocupa a altura da tela do aparelho, sem
+ * rolagem; o painel do protótipo flutua num botão, fora do layout.
  */
 export function Prototipo() {
 	const [escolha, setEscolha] = useState(lerEscolha);
@@ -53,16 +69,19 @@ export function Prototipo() {
 		gravarEscolha(escolha);
 	}, [escolha]);
 
-	const lista = assentos(escolha.jogadores, escolha.longos, escolha.suaVez);
+	const lista = assentos(
+		escolha.jogadores,
+		escolha.longos,
+		escolha.suaVez,
+		escolha.voceLider,
+	);
 
 	return (
-		<main className="prototipo pp-tapete flex min-h-dvh flex-col gap-4 p-3 text-texto md:p-6">
+		<main className="prototipo pp-tapete flex h-dvh flex-col overflow-hidden p-2 text-texto md:p-4">
 			<Controles escolha={escolha} mudar={mudar} />
-			{escolha.tela === "mesa" ? (
-				<VersaoFeltro lista={lista} />
-			) : (
-				<LobbyFalso lista={lista} />
-			)}
+			{escolha.tela === "mesa" && <VersaoFeltro lista={lista} />}
+			{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
+			{escolha.tela === "cartas" && <Cartas />}
 		</main>
 	);
 }
@@ -75,24 +94,19 @@ function Controles({
 	mudar: (parte: Partial<Escolha>) => void;
 }) {
 	return (
-		<details className="bg-contorno p-2 text-detalhe">
-			<summary className="cursor-pointer">
-				Protótipo: Feltro · AAP-64 · Jersey 10
-			</summary>
+		<details className="fixed top-0 right-0 z-50 max-w-[22rem] bg-contorno/90 p-2 text-detalhe">
+			<summary className="cursor-pointer">Protótipo</summary>
 			<div className="mt-3 flex flex-col gap-3">
 				<Grupo titulo="Tela">
-					<Opcao
-						ativa={escolha.tela === "mesa"}
-						ao={() => mudar({ tela: "mesa" })}
-					>
-						Mesa
-					</Opcao>
-					<Opcao
-						ativa={escolha.tela === "lobby"}
-						ao={() => mudar({ tela: "lobby" })}
-					>
-						Lobby
-					</Opcao>
+					{TELAS.map((t) => (
+						<Opcao
+							key={t.id}
+							ativa={escolha.tela === t.id}
+							ao={() => mudar({ tela: t.id })}
+						>
+							{t.nome}
+						</Opcao>
+					))}
 				</Grupo>
 				<Grupo titulo="Jogadores">
 					{QUANTIDADES.map((n) => (
@@ -119,6 +133,20 @@ function Controles({
 					</Opcao>
 					<Opcao ativa={!escolha.suaVez} ao={() => mudar({ suaVez: false })}>
 						De outro
+					</Opcao>
+				</Grupo>
+				<Grupo titulo="Líder">
+					<Opcao
+						ativa={escolha.voceLider}
+						ao={() => mudar({ voceLider: true })}
+					>
+						Você
+					</Opcao>
+					<Opcao
+						ativa={!escolha.voceLider}
+						ao={() => mudar({ voceLider: false })}
+					>
+						Outro
 					</Opcao>
 				</Grupo>
 			</div>

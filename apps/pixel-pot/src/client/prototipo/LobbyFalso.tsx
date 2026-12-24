@@ -1,119 +1,114 @@
-import type { ReactNode } from "react";
-import { APRIMORAMENTOS, type Assento, dinheiro } from "./dados.ts";
+import { type ReactNode, useState } from "react";
+import { type Assento, dinheiro } from "./dados.ts";
 import { ANEIS, Botao, Moldura, Placa } from "./Kit.tsx";
-import {
-	Ampulheta,
-	Coroa,
-	IconeAposta,
-	IconeSaldo,
-	Medalhao,
-	Moeda,
-	Naipe,
-	Pote,
-} from "./Sprites.tsx";
+import { Icone, Medalhao } from "./Sprites.tsx";
 
 /**
  * O lobby feito das mesmas peças da mesa: cada bloco é uma mesinha de mogno
- * com filete de ouro e feltro, com o título numa placa; o catálogo vem em
- * cartas de baralho. Uma coluna no celular, duas no tablet e três no
- * notebook.
+ * com filete de ouro e feltro, com o título numa placa. Cabe na tela sem
+ * rolagem, com até 10 jogadores: uma coluna no celular, duas a partir do
+ * tablet. A coroa do líder vem sempre com a palavra "líder", para o
+ * significado ficar claro. O apelido se troca tocando no seu nome; a
+ * configuração completa do líder abre à parte (fora deste protótipo).
  */
 export function LobbyFalso({ lista }: { lista: Assento[] }) {
-	return (
-		<div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
-			<header className="flex items-end justify-center gap-3">
-				<Pote />
-				<h1 className="pp-texto-contorno font-titulo text-numero leading-none text-ouro-claro">
-					Pixel Pot
-				</h1>
-			</header>
+	const [trocando, setTrocando] = useState(false);
+	const eu = lista[0];
+	const lider = lista.find((a) => a.lider);
+	if (!eu) return null;
 
-			<div className="grid items-start gap-x-6 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
-				<div className="flex flex-col gap-4">
-					<Painel titulo="Convite">
+	return (
+		<div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 md:justify-center">
+			<h1 className="pp-texto-contorno text-center font-titulo text-titulo leading-none text-ouro-claro md:text-numero">
+				Pixel Pot
+			</h1>
+
+			<div className="grid min-h-0 flex-1 grid-cols-1 content-start items-start gap-x-6 gap-y-1 md:flex-none md:grid-cols-2">
+				<Painel titulo="Sala">
+					<div className="flex items-center gap-2">
 						<Moldura
 							aneis={ANEIS.carta}
 							raio={2}
-							fundo="var(--color-marfim)"
-							interior="flex flex-col gap-1 text-contorno"
+							fundo="var(--color-papel)"
+							espaco={2}
+							className="min-w-0 flex-1"
+							interior="text-contorno"
 						>
-							<span className="text-detalhe">Mande o link para o grupo</span>
-							<span className="break-all text-detalhe text-vermelho-sombra">
+							<span className="block truncate text-detalhe">
 								pixel-pot.enzomurayama.workers.dev/s/LKKhbKY59J2zqfg3sLQJlg
 							</span>
 						</Moldura>
 						<Botao>Copiar link</Botao>
-					</Painel>
-					<Painel titulo="Seu apelido">
-						<input
-							defaultValue={lista[0]?.apelido}
-							aria-label="Apelido"
-							className="pp-campo"
-						/>
-						<Botao cor="azul">Trocar apelido</Botao>
-					</Painel>
-					<Painel titulo="Configuração">
-						<Item icone={<IconeSaldo />} rotulo="saldo inicial">
+					</div>
+					<div className="grid grid-cols-3 gap-2">
+						<Regra icone={<Icone nome="saldo" />} rotulo="saldo inicial">
 							{dinheiro(1000)}
-						</Item>
-						<Item icone={<IconeAposta />} rotulo="valor mínimo">
+						</Regra>
+						<Regra icone={<Icone nome="moeda" />} rotulo="valor mínimo">
 							{dinheiro(10)}
-						</Item>
-						<Item icone={<Ampulheta />} rotulo="prazo do turno">
+						</Regra>
+						<Regra icone={<Icone nome="prazo" />} rotulo="prazo">
 							60 s
-						</Item>
-					</Painel>
-				</div>
+						</Regra>
+					</div>
+				</Painel>
 
 				<Painel titulo={`Jogadores · ${lista.length} de 10`}>
-					<ol className="flex flex-col gap-2">
+					<ol className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-1 lg:grid-cols-2">
 						{lista.map((a) => (
-							<li key={a.apelido} className="flex items-center gap-3">
+							<li key={a.apelido} className="flex min-w-0 items-center gap-2">
 								<Medalhao apelido={a.apelido} cor={a.cor} />
-								<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 break-words">
-									{a.apelido}
-									{a.voce && (
-										<span className="text-detalhe text-marfim-sombra">
-											(você)
+								<span className="flex min-w-0 flex-col gap-1 leading-none">
+									{a.voce ? (
+										<button
+											type="button"
+											onClick={() => setTrocando(true)}
+											className="truncate text-left text-detalhe text-ouro-claro underline md:text-corpo"
+										>
+											{a.apelido}
+										</button>
+									) : (
+										<span className="truncate text-detalhe md:text-corpo">
+											{a.apelido}
 										</span>
 									)}
-									{a.lider && <Coroa />}
+									{(a.lider || a.voce) && (
+										<span className="flex items-center gap-1 whitespace-nowrap text-detalhe text-marfim-sombra">
+											{a.lider && (
+												<>
+													<Icone nome="coroa" /> líder
+												</>
+											)}
+											{a.lider && a.voce && " · "}
+											{a.voce && "você"}
+										</span>
+									)}
 								</span>
 							</li>
 						))}
 					</ol>
 				</Painel>
-
-				<div className="flex flex-col gap-4 md:col-span-2 lg:col-span-1">
-					<Painel titulo="Aprimoramentos">
-						<div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">
-							{APRIMORAMENTOS.map((a, i) => (
-								<Moldura
-									key={a.nome}
-									aneis={ANEIS.carta}
-									raio={2}
-									fundo="var(--color-marfim)"
-									interior="flex flex-col gap-1 text-contorno"
-								>
-									<span className="flex items-center gap-2">
-										<Naipe tipo={i % 2 === 0 ? "copas" : "espadas"} />
-										<span className="flex-1 font-titulo text-corpo text-vermelho-sombra">
-											{a.nome}
-										</span>
-										<Moeda />
-										{dinheiro(a.preco)}
-									</span>
-									<p className="text-detalhe">{a.descricao}</p>
-								</Moldura>
-							))}
-						</div>
-					</Painel>
-				</div>
 			</div>
 
-			<Botao cor="verde" className="self-center px-10">
-				Começar jogo
-			</Botao>
+			<div className="flex shrink-0 justify-center gap-3">
+				{eu.lider ? (
+					<>
+						<Botao cor="cinza">Configurar</Botao>
+						<Botao cor="verde" className="px-8">
+							Começar jogo
+						</Botao>
+					</>
+				) : (
+					<Placa cor="cinza">esperando {lider?.apelido} começar</Placa>
+				)}
+			</div>
+
+			{trocando && (
+				<TrocarApelido
+					apelido={eu.apelido}
+					aoFechar={() => setTrocando(false)}
+				/>
+			)}
 		</div>
 	);
 }
@@ -133,7 +128,7 @@ function Painel({ titulo, children }: { titulo: string; children: ReactNode }) {
 	);
 }
 
-function Item({
+function Regra({
 	icone,
 	rotulo,
 	children,
@@ -143,12 +138,56 @@ function Item({
 	children: ReactNode;
 }) {
 	return (
-		<span className="flex items-center gap-3">
-			<span className="flex w-[calc(var(--u)*14)] justify-center">{icone}</span>
-			<span className="flex-1">{rotulo}</span>
-			<span className="font-numero text-titulo leading-none text-ouro-claro">
+		<span className="flex flex-col items-center gap-1 text-center leading-none">
+			<span className="flex items-center gap-1 font-numero text-corpo text-ouro-claro">
+				{icone}
 				{children}
 			</span>
+			<span className="whitespace-nowrap text-detalhe text-marfim-sombra">
+				{rotulo}
+			</span>
 		</span>
+	);
+}
+
+function TrocarApelido({
+	apelido,
+	aoFechar,
+}: {
+	apelido: string;
+	aoFechar: () => void;
+}) {
+	return (
+		<div
+			role="dialog"
+			aria-modal="true"
+			aria-label="Trocar apelido"
+			className="fixed inset-0 z-40 flex items-center justify-center bg-contorno/70 p-4"
+			onKeyDown={(e) => e.key === "Escape" && aoFechar()}
+		>
+			<Moldura
+				aneis={ANEIS.painel}
+				raio={6}
+				feltro
+				className="w-full max-w-md"
+				titulo={<Placa>Seu apelido</Placa>}
+				interior="flex flex-col gap-3"
+			>
+				<input
+					defaultValue={apelido}
+					aria-label="Apelido"
+					maxLength={16}
+					className="pp-campo"
+				/>
+				<div className="grid grid-cols-2 gap-3">
+					<Botao cor="cinza" onClick={aoFechar}>
+						Voltar
+					</Botao>
+					<Botao cor="azul" onClick={aoFechar}>
+						Trocar
+					</Botao>
+				</div>
+			</Moldura>
+		</div>
 	);
 }
