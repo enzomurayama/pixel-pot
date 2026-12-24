@@ -11,6 +11,19 @@ export type Evento = {
 	versao: number;
 };
 
+/** O prazo da limpeza da sala (SALA-13). */
+export type Limpeza = {
+	horario: number;
+	/**
+	 * Quando ele foi marcado, havia jogador conectado. Se no horário não há
+	 * mais, e nada avisou da saída, não se sabe desde quando a sala está vazia.
+	 */
+	comJogador: boolean;
+};
+
+/** Onde fica a limpeza, fora das três tabelas. */
+const CHAVE_LIMPEZA = "limpeza";
+
 /** Um token de sessão (SALA-08): token → id do jogador. */
 export type Sessao = { token: string; idJogador: string };
 
@@ -133,7 +146,23 @@ export class Persistencia {
 		});
 	}
 
-	/** Apaga tudo o que o Durable Object guardou, tabelas incluídas (ARQ-12). */
+	/**
+	 * SALA-13: quando a sala é apagada, se ninguém agir nem estiver conectado.
+	 * É um prazo só do servidor, fora do estado do engine; null numa sala que
+	 * ainda não o tem.
+	 */
+	lerLimpeza(): Limpeza | null {
+		return this.#storage.kv.get<Limpeza>(CHAVE_LIMPEZA) ?? null;
+	}
+
+	marcarLimpeza(limpeza: Limpeza): void {
+		this.#storage.kv.put(CHAVE_LIMPEZA, limpeza);
+	}
+
+	/**
+	 * Apaga tudo o que o Durable Object guardou, tabelas e alarme incluídos
+	 * (ARQ-12, SALA-13).
+	 */
 	async descartar(): Promise<void> {
 		await this.#storage.deleteAll();
 	}

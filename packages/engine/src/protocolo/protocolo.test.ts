@@ -51,10 +51,8 @@ describe("protocolo", () => {
 	it("a visão do engine passa no esquema da mensagem do servidor", () => {
 		const visao = visaoDoJogador(salaCom("Enzo"), "j1");
 
-		expect(esquemaMensagemServidor.parse({ tipo: "VISAO", visao })).toEqual({
-			tipo: "VISAO",
-			visao,
-		});
+		const mensagem = { tipo: "VISAO", agora: 1_000, visao };
+		expect(esquemaMensagemServidor.parse(mensagem)).toEqual(mensagem);
 	});
 
 	it("o erro leva um código conhecido", () => {

@@ -37,7 +37,9 @@ export function Mesa({
 	const { eu, outros } = assentosDe(visao, mesa);
 	const assentos = eu === null ? outros : [eu, ...outros];
 	const pote = { valor: mesa.pote, assentos };
-	const seuLugar = eu !== null && <SeuLugar eu={eu} />;
+	const seuLugar = eu !== null && (
+		<SeuLugar eu={eu} temTurno={mesa.vez !== null} />
+	);
 	useAperto(raiz);
 
 	return (

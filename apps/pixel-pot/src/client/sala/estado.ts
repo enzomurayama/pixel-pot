@@ -15,6 +15,13 @@ export type EstadoSala = {
 	idSala: string;
 	conexao: "conectando" | "aberta" | "reconectando";
 	visao: VisaoJogador | null;
+	/**
+	 * Quanto o relógio do servidor está à frente do deste aparelho, em ms: os
+	 * prazos da visão são horários do servidor.
+	 */
+	desvio: number;
+	/** O desvio é desta conexão, e não de uma anterior. */
+	desvioMedido: boolean;
 	/** A sala expirou (ARQ-12) ou nunca existiu: não há o que reconectar. */
 	indisponivel: "SALA_EXPIRADA" | "SALA_INEXISTENTE" | null;
 	/** O servidor tem outra versão do protocolo: recarregar (ARQ-10). */
@@ -42,6 +49,8 @@ export function estadoInicialSala(idSala: string): EstadoSala {
 		idSala,
 		conexao: "conectando",
 		visao: null,
+		desvio: 0,
+		desvioMedido: false,
 		// Um link com um id fora do formato nem tenta conectar.
 		indisponivel: esquemaIdSala.safeParse(idSala).success
 			? null
@@ -60,6 +69,7 @@ export function abriu(estado: EstadoSala, temToken: boolean): EstadoSala {
 		conexao: "aberta",
 		aguardandoAssento: temToken,
 		visaoDeVisitante: null,
+		desvioMedido: false,
 	};
 }
 
@@ -86,11 +96,20 @@ export function fechou(estado: EstadoSala, codigo: number): EstadoSala {
 export function receber(
 	estado: EstadoSala,
 	mensagem: MensagemServidor,
+	/** A hora deste aparelho quando a mensagem chegou. */
+	agora: number,
 ): EstadoSala {
 	switch (mensagem.tipo) {
 		case "VISAO": {
+			// Uma mensagem que demora (uma rede lenta, uma página parada no fundo)
+			// só diminui a medida: a maior da conexão é a mais certa.
+			const medido = mensagem.agora - agora;
+			const relogio = {
+				desvio: estado.desvioMedido ? Math.max(estado.desvio, medido) : medido,
+				desvioMedido: true,
+			};
 			if (estado.aguardandoAssento && mensagem.visao.eu === null) {
-				return { ...estado, visaoDeVisitante: mensagem.visao };
+				return { ...estado, ...relogio, visaoDeVisitante: mensagem.visao };
 			}
 			// Uma visão mais nova que a do comando pendente o resolve: ou ele foi
 			// aplicado, ou outro comando passou na frente e o dele será recusado.
@@ -99,6 +118,7 @@ export function receber(
 				mensagem.visao.versao > estado.pendente.versao;
 			return {
 				...estado,
+				...relogio,
 				visao: mensagem.visao,
 				pendente: resolvido ? null : estado.pendente,
 				aguardandoAssento: false,

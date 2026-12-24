@@ -11,7 +11,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 7;
+export const VERSAO_PROTOCOLO = 8;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -160,8 +160,15 @@ export const esquemaVisao = z.object({
 
 /** Servidor → cliente. */
 export const esquemaMensagemServidor = z.discriminatedUnion("tipo", [
-	/** A visão inteira de quem recebe, a cada mudança (ARQ-07). */
-	z.object({ tipo: z.literal("VISAO"), visao: esquemaVisao }),
+	/**
+	 * A visão inteira de quem recebe, a cada mudança (ARQ-07), com a hora do
+	 * servidor: os prazos da visão são dela, e não do relógio do celular.
+	 */
+	z.object({
+		tipo: z.literal("VISAO"),
+		agora: z.number().int(),
+		visao: esquemaVisao,
+	}),
 	/** Um comando recusado, só para quem o enviou. */
 	z.object({
 		tipo: z.literal("ERRO"),

@@ -77,7 +77,7 @@ export function conectarSala(idSala: string): () => void {
 			return;
 		}
 		efeitos(socket, idSala, lida.data);
-		useSala.setState((estado) => receber(estado, lida.data));
+		useSala.setState((estado) => receber(estado, lida.data, Date.now()));
 	});
 
 	return () => {

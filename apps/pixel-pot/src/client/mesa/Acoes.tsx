@@ -4,10 +4,11 @@ import {
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
 import { Botao, type CorBotao } from "../pecas/Botao.tsx";
+import { useTempoEsgotado } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { Aumentar } from "./Aumentar.tsx";
 import {
@@ -47,6 +48,13 @@ export function Acoes({
 }) {
 	const [aberto, setAberto] = useState<Aberto | null>(null);
 	const fechar = () => setAberto(null);
+	const esgotado = useTempoEsgotado();
+	// INA-03: se o tempo acaba com um modal aberto, vale a saída automática.
+	useEffect(() => {
+		if (esgotado) {
+			setAberto(null);
+		}
+	}, [esgotado]);
 
 	return (
 		<>
@@ -55,7 +63,7 @@ export function Acoes({
 					<Botao
 						key={rotulo}
 						cor={cor}
-						disabled={abrir === null}
+						disabled={abrir === null || esgotado}
 						onClick={() => setAberto(abrir)}
 						// Um valor longo não pode alargar a coluna.
 						className={cn("px-1", rotulo.length > 11 && "text-legenda")}
@@ -68,6 +76,7 @@ export function Acoes({
 				<Confirmacao
 					pedido={aberto.pedido}
 					bloqueado={bloqueado}
+					noTurno
 					aoFechar={fechar}
 				/>
 			)}

@@ -72,7 +72,7 @@ export function Alerta({
 	aoFechar,
 	children,
 }: {
-	placa: string;
+	placa: ReactNode;
 	aoFechar: () => void;
 	children: ReactNode;
 }) {

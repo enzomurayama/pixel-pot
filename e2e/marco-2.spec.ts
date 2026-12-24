@@ -721,3 +721,35 @@ test("LID-01: o líder eliminado não aposta mais, mas continua controlando a ro
 		),
 	);
 });
+
+test("INA-03: o tempo do turno acaba com o modal aberto, e o jogador sai da rodada", async ({
+	browser,
+}, { project }) => {
+	test.skip(project.name !== "celular", "a espera de um turno basta uma vez");
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo] = paginas as [Page];
+	await enzo.getByRole("button", { name: "Configurar" }).click();
+	const configurar = enzo.getByRole("dialog", { name: "Configurar" });
+	await configurar.getByLabel(/tempo/i).fill("15");
+	await configurar.getByRole("button", { name: "Salvar" }).click();
+	await expect(configurar).toHaveCount(0);
+	await confirmar(
+		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+		"Começar",
+	);
+
+	const lento = await daVez(paginas);
+	const seguinte = paginas.find((pagina) => pagina !== lento) as Page;
+	// O tempo corre para todos, e continua à vista no modal.
+	await expect(lento.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+	await expect(seguinte.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+	const modal = await abrirAcao(lento, "Passar", "Passar a vez?");
+	await expect(modal.getByRole("timer")).toHaveText(/^Faltam \d+ s$/);
+
+	await expect(modal).toHaveCount(0, { timeout: 20_000 });
+	await expect(lento.getByText("Você saiu da rodada")).toBeVisible();
+	// A vez passou, com o tempo inteiro de novo.
+	const outro = await daVez(paginas);
+	expect(outro).not.toBe(lento);
+	await expect(outro.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+});

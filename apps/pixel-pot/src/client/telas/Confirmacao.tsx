@@ -1,6 +1,7 @@
 import type { ComandoCliente } from "@pixel-pot/engine";
 import { AlertDialog } from "radix-ui";
 import type { ReactNode } from "react";
+import { Contador } from "../mesa/Contador.tsx";
 import { Botao, type CorBotao } from "../pecas/Botao.tsx";
 import { Alerta } from "../pecas/Dialogo.tsx";
 import { enviarComando } from "../sala/conexao.ts";
@@ -29,12 +30,15 @@ export type Pedido = {
 export function Confirmacao({
 	pedido,
 	bloqueado,
+	noTurno = false,
 	aoFechar,
 	children,
 }: {
 	pedido: Pedido;
 	/** Não dá para enviar agora. */
 	bloqueado: boolean;
+	/** Uma ação da vez, que tem hora para acabar. */
+	noTurno?: boolean;
 	aoFechar: () => void;
 	/** Os campos de um pedido que se ajusta antes de confirmar. */
 	children?: ReactNode;
@@ -47,7 +51,15 @@ export function Confirmacao({
 	}
 
 	return (
-		<Alerta placa="Confirmar" aoFechar={aoFechar}>
+		<Alerta
+			placa={
+				<span className="flex items-center gap-2">
+					Confirmar
+					{noTurno && <Contador />}
+				</span>
+			}
+			aoFechar={aoFechar}
+		>
 			<div className="flex flex-col gap-4 text-center deitado:gap-2">
 				<AlertDialog.Title className="texto-contorno text-balance text-ouro-claro text-titulo leading-none">
 					{titulo}
