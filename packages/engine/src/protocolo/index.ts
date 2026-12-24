@@ -2,7 +2,7 @@ import { z } from "zod";
 import { esquemaConfiguracao } from "../configuracao.ts";
 import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
-import { FASES } from "../estado.ts";
+import { esquemaResultadoRodada, FASES, MAXIMO_JOGADORES } from "../estado.ts";
 import type { VisaoJogador, VisaoMesa } from "../visao.ts";
 
 /*
@@ -11,7 +11,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 4;
+export const VERSAO_PROTOCOLO = 5;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -52,6 +52,13 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	z.object({ tipo: z.literal("AUMENTAR"), novoTotal: z.number() }),
 	z.object({ tipo: z.literal("MAXIMO") }),
 	z.object({ tipo: z.literal("SAIR") }),
+	z.object({ tipo: z.literal("INICIAR_RODADA_REAL") }),
+	z.object({
+		tipo: z.literal("DECLARAR_VENCEDORES"),
+		vencedores: z.array(z.string()).max(MAXIMO_JOGADORES),
+	}),
+	z.object({ tipo: z.literal("ANULAR_RODADA") }),
+	z.object({ tipo: z.literal("NOVA_PARTIDA") }),
 ]);
 
 /** Cliente → servidor. */
@@ -88,6 +95,7 @@ const codigosErro = [
 	"NAO_E_SUA_VEZ",
 	"ACAO_INDISPONIVEL",
 	"AUMENTO_INVALIDO",
+	"VENCEDOR_INVALIDO",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
 ] as const satisfies readonly CodigoErro[];
@@ -106,7 +114,7 @@ const esquemaVisaoMesa = z.object({
 			id: z.string(),
 			saldo: z.number(),
 			aposta: z.number(),
-			situacao: z.enum(["ATIVO", "SAIU"]),
+			situacao: z.enum(["ATIVO", "SAIU", "ELIMINADO"]),
 		}),
 	),
 	ordem: z.array(z.string()),
@@ -114,6 +122,8 @@ const esquemaVisaoMesa = z.object({
 	vez: z.string().nullable(),
 	teto: z.number(),
 	maiorAposta: z.number(),
+	ultimaRodada: esquemaResultadoRodada.nullable(),
+	vencedores: z.array(z.string()),
 }) satisfies z.ZodType<VisaoMesa>;
 
 export const esquemaVisao = z.object({

@@ -3,7 +3,8 @@ import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
 import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
-import { comecarJogo } from "./partida.ts";
+import { comecarJogo, novaPartida } from "./partida.ts";
+import { controlarRodadaReal } from "./rodada-real.ts";
 
 export type Resultado =
 	{ ok: true; estado: Estado } | { ok: false; erro: CodigoErro };
@@ -50,5 +51,11 @@ function executar(
 		case "MAXIMO":
 		case "SAIR":
 			return agir(estado, comando);
+		case "INICIAR_RODADA_REAL":
+		case "DECLARAR_VENCEDORES":
+		case "ANULAR_RODADA":
+			return controlarRodadaReal(estado, comando);
+		case "NOVA_PARTIDA":
+			return novaPartida(estado, comando);
 	}
 }

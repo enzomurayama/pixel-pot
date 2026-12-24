@@ -23,6 +23,8 @@ export type CodigoErro =
 	| "ACAO_INDISPONIVEL"
 	/** O novo total está fora dos limites do aumento (APO-07, APO-12). */
 	| "AUMENTO_INVALIDO"
+	/** Vencedor que não está na rodada, repetido, ou nenhum (VEN-03). */
+	| "VENCEDOR_INVALIDO"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
 	| "MENSAGEM_INVALIDA"
 	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */

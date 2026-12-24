@@ -56,26 +56,60 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 	const lider = estado.idLider ?? "";
 	const algum = estado.jogadores[valor % estado.jogadores.length]?.id ?? "";
 	switch (estado.fase) {
-		case "LOBBY":
+		case "LOBBY": {
+			const entrar: SemVersao = {
+				tipo: "ENTRAR",
+				idJogador: `j${estado.jogadores.length + 1}`,
+				apelido: `P${estado.jogadores.length + 1}`,
+			};
 			return [
+				...(estado.jogadores.length < MAXIMO_JOGADORES ? [entrar] : []),
 				{ tipo: "COMECAR_JOGO", idJogador: lider },
+				{
+					tipo: "CONFIGURAR_SALA",
+					idJogador: lider,
+					configuracao: {
+						valorMinimo: 5,
+						saldoInicial: 6 + (valor % 60),
+						tempoTurno: 30,
+					},
+				},
 				{
 					tipo: "TROCAR_APELIDO",
 					idJogador: algum,
 					apelido: `${algum}-${valor % 1_000}`,
 				},
 			];
+		}
 		case "APOSTAS":
 			return apostasPossiveis(estado, valor);
 		case "AGUARDANDO_RODADA_REAL":
-		case "LIQUIDACAO":
-			return [];
+			return [{ tipo: "INICIAR_RODADA_REAL", idJogador: lider }];
+		case "RODADA_REAL": {
+			const ativos =
+				estado.mesa?.rodada?.participantes.filter(({ saiu }) => !saiu) ?? [];
+			const um = ativos.slice(valor % ativos.length).slice(0, 1);
+			const alguns = ativos.filter((_, i) => (valor >> i) % 2 === 1);
+			const vencer = (lista: { id: string }[]): SemVersao => ({
+				tipo: "DECLARAR_VENCEDORES",
+				idJogador: lider,
+				vencedores: lista.map(({ id }) => id),
+			});
+			return [
+				vencer(um),
+				vencer(um),
+				vencer(alguns.length > 0 ? alguns : um),
+				{ tipo: "ANULAR_RODADA", idJogador: lider },
+			];
+		}
+		case "FIM":
+			return [{ tipo: "NOVA_PARTIDA", idJogador: lider }];
 	}
 }
 
 /** As ações que a pré-visualização promete a quem tem a vez (CONF-03). */
 function apostasPossiveis(estado: Estado, valor: number): SemVersao[] {
-	const idJogador = estado.mesa?.rodada.vez ?? "";
+	const idJogador = estado.mesa?.rodada?.vez ?? "";
 	const acoes = acoesDeAposta(visaoDoJogador(estado, idJogador));
 	if (acoes === null) {
 		throw new Error("ninguém tem a vez nas apostas");

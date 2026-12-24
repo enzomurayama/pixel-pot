@@ -1,6 +1,12 @@
 import type { Configuracao } from "./configuracao.ts";
 import type { CorFicha } from "./cores.ts";
-import type { Estado, Fase, IdJogador, Mesa } from "./estado.ts";
+import type {
+	Estado,
+	Fase,
+	IdJogador,
+	Mesa,
+	ResultadoRodada,
+} from "./estado.ts";
 import { maiorApostaDa, poteDa } from "./mesa.ts";
 
 export type VisaoLugar = {
@@ -8,16 +14,19 @@ export type VisaoLugar = {
 	saldo: number;
 	/** O total apostado na fase de apostas, sem o ante (APO-12). */
 	aposta: number;
-	/** SAIU: não está mais na rodada atual. */
-	situacao: "ATIVO" | "SAIU";
+	/** SAIU da rodada atual, ou ELIMINADO da partida. */
+	situacao: "ATIVO" | "SAIU" | "ELIMINADO";
 };
 
 export type VisaoMesa = {
-	/** O número da rodada na partida, a partir de 1. */
+	/** O número da rodada na partida, a partir de 1; no FIM, o da última. */
 	rodada: number;
 	/** Na ordem sorteada, em que todos se sentam (ORD-01). */
 	lugares: VisaoLugar[];
-	/** A ordem de ação desta rodada: o primeiro age primeiro (ORD-03). */
+	/**
+	 * A ordem de ação desta rodada: o primeiro age primeiro (ORD-03). Vazia
+	 * no FIM.
+	 */
 	ordem: IdJogador[];
 	pote: number;
 	/** De quem é a vez nas apostas; null fora delas. */
@@ -25,6 +34,10 @@ export type VisaoMesa = {
 	/** O máximo da aposta de cada um nesta rodada (APO-07). */
 	teto: number;
 	maiorAposta: number;
+	/** Como acabou a rodada anterior; null na primeira. */
+	ultimaRodada: ResultadoRodada | null;
+	/** Os vencedores da partida; vazio até o FIM (ELI-01, ELI-08). */
+	vencedores: IdJogador[];
 };
 
 export type VisaoJogador = {
@@ -68,22 +81,34 @@ export function visaoDoJogador(
 	};
 }
 
-function visaoDaMesa({ lugares, rodada }: Mesa): VisaoMesa {
+function visaoDaMesa({
+	lugares,
+	rodada,
+	ultimaRodada,
+	vencedores,
+}: Mesa): VisaoMesa {
+	const participantes = rodada?.participantes ?? [];
 	return {
-		rodada: rodada.numero,
-		lugares: lugares.map(({ id, saldo }) => {
-			const participante = rodada.participantes.find((p) => p.id === id);
+		rodada: rodada?.numero ?? ultimaRodada?.numero ?? 1,
+		lugares: lugares.map(({ id, saldo, eliminado }) => {
+			const participante = participantes.find((p) => p.id === id);
 			return {
 				id,
 				saldo,
 				aposta: participante?.aposta ?? 0,
-				situacao: participante?.saiu === false ? "ATIVO" : "SAIU",
+				situacao: eliminado
+					? "ELIMINADO"
+					: participante?.saiu
+						? "SAIU"
+						: "ATIVO",
 			};
 		}),
-		ordem: rodada.participantes.map(({ id }) => id),
-		pote: poteDa(rodada),
-		vez: rodada.vez,
-		teto: rodada.teto,
-		maiorAposta: maiorApostaDa(rodada),
+		ordem: participantes.map(({ id }) => id),
+		pote: rodada === null ? 0 : poteDa(rodada),
+		vez: rodada?.vez ?? null,
+		teto: rodada?.teto ?? 0,
+		maiorAposta: rodada === null ? 0 : maiorApostaDa(rodada),
+		ultimaRodada,
+		vencedores,
 	};
 }

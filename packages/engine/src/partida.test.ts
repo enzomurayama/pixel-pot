@@ -15,6 +15,7 @@ import {
 	mesaDe,
 	ordemDe,
 	partidaDe,
+	rodadaDe,
 	salaCom,
 	salaDe,
 	saldoDe,
@@ -228,7 +229,7 @@ describe("APO-11 ante", () => {
 		expect(mesaDe(estado).lugares.map(({ saldo }) => saldo)).toEqual([
 			975, 975, 975, 975,
 		]);
-		expect(poteDa(mesaDe(estado).rodada)).toBe(100);
+		expect(poteDa(rodadaDe(estado))).toBe(100);
 	});
 
 	it("APR-07: o ante nunca deixa o saldo negativo, nem com o menor saldo inicial", () => {

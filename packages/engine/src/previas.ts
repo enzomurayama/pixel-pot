@@ -1,6 +1,7 @@
 import { type LimitesDoAumento, limitesDoAumento } from "./apostas.ts";
 import type { Configuracao } from "./configuracao.ts";
-import type { IdJogador } from "./estado.ts";
+import type { IdJogador, Valor } from "./estado.ts";
+import { dividirPote, fecharRodada } from "./liquidacao.ts";
 import type { VisaoJogador } from "./visao.ts";
 
 /*
@@ -83,4 +84,72 @@ export function acoesDeAposta(
 		maximo: maximo && { ...maximo, allIn: maximo.saldo === 0 },
 		sair: semPagar,
 	};
+}
+
+/** Como fica cada um depois da liquidação. */
+export type SaldoDaLiquidacao = SaldoPrevisto & {
+	/** Quanto recebe: a parte do pote ou, na anulação, a devolução. */
+	recebe: number;
+	/** Fica abaixo do valor mínimo e sai da partida (ELI-01). */
+	eliminado: boolean;
+};
+
+/**
+ * O saldo de cada um depois de declarar estes vencedores (VEN-02, VEN-04).
+ * Se a partida continua, já com o ante da próxima rodada pago, que é cobrado
+ * no mesmo comando.
+ */
+export function previaDeclararVencedores(
+	visao: Pick<VisaoJogador, "mesa" | "configuracao">,
+	vencedores: readonly IdJogador[],
+): SaldoDaLiquidacao[] {
+	const { mesa } = visao;
+	return mesa === null || vencedores.length === 0
+		? []
+		: previaDaLiquidacao(visao, dividirPote(mesa.pote, vencedores, mesa.ordem));
+}
+
+/** O saldo de cada um depois de anular a rodada (VEN-06), como acima. */
+export function previaAnularRodada(
+	visao: Pick<VisaoJogador, "mesa" | "configuracao">,
+): SaldoDaLiquidacao[] {
+	const { mesa, configuracao } = visao;
+	const apostas = (mesa?.lugares ?? []).filter(({ id }) =>
+		mesa?.ordem.includes(id),
+	);
+	return previaDaLiquidacao(
+		visao,
+		apostas.map(({ id, aposta }) => ({
+			id,
+			valor: configuracao.valorMinimo + aposta,
+		})),
+	);
+}
+
+function previaDaLiquidacao(
+	{ mesa, configuracao }: Pick<VisaoJogador, "mesa" | "configuracao">,
+	recebidos: readonly Valor[],
+): SaldoDaLiquidacao[] {
+	if (mesa === null) {
+		return [];
+	}
+	const { valorMinimo } = configuracao;
+	const { saldos, eliminados, proximaOrdem } = fecharRodada(
+		{
+			lugares: mesa.lugares.map(({ id, saldo, situacao }) => ({
+				id,
+				saldo,
+				eliminado: situacao === "ELIMINADO",
+			})),
+			ordem: mesa.ordem,
+			valorMinimo,
+		},
+		recebidos,
+	);
+	return saldos.map(({ id, saldo }) => ({
+		id,
+		saldo: proximaOrdem.includes(id) ? saldo - valorMinimo : saldo,
+		recebe: recebidos.find((recebido) => recebido.id === id)?.valor ?? 0,
+		eliminado: eliminados.includes(id),
+	}));
 }
