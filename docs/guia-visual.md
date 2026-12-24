@@ -1,6 +1,6 @@
 # Guia visual do Pixel Pot
 
-**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). No protótipo visual (E-06, em andamento), o dono escolheu a paleta **AAP-64** e a fonte **Jersey 10** e tomou as decisões da [seção 8](#8-decisões-do-protótipo-visual-e-06), que valem sobre o resto deste guia onde os dois divergirem. Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). O app de verdade usa cores provisórias no `tema.css` até a E-13 aplicar as finais (VIS-04).
+**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). No protótipo visual (E-06, concluído em 24/12/2026), o dono escolheu a paleta **AAP-64** e a fonte **Jersey 10** e tomou as decisões da [seção 8](#8-decisões-do-protótipo-visual-e-06), que valem sobre o resto deste guia onde os dois divergirem. Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). O app de verdade usa cores provisórias no `tema.css` até a E-13 aplicar as finais (VIS-04).
 
 Este guia fixa um só padrão para toda a arte e todas as telas: referências, paleta e fonte, a grade dos sprites, o layout da mesa, as regras de estilo e as decisões do protótipo. As regras citadas pelos IDs estão na [especificação](especificacao-projeto.md), seção 11.
 
@@ -136,9 +136,9 @@ Valem para toda a arte: sprites, ícones, efeitos e telas.
 
 - A paleta: decidida, a AAP-64 (seção 2).
 - A fonte: decidida, a Jersey 10 (seção 3).
-- O layout de cada tela no celular, no tablet e no notebook: decididos os pontos de quebra, a escala dos sprites e o lugar da barra de ações e a disposição dos outros jogadores, ao redor, na borda da mesa (seções 4, 5 e 8).
+- O layout de cada tela no celular, no tablet e no notebook: decididos os pontos de quebra, a escala dos sprites, o lugar da barra de ações e a disposição dos outros jogadores, ao redor, na borda da mesa (seções 4, 5 e 8).
 - Os ajustes deste guia que o protótipo mostrar, registrados na seção 8 e na VIS-05.
-- Falta o dono testar a página no celular com os amigos.
+- O teste do dono: a página testada no celular com os amigos em 24/12/2026.
 
 ## 8. Decisões do protótipo visual (E-06)
 
