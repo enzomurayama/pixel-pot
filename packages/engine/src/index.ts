@@ -1,19 +1,30 @@
 export { aplicar, type Resultado } from "./aplicar.ts";
 export type { Comando, Contexto } from "./comandos.ts";
+export {
+	CONFIGURACAO_PADRAO,
+	type Configuracao,
+	esquemaConfiguracao,
+	FAIXAS_CONFIGURACAO,
+	saldoInicialCurto,
+	saldoInicialPadrao,
+} from "./configuracao.ts";
 export { CORES_FICHA, type CorFicha } from "./cores.ts";
 export type { CodigoErro } from "./erros.ts";
 export {
 	type Estado,
 	esquemaEstado,
 	estadoInicial,
+	type Fase,
 	type IdJogador,
 	type Jogador,
 	MAXIMO_JOGADORES,
+	MINIMO_CONECTADOS,
 	TAMANHO_MAXIMO_APELIDO,
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
 export { apelidoValido } from "./lobby.ts";
 export { proximoPrazo } from "./prazos.ts";
+export { previaComecarJogo, type SaldoPrevisto } from "./previas.ts";
 export {
 	CODIGO_FECHAMENTO,
 	type ComandoCliente,
@@ -27,4 +38,4 @@ export {
 	PARAMETRO_VERSAO,
 	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
-export { type VisaoJogador, visaoDoJogador } from "./visao.ts";
+export { type VisaoJogador, type VisaoMesa, visaoDoJogador } from "./visao.ts";

@@ -6,6 +6,8 @@ export type Evento = {
 	comando: Comando;
 	agora: number;
 	semente: number;
+	/** O número da partida depois do comando; 0 antes da primeira (SALA-14). */
+	partida: number;
 	versao: number;
 };
 
@@ -30,7 +32,6 @@ export class Persistencia {
 		sql.exec(
 			"CREATE TABLE IF NOT EXISTS estado (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
 		);
-		// A partida entra no log quando houver partidas (E-12); 0 é o lobby.
 		sql.exec(
 			"CREATE TABLE IF NOT EXISTS eventos (seq INTEGER PRIMARY KEY AUTOINCREMENT, id_comando TEXT NOT NULL UNIQUE, comando TEXT NOT NULL, agora INTEGER NOT NULL, semente INTEGER NOT NULL, partida INTEGER NOT NULL, versao INTEGER NOT NULL)",
 		);
@@ -112,11 +113,12 @@ export class Persistencia {
 				JSON.stringify(estado),
 			);
 			sql.exec(
-				"INSERT INTO eventos (id_comando, comando, agora, semente, partida, versao) VALUES (?, ?, ?, ?, 0, ?)",
+				"INSERT INTO eventos (id_comando, comando, agora, semente, partida, versao) VALUES (?, ?, ?, ?, ?, ?)",
 				evento.idComando,
 				JSON.stringify(evento.comando),
 				evento.agora,
 				evento.semente,
+				evento.partida,
 				evento.versao,
 			);
 			if (sessao !== undefined) {

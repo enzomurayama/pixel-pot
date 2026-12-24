@@ -1,4 +1,5 @@
 import type { Comando, Contexto } from "./comandos.ts";
+import { esquemaConfiguracao } from "./configuracao.ts";
 import { CORES_FICHA, type CorFicha } from "./cores.ts";
 import type { CodigoErro } from "./erros.ts";
 import {
@@ -55,6 +56,10 @@ export function entrar(
 	comando: Extract<Comando, { tipo: "ENTRAR" }>,
 	contexto: Contexto,
 ): ResultadoLobby {
+	// SALA-07: a sala é travada durante a partida.
+	if (estado.fase !== "LOBBY") {
+		return "SALA_TRAVADA";
+	}
 	if (estado.jogadores.some((jogador) => jogador.id === comando.idJogador)) {
 		return "JOGADOR_JA_SENTADO";
 	}
@@ -84,6 +89,10 @@ export function trocarApelido(
 	if (!estado.jogadores.some((jogador) => jogador.id === comando.idJogador)) {
 		return "JOGADOR_INEXISTENTE";
 	}
+	// SALA-02: o apelido não muda durante a partida.
+	if (estado.fase !== "LOBBY") {
+		return "FORA_DA_FASE";
+	}
 	const apelido = normalizar(comando.apelido);
 	if (!apelidoValido(apelido)) {
 		return "APELIDO_INVALIDO";
@@ -97,4 +106,22 @@ export function trocarApelido(
 			jogador.id === comando.idJogador ? { ...jogador, apelido } : jogador,
 		),
 	};
+}
+
+/** SALA-04 a SALA-06 e SALA-15: o líder define a configuração no lobby. */
+export function configurarSala(
+	estado: Estado,
+	comando: Extract<Comando, { tipo: "CONFIGURAR_SALA" }>,
+): ResultadoLobby {
+	if (comando.idJogador !== estado.idLider) {
+		return "SO_O_LIDER";
+	}
+	if (estado.fase !== "LOBBY") {
+		return "FORA_DA_FASE";
+	}
+	const configuracao = esquemaConfiguracao.safeParse(comando.configuracao);
+	if (!configuracao.success) {
+		return "CONFIGURACAO_INVALIDA";
+	}
+	return { ...estado, configuracao: configuracao.data };
 }

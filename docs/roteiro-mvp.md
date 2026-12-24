@@ -412,7 +412,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - O fast-check entra aqui: o gerador de sequências de comandos válidos e as três propriedades da seção 3 (dinheiro total constante, saldo ≥ 0 e determinismo).
 - **Fora:** apostas (E-14); custo da votação (E-23); catálogo e fase de compras (E-28, E-30); formulário (E-13).
 - **Pronto quando:** os itens comuns das PRs do `engine`, com as três propriedades passando, e um teste do Durable Object com o número da partida no log e o visitante sem a mesa.
-- **Status:** em andamento
+- **Status:** concluída ([PR #11](https://github.com/enzomurayama/pixel-pot/pull/11))
 
 ### E-14 · Apostas no `engine`
 

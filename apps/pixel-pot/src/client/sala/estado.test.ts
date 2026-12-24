@@ -1,4 +1,8 @@
-import { CODIGO_FECHAMENTO, type VisaoJogador } from "@pixel-pot/engine";
+import {
+	CODIGO_FECHAMENTO,
+	CONFIGURACAO_PADRAO,
+	type VisaoJogador,
+} from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
 	abriu,
@@ -21,6 +25,8 @@ function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 		eu: null,
 		idLider: null,
 		jogadores: [],
+		configuracao: CONFIGURACAO_PADRAO,
+		mesa: null,
 		...campos,
 	};
 }
@@ -143,11 +149,9 @@ describe("estado da sala no cliente", () => {
 	);
 
 	it("o visitante durante a partida vê só 'partida em andamento'", () => {
-		// A fase da partida chega na E-12; aqui ela é simulada.
-		const emPartida = { fase: "PARTIDA" } as unknown as Partial<VisaoJogador>;
-
-		expect(telaDaSala(comVisao(emPartida))).toBe("partida-em-andamento");
-		expect(telaDaSala(comVisao({ ...emPartida, eu: "j1" }))).toBe("lobby");
+		expect(telaDaSala(comVisao({ fase: "APOSTAS" }))).toBe(
+			"partida-em-andamento",
+		);
 	});
 
 	it("um id com escape cortado começa como sala inexistente", () => {

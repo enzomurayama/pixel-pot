@@ -9,6 +9,15 @@ export type CodigoErro =
 	| "SALA_CHEIA"
 	| "JOGADOR_JA_SENTADO"
 	| "JOGADOR_INEXISTENTE"
+	/** A sala está em partida e não aceita entradas (SALA-07). */
+	| "SALA_TRAVADA"
+	/** O comando não vale na fase atual. */
+	| "FORA_DA_FASE"
+	/** O comando é só do líder. */
+	| "SO_O_LIDER"
+	| "CONFIGURACAO_INVALIDA"
+	/** Faltam jogadores conectados para começar o jogo (SALA-11). */
+	| "POUCOS_CONECTADOS"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
 	| "MENSAGEM_INVALIDA"
 	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */

@@ -1,3 +1,4 @@
+import type { Configuracao } from "./configuracao.ts";
 import type { IdJogador } from "./estado.ts";
 
 /**
@@ -5,14 +6,12 @@ import type { IdJogador } from "./estado.ts";
  * ENTRAR, o id novo do assento), e a versao é a do estado que o cliente via
  * (CONF-04). O próprio comando aplicado é o evento do log (ARQ-04).
  */
-export type Comando =
-	| { tipo: "ENTRAR"; idJogador: IdJogador; apelido: string; versao: number }
-	| {
-			tipo: "TROCAR_APELIDO";
-			idJogador: IdJogador;
-			apelido: string;
-			versao: number;
-	  };
+export type Comando = { idJogador: IdJogador; versao: number } & (
+	| { tipo: "ENTRAR"; apelido: string }
+	| { tipo: "TROCAR_APELIDO"; apelido: string }
+	| { tipo: "CONFIGURAR_SALA"; configuracao: Configuracao }
+	| { tipo: "COMECAR_JOGO" }
+);
 
 /**
  * O que só o servidor sabe e passa em todo comando: o horário, quem está

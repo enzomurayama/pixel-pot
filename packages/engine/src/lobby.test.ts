@@ -180,7 +180,6 @@ describe("VIS-07 cor de ficha sorteada ao entrar", () => {
 						tipo: "ENTRAR",
 						idJogador: `j${i + 1}`,
 						apelido: `P${i + 1}`,
-						versao: estado.versao,
 					},
 					{ ...contexto, semente: semente + i * 7_919 },
 				),
@@ -213,7 +212,7 @@ describe("VIS-07 cor de ficha sorteada ao entrar", () => {
 		const antes = salaSorteada(3, 7);
 		const depois = aceito(
 			antes,
-			{ tipo: "ENTRAR", idJogador: "j9", apelido: "Zé", versao: antes.versao },
+			{ tipo: "ENTRAR", idJogador: "j9", apelido: "Zé" },
 			{ ...contexto, semente: 99 },
 		);
 

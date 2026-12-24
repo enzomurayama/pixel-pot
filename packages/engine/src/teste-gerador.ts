@@ -1,0 +1,105 @@
+import * as fc from "fast-check";
+import type { Contexto } from "./comandos.ts";
+import type { Configuracao } from "./configuracao.ts";
+import { type Estado, estadoInicial, MAXIMO_JOGADORES } from "./estado.ts";
+import { aceito, type SemVersao } from "./teste-util.ts";
+
+/*
+ * O gerador das propriedades (seção 3 do roteiro): partidas inteiras, com
+ * comandos sempre válidos. Cada passo é um par de números sorteados pelo
+ * fast-check; quem os traduz num comando é `comandosPossiveis`, a partir do
+ * estado em que a partida está. Assim, tirar um passo do meio (o
+ * contraexemplo reduzido) ainda dá uma partida válida.
+ *
+ * Cada etapa que acrescenta comandos ou tipos de efeito acrescenta aqui.
+ */
+
+type Passo = { escolha: number; valor: number; semente: number };
+
+export type Roteiro = {
+	jogadores: number;
+	configuracao: Configuracao;
+	passos: Passo[];
+};
+
+/** Saldos pequenos perto do mínimo, para as partidas chegarem ao fim. */
+const configuracoes: fc.Arbitrary<Configuracao> = fc
+	.record({
+		valorMinimo: fc.integer({ min: 1, max: 50 }),
+		vezes: fc.integer({ min: 1, max: 12 }),
+		resto: fc.nat({ max: 49 }),
+		tempoTurno: fc.integer({ min: 15, max: 180 }),
+	})
+	.map(({ valorMinimo, vezes, resto, tempoTurno }) => ({
+		valorMinimo,
+		saldoInicial: valorMinimo * vezes + 1 + (resto % valorMinimo),
+		tempoTurno,
+	}));
+
+export const roteiros: fc.Arbitrary<Roteiro> = fc.record({
+	jogadores: fc.integer({ min: 2, max: MAXIMO_JOGADORES }),
+	configuracao: configuracoes,
+	passos: fc.array(
+		fc.record({
+			escolha: fc.nat(),
+			valor: fc.nat(),
+			semente: fc.integer({ min: 0, max: 2 ** 32 - 1 }),
+		}),
+		{ maxLength: 80, size: "max" },
+	),
+});
+
+/** Os comandos que o engine tem de aceitar no estado atual. */
+function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
+	const lider = estado.idLider ?? "";
+	const algum = estado.jogadores[valor % estado.jogadores.length]?.id ?? "";
+	switch (estado.fase) {
+		case "LOBBY":
+			return [
+				{ tipo: "COMECAR_JOGO", idJogador: lider },
+				{
+					tipo: "TROCAR_APELIDO",
+					idJogador: algum,
+					apelido: `${algum}-${valor % 1_000}`,
+				},
+			];
+		case "APOSTAS":
+			return [];
+	}
+}
+
+/** Um comando aplicado, com o contexto, para repetir a partida igual. */
+export type Aplicado = { comando: SemVersao; contexto: Contexto };
+
+/**
+ * Joga o roteiro inteiro e devolve cada estado por que a partida passou e os
+ * comandos aplicados. Um comando possível recusado pelo engine é um erro.
+ */
+export function jogar({ jogadores, configuracao, passos }: Roteiro) {
+	const estados: Estado[] = [estadoInicial("sala-1")];
+	const aplicados: Aplicado[] = [];
+	const atual = () => estados.at(-1) as Estado;
+	const aplicarUm = (comando: SemVersao, semente: number) => {
+		const contexto: Contexto = {
+			agora: 1_000 + aplicados.length,
+			conectados: atual().jogadores.map(({ id }) => id),
+			semente,
+		};
+		estados.push(aceito(atual(), comando, contexto));
+		aplicados.push({ comando, contexto });
+	};
+
+	for (let i = 1; i <= jogadores; i++) {
+		aplicarUm({ tipo: "ENTRAR", idJogador: `j${i}`, apelido: `P${i}` }, i);
+	}
+	aplicarUm({ tipo: "CONFIGURAR_SALA", idJogador: "j1", configuracao }, 0);
+	aplicarUm({ tipo: "COMECAR_JOGO", idJogador: "j1" }, passos.length);
+	for (const { escolha, valor, semente } of passos) {
+		const possiveis = comandosPossiveis(atual(), valor);
+		const comando = possiveis[escolha % possiveis.length];
+		if (comando !== undefined) {
+			aplicarUm(comando, semente);
+		}
+	}
+	return { estados, aplicados };
+}
