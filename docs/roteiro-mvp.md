@@ -60,7 +60,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 - **pendente:** ninguém começou.
 - **em andamento:** ao começar, o agente faz na `main` o commit `docs(roteiro): start E-xx`, que muda o Status, e faz o push dele. Esse commit reserva a etapa, para outra sessão não pegar a mesma.
-- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado.
+- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. No Marco 2, o Status pode trazer "conferência do dono pendente" (seção 2.7), e a etapa conta como concluída para quem depende dela.
 
 ### 2.5 Fluxo de uma etapa PR
 
@@ -68,7 +68,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
-3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas.
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma do Marco 2, o agente faz este passo (seção 2.7).
 4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
 
 ### 2.6 Itens comuns do "Pronto quando"
@@ -80,6 +80,8 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
   - a cobertura do `engine` é de pelo menos 90% de linhas e de ramos;
   - toda regra do campo Regras e toda linha da seção 7 da especificação que a etapa cobre tem teste, com o ID no nome (conferido com `grep` na revisão);
   - se o formato do `Estado` mudou, o `VERSAO_ESQUEMA` subiu;
+  - se as mensagens mudaram de um jeito que o cliente anterior não entende (uma fase nova, por exemplo), a `VERSAO_PROTOCOLO` subiu;
+  - cada comando novo dos jogadores está no `esquemaComandoCliente`, e os campos e as pré-visualizações que o Escopo promete às telas estão na `visaoDoJogador`, no `esquemaVisao` e nas exportações do `engine`. O cliente só tem a visão, então uma pré-visualização é uma função pura sobre a visão, não sobre o `Estado`;
   - cada código de erro novo tem mensagem em português no `Record<CodigoErro, string>` do cliente, se ele já existir (E-11);
   - a partir da E-12, o gerador do fast-check cobre os comandos e os tipos de efeito novos, e as propriedades passam;
   - nenhum `Math.random()`, `Date.now()` ou texto em português dentro do `engine`.
@@ -87,13 +89,23 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 - **Toda PR com tela** (a partir da E-13): nenhuma cor literal nos componentes (`grep`); a arte só entra pelo gerador e pelo `<Sprite>` da E-47, sem sprite em SVG ou em CSS solto; o visual segue o `docs/guia-visual.md`, conferido pelo dono no celular; a tela funciona no celular, no tablet e no notebook (VIS-02), conferida pelo dono no deploy (um tablet pode ser a emulação do navegador) e, a partir da E-46, pelo teste do marco nos três viewports; a seção "How to verify on the deploy" da PR diz o que olhar.
 - **Toda etapa que fecha um marco:** o teste de ponta a ponta do marco (seção 3) passa no CI.
 
+### 2.7 Execução autônoma do Marco 2
+
+Decidida pelo dono em 24/12/2026. Vale só para as etapas da E-48 à E-21 e prevalece sobre as seções 2.4 e 2.5 onde divergirem.
+
+- **Fluxo único:** uma etapa por vez, na ordem do arquivo, sem paralelismo: E-48, E-46, E-12, E-14, E-16, E-18, E-20, E-47, E-13, E-49, E-15, E-17, E-19 e E-21. O `engine` vem antes da E-47, para um problema nos sprites não travar as regras do jogo.
+- **Entrega pelo agente:** com o `pnpm check` e o `/code-review` resolvidos, o agente faz o push da branch, abre a PR, espera o `check` do CI passar e mescla. Nunca mescla com o `check` vermelho ou pendente, nem contorna o ruleset (`--admin`). A etapa seguinte só começa depois que o `check` e o `deploy` da `main` passarem.
+- **Conferência do dono:** os itens que pedem o dono, um aparelho ou o deploy não travam a etapa. Ela fica "concluída (link da PR; conferência do dono pendente: …)", com os itens que faltam, e na PR eles ficam desmarcados. O agente confere antes o que der pelo Playwright e por capturas de tela. O dono confere tudo antes da E-22.
+- **Regra de parada:** se uma etapa não passa, ou esbarra em algo que os documentos não decidem, o agente não inventa e não mescla: registra o motivo ou a pergunta no Status ("em andamento (parada: …)"), num commit de documentação na `main`, e segue para a próxima etapa que não dependa dela. Se não houver nenhuma, ou se a `main` quebrar e ele não conseguir consertar, para.
+- **Antes de começar, o dono:** instala o WebKit do Playwright e as dependências dele, que pedem senha: `pnpm --filter @pixel-pot/e2e exec playwright install --with-deps webkit`.
+
 ## 3. Estratégia de testes
 
 - **Camadas:** o `engine` tem testes de exemplo e de propriedade (Vitest e fast-check); o Durable Object é testado no runtime real (`@cloudflare/vitest-plugin`); o ponta a ponta usa o Playwright. O cliente não tem testes de componente: a lógica do store e dos seletores fica em funções testadas com Vitest puro, e as telas ficam com o Playwright.
 - **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
-- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total é constante, nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
+- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total de cada partida é constante (a soma dos saldos e do pote e, a partir da E-20, do dinheiro que saiu do jogo por eliminação manual ou remoção), nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
 - **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
-- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes:
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21:
 
   | Marco | Teste | Etapa |
   |---|---|---|
@@ -113,7 +125,7 @@ Cada etapa lista só o que é dela. Além disso, valem sempre:
 | Marco | Ao fim dele | Etapas | Fecha com |
 |---|---|---|---|
 | 1. Esqueleto no ar | Criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev` | E-01 a E-11 | E-11 |
-| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 a E-48 | E-22 (partida de teste 1) |
+| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 a E-49 | E-22 (partida de teste 1) |
 | 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
 | 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
 | 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
@@ -340,7 +352,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - As telas de sala expirada (ARQ-12 e `SALA_INEXISTENTE`), de recarga por versão incompatível (ARQ-10) e de partida em andamento (visitante).
   - O `Record<CodigoErro, string>` com as mensagens em português de todos os códigos existentes; um código sem tradução quebra o `tsc`. O erro aparece num toast, só para quem enviou o comando.
   - O Playwright entra aqui (pasta `e2e/`), no job `check`, só com Chromium, viewport de celular e vários contextos, com o teste do Marco 1.
-- **Fora:** configuração da sala e mesa, paleta e fonte finais (E-13).
+- **Fora:** configuração da sala e mesa, paleta e fonte finais (E-13 e E-49).
 - **Pronto quando:**
   - o teste do Marco 1 passa no CI: dois contextos, criar a sala, entrar com o apelido, ver o lobby;
   - no deploy: criar a sala num celular, abrir o link em outro, entrar com o apelido e ver os dois no lobby em tempo real; recarregar mantém o assento.
@@ -357,29 +369,16 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR
 - **Branch:** `feat/nickname-and-chip-color`
 - **Depende de:** E-11, E-06
-- **Regras:** SALA-02, VIS-07
+- **Regras:** SALA-02, VIS-04, VIS-07
 - **Escopo:** as duas regras que o protótipo visual mudou ou criou e que já valem para o lobby. Vem antes da E-12 porque mexe no `Estado` e no esquema Zod, como as outras etapas da fila do `engine`.
   - O apelido passa a ter de 1 a 12 caracteres (SALA-02): o limite do `engine`, a mensagem de erro e o campo do lobby no cliente, e os testes que usavam 16.
-  - A cor de ficha (VIS-07): no `ENTRAR`, o `engine` sorteia, pela semente do `contexto`, uma das 10 cores ainda livres na sala; a cor fica no assento, no esquema e na visão do lobby, e o lobby mostra cada jogador com a sua cor.
-- **Fora:** a mesa na tela (E-13); os sprites recoloridos por jogador (E-47).
+  - A cor de ficha (VIS-07): no `ENTRAR`, o `engine` sorteia, pela semente do `contexto`, uma das 10 cores ainda livres na sala; a cor fica no assento, no esquema e na visão do lobby, e o lobby mostra cada jogador com a sua cor. Os nomes das cores são os do guia visual (seção 8).
+  - As rampas das 10 cores de ficha (`--color-ficha-<cor>-*`) entram no `tema.css`, copiadas do protótipo, porque o lobby já as usa.
+- **Fora:** a mesa na tela (E-49); os outros tokens do tema final (E-47); os sprites recoloridos por jogador (E-47).
 - **Pronto quando:**
   - os itens comuns das PRs do `engine` (seção 2.6);
   - um apelido de 12 caracteres entra, e um de 13 é recusado, no `engine` e no campo do lobby;
   - dois jogadores da mesma sala nunca têm a mesma cor, e o mesmo `contexto` dá a mesma cor (determinismo).
-- **Status:** pendente
-
-### E-12 · Começo do jogo no `engine`
-
-- **Tipo:** PR
-- **Branch:** `feat/engine-game-start`
-- **Depende de:** E-08, E-48
-- **Regras:** SALA-04, SALA-05, SALA-06, SALA-07, SALA-11, SALA-15 (sem o custo da votação), ORD-01, APO-11, APR-07
-- **Escopo:**
-  - `CONFIGURAR_SALA`, com o esquema Zod da configuração (faixas e padrões da SALA-15), compartilhado com o formulário.
-  - `COMECAR_JOGO` com pelo menos 2 jogadores conectados, pelo `contexto` (SALA-11); a sala travada durante a partida (SALA-07); o sorteio da ordem com a semente do `contexto` (ORD-01); o ante (APO-11). Sem aprimoramentos, o sorteio vai direto às apostas (PERS-08).
-  - O fast-check entra aqui: o gerador de sequências de comandos válidos e as três propriedades da seção 3 (dinheiro total constante, saldo ≥ 0 e determinismo).
-- **Fora:** apostas (E-14); custo da votação (E-23); catálogo e fase de compras (E-28, E-30); formulário (E-13).
-- **Pronto quando:** os itens comuns das PRs do `engine`, com as três propriedades passando.
 - **Status:** pendente
 
 ### E-46 · Telas do Marco 1 no tablet e no notebook
@@ -390,11 +389,88 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Regras:** VIS-02
 - **Escopo:**
   - A moldura das telas deixa de ser uma coluna fixa de celular: a tela inicial, o lobby e os avisos (sala expirada, versão incompatível, partida em andamento) se adaptam ao celular, ao tablet e ao notebook, com os pontos de quebra do `docs/guia-visual.md`.
-  - O Playwright ganha os viewports de tablet e de notebook, e o teste do Marco 1 roda nos três.
-- **Fora:** a mesa e o formulário da configuração (E-13), que já nascem responsivos pelos itens comuns da seção 2.6; o tema final (E-13).
+  - O Playwright ganha os viewports de tablet e de notebook, e o teste do Marco 1, que hoje fixa o Pixel 7 no próprio arquivo, roda nos três.
+- **Fora:** o formulário da configuração (E-13) e a mesa (E-49), que já nascem responsivos pelos itens comuns da seção 2.6; o tema final (E-13).
 - **Pronto quando:**
   - o teste do Marco 1 passa no CI nos três viewports;
   - no deploy: a tela inicial e o lobby aproveitam a largura do tablet e do notebook, sem a coluna estreita de celular, e continuam bons no celular.
+- **Status:** pendente
+
+### E-12 · Começo do jogo no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-game-start`
+- **Depende de:** E-08, E-48
+- **Regras:** SALA-02 (apelido travado na partida), SALA-04, SALA-05, SALA-06, SALA-07, SALA-11, SALA-15 (sem o custo da votação), ORD-01, APO-11, APR-07, PERS-08, ARQ-04 (partida no log), ARQ-07
+- **Escopo:**
+  - `CONFIGURAR_SALA`, com o esquema Zod da configuração (faixas e padrões da SALA-15), compartilhado com o formulário.
+  - `COMECAR_JOGO` com pelo menos 2 jogadores conectados, pelo `contexto` (SALA-11); a sala travada durante a partida (SALA-07); o sorteio da ordem com a semente do `contexto` (ORD-01); o ante (APO-11). Sem aprimoramentos, o sorteio vai direto às apostas (PERS-08).
+  - O mínimo de 2 conta só quem está conectado e tem assento: o `conectados` do servidor inclui os visitantes. `TROCAR_APELIDO` é recusado fora do lobby (SALA-02).
+  - O começo de uma rodada (ante, ativos, apostas zeradas) é uma função só, que a E-14, a E-16 e a E-18 estendem.
+  - **Para as telas:** a visão traz a configuração, a fase, a ordem, os saldos, o pote e o número da rodada; a pré-visualização dá o saldo de cada um depois de começar o jogo. Durante a partida, a visão de quem não tem assento não traz a mesa (SALA-07, ARQ-07).
+  - O número da partida entra no `Estado`, e o servidor o grava na coluna `partida` do log, que hoje é sempre 0 (ARQ-04, SALA-14).
+  - O fast-check entra aqui: o gerador de sequências de comandos válidos e as três propriedades da seção 3 (dinheiro total constante, saldo ≥ 0 e determinismo).
+- **Fora:** apostas (E-14); custo da votação (E-23); catálogo e fase de compras (E-28, E-30); formulário (E-13).
+- **Pronto quando:** os itens comuns das PRs do `engine`, com as três propriedades passando, e um teste do Durable Object com o número da partida no log e o visitante sem a mesa.
+- **Status:** pendente
+
+### E-14 · Apostas no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-betting`
+- **Depende de:** E-12
+- **Regras:** APO-01, APO-02, APO-03, APO-04, APO-05, APO-06, APO-07, APO-10, APO-12, ORD-03, CONF-03 (pré-visualização), ARQ-07
+- **Escopo:** `PASSAR`, `COBRIR`, `AUMENTAR(novoTotal)`, `MAXIMO` e `SAIR`; os turnos na ordem da mesa, começando pelo primeiro da ordem (ORD-03); o teto fixo da menor pilha (APO-07); o aumento mínimo (APO-12); o fechamento da fase (APO-06, APO-10).
+  - O `novoTotal` é quanto o jogador terá apostado na fase de apostas depois da ação, sem o ante (APO-12), nunca o acréscimo.
+  - Se só resta um ativo, a fase vai para `LIQUIDACAO` e para ali; a E-16 a torna automática (APO-09).
+  - Sair da rodada é uma função só, que a E-18 (tempo esgotado) e a E-20 (eliminar e remover) reusam.
+  - **Para as telas:** a visão traz a vez, o teto, a maior aposta, a aposta de cada um e quem saiu; a pré-visualização dá, a partir da visão, as ações permitidas, os limites do aumento, se o máximo é all-in e o valor pago e o saldo depois de cada ação.
+- **Fora:** rodada real, vencedor e liquidação (E-16); prazo do turno (E-18); votação (E-23); `BLOQUEAR_AUMENTO` (E-32).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-16 · Liquidação no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-settlement`
+- **Depende de:** E-14
+- **Regras:** APO-09, VEN-01, VEN-02, VEN-03, VEN-04, VEN-06, VEN-07, ORD-02, ORD-04, ELI-01, ELI-02, ELI-05, ELI-08, LID-01, APR-13 (passos 2, 4 e 5), SALA-14, CONF-03 (pré-visualização), ARQ-07
+- **Escopo:** a vitória automática (APO-09); `INICIAR_RODADA_REAL`, `DECLARAR_VENCEDORES` (com empate, VEN-04) e `ANULAR_RODADA` (VEN-06); a liquidação sem efeitos; a função única de arredondamento (VEN-07); a eliminação por saldo abaixo do mínimo (ELI-01, ELI-02); o `FIM`, inclusive quando ninguém sobra (ELI-08); o avanço da ordem (ORD-02, ORD-04); `NOVA_PARTIDA` (SALA-14).
+  - Quem é eliminado por saldo já vira espectador, sem comandos (ELI-05), ou líder eliminado, com os controles (LID-01): os comandos do líder checam a liderança, não se ele está ativo.
+  - O saldo de quem é eliminado por saldo fica parado com ele (ELI-01).
+  - **Para as telas:** a `LIQUIDACAO` termina no mesmo comando que a começa, e o cliente nunca a vê. Por isso, o `Estado` e a visão guardam o resultado da última rodada (vitória, empate, vitória automática ou anulação, quanto cada um recebeu e quem foi eliminado), os eliminados e os vencedores da partida. A pré-visualização dá o saldo de cada um depois de declarar os vencedores ou de anular a rodada.
+- **Fora:** seguros e bônus na liquidação (E-33); eliminação, remoção e vencedor manuais (E-20); histórico (E-35).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-18 · Prazo do turno no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-turn-deadline`
+- **Depende de:** E-16
+- **Regras:** INA-01 (apostas), INA-03, ARQ-08 (parte do `engine`), CONF-04 (versão)
+- **Escopo:** os prazos guardados no estado, `proximoPrazo` devolvendo o mais próximo e o comando do sistema `TEMPO_ESGOTADO` nas apostas, que tira o jogador da vez da rodada (INA-01). Um comando feito sobre o estado anterior ao prazo é recusado pela `versao` (INA-03, CONF-04).
+  - Uma ação de aposta com `agora` igual ou maior que o prazo é recusada, mesmo que o alarme ainda não tenha disparado (INA-01), e o `TEMPO_ESGOTADO` só vale a partir do prazo.
+  - O `TEMPO_ESGOTADO` não tem jogador: o tipo `Comando` e a persistência do servidor, que hoje supõem um `idJogador` em todo comando, passam a aceitar isso.
+  - **Para as telas:** a visão traz o prazo do turno.
+- **Fora:** alarme, limpeza de 1 h e contador na tela (E-19); prazo da fase de compras (E-30); prazo da votação (E-23); turno de 10 s para quem caiu (E-25).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Status:** pendente
+
+### E-20 · Controles do líder no `engine`
+
+- **Tipo:** PR
+- **Branch:** `feat/engine-leader-controls`
+- **Depende de:** E-18
+- **Regras:** APO-09, ELI-01, ELI-03, ELI-05, ELI-06, ELI-07, INA-04, LID-01, LID-03, CONF-03 (pré-visualização), ARQ-07
+- **Escopo:** `ELIMINAR_JOGADOR` (ELI-06), `DECLARAR_VENCEDOR_PARTIDA` (ELI-07, anulando a rodada em andamento), `REMOVER_JOGADOR` (INA-04), `PASSAR_LIDERANCA` só para um jogador conectado (LID-03), espectadores (ELI-05) e líder eliminado (LID-01), como na E-16.
+  - Eliminar ou remover conta como sair da rodada: se for a vez do jogador, ela passa adiante, com prazo novo; se sobrar um só ativo, em qualquer fase da rodada, ele vence na hora (APO-09); se sobrar um só não eliminado, ele vence a partida (ELI-01, ELI-06).
+  - O saldo de quem é eliminado ou removido pelo líder sai do jogo e entra na conta da propriedade do dinheiro (seção 3).
+  - `PASSAR_LIDERANCA` para quem está desconectado, ou não tem assento, é recusado com um código de erro próprio (LID-03).
+  - Remover e passar a liderança valem também no lobby.
+  - **Para as telas:** a pré-visualização dá o saldo de cada um depois de eliminar, remover ou declarar o vencedor da partida.
+- **Fora:** assumir a liderança (E-25); telas (E-21).
+- **Pronto quando:** os itens comuns das PRs do `engine`.
 - **Status:** pendente
 
 ### E-47 · Pipeline de sprites e densidade de pixel
@@ -403,7 +479,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Branch:** `feat/sprite-pipeline`
 - **Depende de:** E-06
 - **Regras:** VIS-01, VIS-02, VIS-04, VIS-07
-- **Escopo:** a base de toda a arte do jogo, pelo [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md): os sprites em PNG desenhados num editor, as cores de cada jogador trocadas no build, e um só tamanho de pixel da arte por tela, sempre inteiro em pixels do aparelho (sem mixels), do celular de 360 px ao notebook, em pé e deitado. A arte aprovada na E-06 é a primeira a passar por ela. Antes de tudo, os tokens do tema final entram no `tema.css`, vindos do protótipo, porque o gerador e a camada do texto os leem: a AAP-64 e as duas exceções (guia visual, seção 2), as rampas das 10 cores de ficha e os tamanhos de texto da Jersey 10, com a fonte servida pelo Fontsource. Eles ficam ao lado dos provisórios, sem mudar as telas; a E-13 passa as telas para eles.
+- **Escopo:** a base de toda a arte do jogo, pelo [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md): os sprites em PNG desenhados num editor, as cores de cada jogador trocadas no build, e um só tamanho de pixel da arte por tela, sempre inteiro em pixels do aparelho (sem mixels), do celular de 360 px ao notebook, em pé e deitado. A arte aprovada na E-06 é a primeira a passar por ela. Antes de tudo, os tokens do tema final entram no `tema.css`, vindos do protótipo, porque o gerador e a camada do texto os leem: a AAP-64 e as duas exceções (guia visual, seção 2) e os tamanhos de texto da Jersey 10, com a fonte servida pelo Fontsource. As rampas das 10 cores de ficha já estão lá, desde a E-48. Eles ficam ao lado dos provisórios, sem mudar as telas; a E-13 passa as telas para eles.
   1. **Contrato do PNG.** O gerador valida cada arquivo e quebra o build, dizendo o arquivo e o pixel, se algo falhar:
      - Um PNG por sprite em `apps/pixel-pot/src/client/arte/`, com nome em kebab-case em português (`bolsa-saldo.png`, `ficha-lado.png`). Uma animação é uma tira horizontal de quadros do mesmo tamanho. Os arquivos do editor (`.aseprite`, `.piskel`), quando houver, ficam em `arte/fontes/` e não entram no build. O editor é livre (Aseprite recomendado; Piskel e LibreSprite servem): o contrato é o PNG.
      - A tela do sprite é um bloco da grade, de 16×16 ou de 32×32 (2×2 blocos, guia visual, seção 4). O desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual (os ícones de 10×10 e de 8×8 ficam centrados num bloco de 16×16, como no protótipo). As únicas exceções, declaradas no manifesto, são as fatias de moldura e as tiras de animação.
@@ -433,8 +509,8 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
      - `forced-color-adjust: none` na arte, para o alto contraste do Windows não apagar as molduras e os fundos.
      - O atlas é carregado cedo (`<link rel="preload">`) e entra no precache da PWA na E-45.
   10. **Migração da arte da E-06:** um script de uso único lê as grades de letras do protótipo e grava os PNGs no contrato: a bolsa e a seta (nos dois tamanhos), a moeda, a chave do líder, a ampulheta, o espelho, o giro, a ficha, o ícone da aposta, os medalhões, as fatias das molduras e o ladrilho do tapete. Dali em diante, o PNG é a fonte, e o dono pode retocá-lo no editor.
-  11. **Teste de nitidez (Playwright):** uma página só de teste, fora da navegação e fora do build de produção, com um sprite xadrez de 16×16 (cores alternadas) e uma moldura de 9 fatias em posições propositalmente quebradas (centrados em caixas de largura ímpar, depois de um texto de 28 px). O teste roda nas densidades 1, 2, 2,625 e 3 (`deviceScaleFactor`), nos viewports de celular em pé (390×844), celular deitado (844×390), tablet e notebook, no Chromium e no WebKit (o WebKit entra no CI só para este teste, por causa do iPhone). Ele lê o print em pixels do aparelho e confere que toda casa do xadrez tem exatamente k×k pixels.
-- **Fora:** passar as telas para o tema final e tirar os tokens provisórios (E-13); os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); o ícone do app (E-45); usar a arte na mesa e no lobby de verdade (E-13 e as etapas de tela seguintes, que já nascem sobre esta base).
+  11. **Teste de nitidez (Playwright):** uma página só de teste, fora da navegação e fora do build de produção: ela tem um build próprio do Vite (um `--mode` só dela), que o Playwright serve em outra porta só para este teste, com um sprite xadrez de 16×16 (cores alternadas) e uma moldura de 9 fatias em posições propositalmente quebradas (centrados em caixas de largura ímpar, depois de um texto de 28 px). O teste roda nas densidades 1, 2, 2,625 e 3 (`deviceScaleFactor`), nos viewports de celular em pé (390×844), celular deitado (844×390), tablet e notebook, no Chromium e no WebKit (o WebKit entra no CI só para este teste, por causa do iPhone). O WebKit local é instalado pelo dono antes da execução (seção 2.7). Ele lê o print em pixels do aparelho e confere que toda casa do xadrez tem exatamente k×k pixels.
+- **Fora:** passar as telas para o tema final e tirar os tokens provisórios (E-13); as rampas das cores de ficha (E-48); os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); o ícone do app (E-45); usar a arte na mesa e no lobby de verdade (E-13, E-49 e as etapas de tela seguintes, que já nascem sobre esta base).
 - **Pronto quando:**
   - o `tema.css` tem os tokens do tema final, com a Jersey 10 pelo Fontsource, e as telas do Marco 1 continuam iguais;
   - um PNG com cor fora da paleta, semitransparência, tamanho fora da grade ou cor-chave sem marcação quebra o build, com a mensagem do arquivo e do pixel (testes do gerador);
@@ -442,59 +518,60 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - a arte da E-06 está em PNG e sai igual, pixel a pixel, à do protótipo;
   - o teste de nitidez passa no CI, no Chromium e no WebKit, nas 4 densidades e nos 4 viewports;
   - `grep` não acha sprite em SVG, `crispEdges`, nem `transform: scale` em sprite;
-  - o dono abriu a página de teste pelo `pnpm dev` na rede local num Android com densidade quebrada (2,625 ou 2,75) e num iPhone, e não viu pixels desiguais ao ampliar o print; no notebook, o zoom do navegador mantém a nitidez.
+  - conferência do dono, que pode ficar pendente (seção 2.7): ele abriu a página de teste pelo `pnpm dev` na rede local num Android com densidade quebrada (2,625 ou 2,75) e num iPhone, e não viu pixels desiguais ao ampliar o print; no notebook, o zoom do navegador mantém a nitidez.
 - **Status:** pendente
 
-### E-13 · Configuração da sala e mesa na tela
+### E-13 · Tema final, configuração da sala e começar jogo
 
 - **Tipo:** PR
 - **Branch:** `feat/ui-room-setup`
-- **Depende de:** E-12, E-11, E-06, E-47
-- **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15, ORD-01, CONF-02, CONF-03, VIS-02, VIS-04, VIS-07
+- **Depende de:** E-12, E-11, E-06, E-46, E-47
+- **Regras:** SALA-04, SALA-05, SALA-06, SALA-11, SALA-15 (sem o custo da votação), CONF-02, CONF-03, CONF-04, VIS-02, VIS-04, VIS-07
 - **Escopo:**
   - O tema final: as telas passam para os tokens da paleta e da fonte que a E-47 pôs no `tema.css`, e os provisórios saem. Entram as cores fixas do guia visual (seção 6): `color-scheme: only dark` e o `darkreader-lock`, para o modo escuro do aparelho não mudar as cores do jogo.
+  - O lobby com as peças do guia visual (seção 8) e o medalhão de cada jogador na sua cor de ficha (VIS-07).
   - O formulário do `CONFIGURAR_SALA` no lobby, com o esquema Zod compartilhado e o aviso da SALA-05 (saldo inicial abaixo de 10 vezes o mínimo).
-  - "Começar jogo" com o modal e o resumo da configuração.
-  - A mesa com a ordem sorteada (na versão Feltro, VIS-02, com os outros ao redor, na borda da mesa), os saldos, o pote e o ante, cada jogador na sua cor de ficha (VIS-07).
-- **Fora:** ações de aposta (E-15); custo da votação no formulário (E-24); catálogo no lobby (E-29); animações (E-42).
+  - "Começar jogo" com o modal, o resumo da configuração e o saldo depois do ante.
+  - O modal de confirmação reusado por todas as telas seguintes: ele guarda a `versao` da visão de quando abriu e a manda no comando. Hoje o cliente usa a versão do envio, e um modal antigo seria aceito (CONF-04).
+  - Durante a partida, até a E-49, uma lista simples com a ordem e os saldos.
+- **Fora:** a mesa (E-49); ações de aposta (E-15); custo da votação no formulário (E-24); catálogo no lobby (E-29); animações (E-42).
 - **Pronto quando:**
   - o `tema.css` tem a paleta e a fonte da seção 11 da especificação, sem valores provisórios;
+  - o `e2e/marco-2.spec.ts` começa e passa no CI nos três viewports: três jogadores, o líder configura a sala, vê o aviso da SALA-05 e começa o jogo pelo modal, e todos veem a partida;
+  - um teste mostra que confirmar um modal aberto antes de outra ação é recusado;
   - no deploy, com o modo escuro do celular ligado, as cores do jogo não mudam no Chrome;
-  - no deploy: o líder configura a sala, vê o aviso da SALA-05, começa o jogo pelo modal, e todos veem a ordem sorteada, os saldos e o pote com o ante.
+  - no deploy: o líder configura a sala e começa o jogo.
 - **Status:** pendente
 
-### E-14 · Apostas no `engine`
+### E-49 · Mesa na tela
 
 - **Tipo:** PR
-- **Branch:** `feat/engine-betting`
-- **Depende de:** E-12
-- **Regras:** APO-01, APO-02, APO-03, APO-04, APO-05, APO-06, APO-07, APO-10, APO-12, ORD-03
-- **Escopo:** `PASSAR`, `COBRIR`, `AUMENTAR`, `MAXIMO` e `SAIR`; os turnos na ordem da mesa, começando pelo primeiro da ordem (ORD-03); o teto fixo da menor pilha (APO-07); o aumento mínimo (APO-12); o fechamento da fase (APO-06, APO-10).
-- **Fora:** rodada real, vencedor e liquidação (E-16); prazo do turno (E-18); votação (E-23); `BLOQUEAR_AUMENTO` (E-32).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Branch:** `feat/ui-table`
+- **Depende de:** E-13
+- **Regras:** ORD-01, APO-11, VIS-01, VIS-02, VIS-04, VIS-07
+- **Escopo:** separada da E-13, que estava grande demais (dono, 24/12/2026). A mesa na versão Feltro (VIS-02), no lugar da lista simples da E-13, pelo guia visual (seções 4, 5 e 8) e com a arte da E-47:
+  - os outros ao redor, na borda da mesa, na ordem sorteada (ORD-01), e você no cartão de couro;
+  - os saldos, o pote com o ante (APO-11) e uma pilha por jogador, cada um na sua cor de ficha (VIS-07);
+  - os degraus que apertam a mesa para ela nunca rolar, de 360×640 ao notebook, em pé e deitado;
+  - o lugar das ações no rodapé, ou na coluna da direita com o celular deitado, ainda vazio.
+- **Fora:** as ações e a vez (E-15); a aparência de quem foi eliminado (E-17); animações (E-42).
+- **Pronto quando:**
+  - o `e2e/marco-2.spec.ts` confere, nos três viewports, que todos veem a mesma ordem, os saldos e o pote com o ante;
+  - um teste do Playwright com 10 jogadores de apelidos de 12 caracteres confere que a página não rola em 360×640, em 640×360, no tablet e no notebook;
+  - no deploy: todos veem a ordem sorteada, os saldos e o pote com o ante.
 - **Status:** pendente
 
 ### E-15 · Apostas na tela
 
 - **Tipo:** PR
 - **Branch:** `feat/ui-betting`
-- **Depende de:** E-14, E-13
-- **Regras:** APO-03, APO-07, APO-10, APO-12, VEN-05, CONF-02, CONF-03
-- **Escopo:** as ações na sua vez (passar ou cobrir, aumentar, máximo ou all-in, sair), o teto, de quem é a vez e os modais com o resumo e o saldo depois da ação, pré-visualizado pelo `engine` (CONF-02, CONF-03). O botão máximo se chama all-in quando o teto é o saldo inteiro (APO-03). O lembrete de distribuir as cartas antes da rodada aparece no início de cada rodada (VEN-05).
+- **Depende de:** E-14, E-49
+- **Regras:** APO-03, APO-07, APO-10, APO-12, VEN-05, CONF-02, CONF-03, CONF-04
+- **Escopo:** as ações na sua vez (passar ou cobrir, aumentar, máximo ou all-in, sair), o teto, de quem é a vez e os modais com o resumo e o saldo depois da ação, pré-visualizado pelo `engine` (CONF-02, CONF-03). O aumento é sempre mostrado pelo novo total: o botão e o modal dizem "Aumentar para 50", e o modal diz também quanto sai do saldo agora ("Você paga 30"); nunca só "Aumentar 50" (APO-12). O botão máximo se chama all-in quando o teto é o saldo inteiro (APO-03). O lembrete de distribuir as cartas antes da rodada aparece no início de cada rodada (VEN-05).
 - **Fora:** rodada real e liquidação (E-17); contador do prazo (E-19).
 - **Pronto quando:**
+  - o `e2e/marco-2.spec.ts` passa no CI com uma fase de apostas inteira: passar, aumentar, cobrir, máximo e sair, cada um pelo modal, com o saldo conferido depois;
   - no deploy, com dois celulares: cada ação passa pelo modal com o valor e o saldo depois; o all-in aparece só quando o teto é o saldo inteiro; aumentar abaixo do mínimo não é possível.
-- **Status:** pendente
-
-### E-16 · Liquidação no `engine`
-
-- **Tipo:** PR
-- **Branch:** `feat/engine-settlement`
-- **Depende de:** E-14
-- **Regras:** APO-09, VEN-01, VEN-02, VEN-03, VEN-04, VEN-06, VEN-07, ORD-02, ORD-04, ELI-01, ELI-02, ELI-08, APR-13 (passos 2, 4 e 5), SALA-14
-- **Escopo:** a vitória automática (APO-09); `INICIAR_RODADA_REAL`, `DECLARAR_VENCEDORES` (com empate, VEN-04) e `ANULAR_RODADA` (VEN-06); a liquidação sem efeitos; a função única de arredondamento (VEN-07); a eliminação por saldo abaixo do mínimo (ELI-01, ELI-02); o `FIM`, inclusive quando ninguém sobra (ELI-08); o avanço da ordem (ORD-02, ORD-04); `NOVA_PARTIDA` (SALA-14).
-- **Fora:** seguros e bônus na liquidação (E-33); eliminação e vencedor manuais (E-20); histórico (E-35).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
 - **Status:** pendente
 
 ### E-17 · Liquidação na tela
@@ -502,22 +579,12 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR
 - **Branch:** `feat/ui-settlement`
 - **Depende de:** E-16, E-15
-- **Regras:** VEN-01, VEN-02, VEN-03, VEN-04, VEN-06, ELI-08, SALA-14, CONF-02
-- **Escopo:** aguardando a rodada real, iniciar a rodada real, declarar os vencedores (vários, no empate), anular a rodada, o resultado da liquidação, a tela do `FIM` (com a vitória compartilhada da ELI-08) e a nova partida, todos com modal.
+- **Regras:** VEN-01, VEN-02, VEN-03, VEN-04, VEN-06, VEN-07, APO-09, ELI-01, ELI-05, ELI-08, LID-01, SALA-14, CONF-02, CONF-03, CONF-04, VIS-07
+- **Escopo:** aguardando a rodada real, iniciar a rodada real, declarar os vencedores (vários, no empate), anular a rodada, o resultado da liquidação, também na vitória automática (APO-09), a tela do `FIM` (com a vitória compartilhada da ELI-08) e a nova partida, com modal em todas as ações. Quem foi eliminado aparece em cinza (VIS-07) e vê a mesa sem ações (ELI-05); o líder eliminado mantém os controles da rodada (LID-01).
 - **Fora:** prazo do turno (E-19); menu do líder (E-21); efeitos (E-34).
 - **Pronto quando:**
+  - o `e2e/marco-2.spec.ts` passa no CI com uma rodada com vencedor, uma com empate, uma anulada, a partida até o `FIM` por saldo e a nova partida de volta ao lobby com a mesma configuração;
   - no deploy: uma rodada vai das apostas à liquidação, com vencedor, empate e anulação; a partida chega ao `FIM` por saldo, e a nova partida volta ao lobby com a mesma configuração.
-- **Status:** pendente
-
-### E-18 · Prazo do turno no `engine`
-
-- **Tipo:** PR
-- **Branch:** `feat/engine-turn-deadline`
-- **Depende de:** E-16
-- **Regras:** INA-01 (apostas), INA-03, ARQ-08 (parte do `engine`)
-- **Escopo:** os prazos guardados no estado, `proximoPrazo` devolvendo o mais próximo e o comando do sistema `TEMPO_ESGOTADO` nas apostas, que tira o jogador da vez da rodada (INA-01). Um comando feito sobre o estado anterior ao prazo é recusado pela `versao` (INA-03, CONF-04).
-- **Fora:** alarme, limpeza de 1 h e contador na tela (E-19); prazo da fase de compras (E-30); prazo da votação (E-23); turno de 10 s para quem caiu (E-25).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
 - **Status:** pendente
 
 ### E-19 · Prazo do turno e alarme
@@ -525,23 +592,12 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR (vertical)
 - **Branch:** `feat/turn-deadline`
 - **Depende de:** E-18, E-17
-- **Regras:** ARQ-08, INA-01, INA-03, SALA-13
-- **Escopo:** o alarme único (`this.ctx.storage.setAlarm` com o `proximoPrazo`, disparo tratado no `onAlarm`), que vira `TEMPO_ESGOTADO` e agenda o próximo prazo; a limpeza da sala depois de 1 h sem atividade (SALA-13), um prazo só do servidor; na tela, o contador do prazo, que fecha o modal aberto quando o tempo acaba (INA-03).
+- **Regras:** ARQ-08, INA-01, INA-03, SALA-13, CONF-04 (`idComando`)
+- **Escopo:** o alarme único (`this.ctx.storage.setAlarm` com o `proximoPrazo`, disparo tratado no `onAlarm`), que vira `TEMPO_ESGOTADO` e agenda o próximo prazo; a limpeza da sala depois de 1 h sem atividade (SALA-13), um prazo só do servidor, guardado no armazenamento da sala, fora do `Estado` do `engine`. Só os comandos dos jogadores contam como atividade: o `TEMPO_ESGOTADO` não conta, senão uma partida abandonada, em que os turnos expiram um depois do outro, nunca seria apagada. O servidor gera o `idComando` dos comandos do sistema. A mensagem da visão leva a hora do servidor, para o contador não depender do relógio do celular. Na tela, o contador do prazo, que fecha o modal aberto quando o tempo acaba (INA-03).
 - **Fora:** prazos da votação, da presença e da fase de compras (E-23, E-26, E-30).
 - **Pronto quando:**
-  - testes do Durable Object com `runDurableObjectAlarm()`: o prazo do turno tira o jogador da rodada; o próximo prazo é agendado; a sala sem atividade por 1 h é apagada, e uma sala com jogadores conectados não;
+  - testes do Durable Object com `runDurableObjectAlarm()`: o prazo do turno tira o jogador da rodada; o próximo prazo é agendado; a sala sem atividade por 1 h é apagada, e uma sala com jogadores conectados não; uma partida abandonada é apagada mesmo com os turnos expirando;
   - no deploy: deixar o tempo acabar com o modal aberto tira o jogador da rodada e fecha o modal.
-- **Status:** pendente
-
-### E-20 · Controles do líder no `engine`
-
-- **Tipo:** PR
-- **Branch:** `feat/engine-leader-controls`
-- **Depende de:** E-18
-- **Regras:** ELI-03, ELI-05, ELI-06, ELI-07, INA-04, LID-01, LID-03
-- **Escopo:** `ELIMINAR_JOGADOR` (ELI-06), `DECLARAR_VENCEDOR_PARTIDA` (ELI-07, anulando a rodada em andamento), `REMOVER_JOGADOR` (INA-04), `PASSAR_LIDERANCA` só para um jogador conectado (LID-03), espectadores (ELI-05) e líder eliminado (LID-01).
-- **Fora:** assumir a liderança (E-25); telas (E-21).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
 - **Status:** pendente
 
 ### E-21 · Controles do líder na tela
@@ -549,11 +605,12 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR
 - **Branch:** `feat/ui-leader-controls`
 - **Depende de:** E-20, E-19
-- **Regras:** ELI-05, ELI-06, ELI-07, INA-04, LID-01, LID-03, CONF-02
-- **Escopo:** o menu do líder (eliminar, declarar o vencedor da partida, remover, passar a liderança), com modais; as telas de espectador e de líder eliminado. Fecha o Marco 2.
+- **Regras:** ELI-05, ELI-06, ELI-07, INA-04, LID-01, LID-03, CONF-02, CONF-03, CONF-04, VIS-07
+- **Escopo:** o menu do líder (eliminar, declarar o vencedor da partida, remover, passar a liderança), com modais e também no lobby, para remover e passar a liderança. Até a presença da E-26, o menu não mostra quem está desconectado: o servidor recusa, e a mensagem explica (LID-03). As telas de espectador e de líder eliminado. Fecha o Marco 2.
 - **Fora:** votação (E-24); presença e assumir a liderança (E-26); reatribuir assento (E-27).
 - **Pronto quando:**
   - o teste do Marco 2 passa no CI: três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação;
+  - o mesmo teste cobre eliminar um jogador, que vira espectador, e passar a liderança;
   - no deploy: o líder elimina um jogador, que vira espectador, e passa a liderança a outro conectado.
 - **Status:** pendente
 
@@ -563,9 +620,10 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Responsável:** dono
 - **Depende de:** E-21
 - **Regras:** —
-- **Escopo:** jogar uma partida real com os amigos no `workers.dev`, sem aprimoramentos, até o `FIM`, e registrar o que muda. Bugs e ajustes viram etapas novas deste roteiro (próximo ID livre), cada correção com um teste que falhava antes dela; uma mudança de regra [Decidido] vai para a especificação com o aval do dono. O resultado pode reordenar os marcos que ainda não começaram. Bloqueia o Marco 3.
+- **Escopo:** antes, conferir os itens de "conferência do dono pendente" das etapas do marco (seção 2.7). Depois, jogar uma partida real com os amigos no `workers.dev`, sem aprimoramentos, até o `FIM`, e registrar o que muda. Bugs e ajustes viram etapas novas deste roteiro (próximo ID livre), cada correção com um teste que falhava antes dela; uma mudança de regra [Decidido] vai para a especificação com o aval do dono. O resultado pode reordenar os marcos que ainda não começaram. Bloqueia o Marco 3.
 - **Fora:** aprimoramentos (Marco 4).
 - **Pronto quando:**
+  - nenhuma etapa do Marco 2 tem conferência do dono pendente;
   - a partida chegou ao `FIM` no deploy;
   - o que muda está no roteiro como etapas novas, ou o Status registra que nada muda.
 - **Status:** pendente
