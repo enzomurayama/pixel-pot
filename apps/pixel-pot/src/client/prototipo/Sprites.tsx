@@ -7,7 +7,9 @@
  * classe pp-sombra, a sombra projetada no tom escuro da superfície.
  *
  * Tamanhos: todos os ícones ocupam o mesmo bloco de 10×10 (cabe num bloco
- * de 16×16 da grade, VIS-04); o medalhão do jogador tem 20×20.
+ * de 16×16 da grade, VIS-04) e preenchem o bloco por igual, para ficarem
+ * com o mesmo peso ao lado do número. O medalhão tem 20×20 (o seu e o do
+ * lobby) ou 16×16 (os outros, na mesa).
  */
 
 type Mapa = (string | null)[][];
@@ -311,13 +313,13 @@ function mapaGira(): Mapa {
 
 const ICONES = {
 	saldo: icone([
-		"...OOOO...",
-		"..OYBYGO..",
-		"..OMLMPO..",
-		"...OCcO...",
-		"..OLMMPO..",
-		".OLHMMMPO.",
+		"..OOOOOO..",
+		".OYBYYGRO.",
+		".OOMLMPOO.",
+		"..OCCCcO..",
+		".OLMMMMPO.",
 		"OLHLMMMMPO",
+		"OLHMMMMMPO",
 		"OLMMMMMMPO",
 		"OMMMMMMPPO",
 		".OOOOOOOO.",
@@ -334,17 +336,17 @@ const ICONES = {
 		".OORRRROO.",
 		"...OOOO...",
 	]),
-	coroa: icone([
-		"..........",
-		"O...OO...O",
-		"OO.OYYO.OO",
-		"OYOYBYYOYO",
-		"OYYYYYYYYO",
-		"OYCYYYYCYO",
-		"OYYYAAYYGO",
-		"ORRRRRRRRO",
-		"OOOOOOOOOO",
-		"..........",
+	chave: icone([
+		"..OOOO....",
+		".OYBYGO...",
+		".OBOOGO...",
+		".OYOORO...",
+		".OGRRRO...",
+		"..OOGRO...",
+		"...OGRO...",
+		"...OGROOO.",
+		"...OGRRRO.",
+		"...OOOOOO.",
 	]),
 	prazo: icone([
 		".OOOOOOOO.",
@@ -378,7 +380,7 @@ export type NomeIcone = keyof typeof ICONES;
 const ROTULO: Record<NomeIcone, string> = {
 	saldo: "saldo",
 	moeda: "preço",
-	coroa: "líder",
+	chave: "líder",
 	prazo: "prazo do turno",
 	espelho: "Espelho",
 	gira: "Gira a mesa",
@@ -418,33 +420,38 @@ export function Medalhao({
 	cor,
 	vez = false,
 	eliminado = false,
+	pequeno = false,
 }: {
 	apelido: string;
 	cor: CorFicha;
 	vez?: boolean;
 	eliminado?: boolean;
+	pequeno?: boolean;
 }) {
+	// 16 pixels de diâmetro (o seu e o lobby) ou 12 (os outros na mesa).
+	const n = pequeno ? 12 : 16;
+	const k = n / 16;
 	const r = eliminado ? APAGADA : rampa(cor);
 	const l = listras(cor);
-	const m = novoMapa(16, 16);
-	for (let y = 0; y < 16; y++) {
-		for (let x = 0; x < 16; x++) {
-			const dx = x + 0.5 - 8;
-			const dy = y + 0.5 - 8;
+	const m = novoMapa(n, n);
+	for (let y = 0; y < n; y++) {
+		for (let x = 0; x < n; x++) {
+			const dx = x + 0.5 - n / 2;
+			const dy = y + 0.5 - n / 2;
 			const d = Math.hypot(dx, dy);
-			if (d > 7.9) continue;
-			const escuro = dx + dy > 3;
+			if (d > n / 2 - 0.1) continue;
+			const escuro = dx + dy > 3 * k;
 			let pinta: string;
-			if (d > 6) {
+			if (d > n / 2 - 2) {
 				const setor = Math.floor(
 					((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 8,
 				);
 				const listra = !eliminado && setor % 2 === 0;
 				if (listra) pinta = escuro ? l.sombra : l.luz;
 				else pinta = escuro ? r.sombra : r.base;
-			} else if (d > 5) pinta = r.profundo;
-			else if (dx + dy < -4.5 && d > 3) pinta = r.claro;
-			else if (dx + dy > 5) pinta = r.sombra;
+			} else if (d > n / 2 - 3) pinta = r.profundo;
+			else if (dx + dy < -4.5 * k && d > 3 * k) pinta = r.claro;
+			else if (dx + dy > 5 * k) pinta = r.sombra;
 			else pinta = r.base;
 			pintar(m, x, y, pinta);
 		}
@@ -457,7 +464,7 @@ export function Medalhao({
 		<span className="relative inline-flex shrink-0 items-center justify-center">
 			<Grade mapa={mapa} className="pp-sombra" />
 			<span
-				className={`pp-texto-contorno absolute font-numero text-detalhe md:text-corpo ${eliminado ? "text-cinza-brilho" : "text-marfim"}`}
+				className={`pp-texto-contorno absolute font-numero ${pequeno ? "text-legenda" : "text-corpo"} ${eliminado ? "text-cinza-brilho" : "text-marfim"}`}
 			>
 				{[...apelido][0]}
 			</span>

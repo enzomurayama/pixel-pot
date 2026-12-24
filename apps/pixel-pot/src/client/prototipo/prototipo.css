@@ -19,8 +19,17 @@
 	 * A escala sobe com a largura e também com a altura: a tela do jogo
 	 * cabe inteira, sem rolagem, então um notebook baixo fica em 3x.
 	 */
+	/*
+	 * Espaçamento: a unidade do Tailwind (gap-1, p-2...) vira 2 pixels da
+	 * arte, a grade de 4 px do celular, que cresce com a escala (6 px no
+	 * tablet, 8 px no notebook). Assim todo espaço é múltiplo de 4 px no
+	 * celular e cai sempre em pixel inteiro da arte.
+	 */
 	.prototipo {
 		--u: 2px;
+		--spacing: calc(var(--u) * 2);
+		/* Altura mínima do pote: a placa com o valor, sem as pilhas. */
+		--altura-pote: calc(var(--text-titulo) + var(--u) * 8);
 		image-rendering: pixelated;
 	}
 
@@ -94,7 +103,8 @@
 		--b-labio: calc(var(--u) * 3);
 		position: relative;
 		margin: var(--u) var(--u) calc(var(--u) * 5);
-		padding: calc(var(--u) * 3) calc(var(--u) * 5) calc(var(--u) * 4);
+		/* 28 px de texto mais 16 de respiro: 44 px de toque, o mínimo da Apple. */
+		padding: calc(var(--u) * 4) calc(var(--u) * 5);
 		background: var(--b-base);
 		color: var(--b-texto);
 		cursor: pointer;
@@ -201,6 +211,38 @@
 		width: 100%;
 		display: flex;
 		justify-content: center;
+	}
+
+	/*
+	 * Os valores dos outros jogadores: 28 px, ou 18,7 px no modo compacto,
+	 * que a mesa liga sozinha quando não cabe na tela.
+	 */
+	.pp-valor-outro {
+		font-size: var(--text-corpo);
+	}
+
+	.pp-compacta .pp-valor-outro {
+		font-size: var(--text-legenda);
+	}
+
+	/* Os números do seu cartão: 56 px, ou 37 px no modo compacto. */
+	.pp-numero-voce {
+		font-size: var(--text-numero);
+	}
+
+	.pp-compacta .pp-numero-voce {
+		font-size: var(--text-titulo);
+	}
+
+	/* O assento dos outros e o ponto onde a seta (10 de largura) centraliza. */
+	.pp-assento {
+		--meio-seta: calc(var(--u) * 22);
+		width: calc(var(--u) * 54);
+	}
+
+	.pp-compacta .pp-assento {
+		--meio-seta: calc(var(--u) * 19);
+		width: calc(var(--u) * 48);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

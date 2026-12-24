@@ -56,8 +56,9 @@ function gravarEscolha(e: Escolha): void {
 /**
  * Protótipo visual (E-06): a mesa na versão Feltro, com a paleta AAP-64 e a
  * fonte Jersey 10 escolhidas pelo dono, o lobby e uma amostra das cartas,
- * com dados falsos. Cada tela ocupa a altura da tela do aparelho, sem
- * rolagem; o painel do protótipo flutua num botão, fora do layout.
+ * com dados falsos. A mesa ocupa a altura da tela do aparelho, sem
+ * rolagem; o lobby e as cartas podem rolar quando precisam. O painel do
+ * protótipo flutua num botão, fora do layout.
  */
 export function Prototipo() {
 	const [escolha, setEscolha] = useState(lerEscolha);
@@ -77,7 +78,9 @@ export function Prototipo() {
 	);
 
 	return (
-		<main className="prototipo pp-tapete flex h-dvh flex-col overflow-hidden p-2 text-texto md:p-4">
+		<main
+			className={`prototipo pp-tapete flex flex-col p-2 text-texto md:p-4 ${escolha.tela === "mesa" ? "h-dvh overflow-hidden" : "min-h-dvh"}`}
+		>
 			<Controles escolha={escolha} mudar={mudar} />
 			{escolha.tela === "mesa" && <VersaoFeltro lista={lista} />}
 			{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
@@ -94,8 +97,8 @@ function Controles({
 	mudar: (parte: Partial<Escolha>) => void;
 }) {
 	return (
-		<details className="fixed top-0 right-0 z-50 max-w-[22rem] bg-contorno/90 p-2 text-detalhe">
-			<summary className="cursor-pointer">Protótipo</summary>
+		<details className="fixed top-0 right-0 z-50 max-w-[22rem] bg-contorno/90 px-1 text-legenda open:p-2 open:text-corpo">
+			<summary className="cursor-pointer">protótipo</summary>
 			<div className="mt-3 flex flex-col gap-3">
 				<Grupo titulo="Tela">
 					{TELAS.map((t) => (

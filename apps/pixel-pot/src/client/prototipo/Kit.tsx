@@ -14,7 +14,6 @@ import {
 	inicioDoCanto,
 	Medalhao,
 	mapaCanto,
-	Seta,
 } from "./Sprites.tsx";
 
 /*
@@ -51,7 +50,8 @@ export const ANEIS = {
 	placa: ["contorno", "ouro-claro"].map(v),
 	placaVermelha: ["contorno", "vermelho"].map(v),
 	placaCinza: ["contorno", "cinza-claro"].map(v),
-	linha: ["feltro-linha"].map(v),
+	// O seu lugar: contorno e a sombra do feltro, com o fundo no feltro claro.
+	voce: ["contorno", "feltro-sombra"].map(v),
 	carta: ["contorno", "papel-sombra"].map(v),
 };
 
@@ -88,6 +88,13 @@ const CANTOS = [
 ];
 
 /**
+ * A placa de título tem a altura da linha de texto (28 px) mais 2 anéis e
+ * 2 pixels de espaço de cada lado. Fica centrada na borda de cima da
+ * moldura: metade fora, metade dentro, e o conteúdo começa logo abaixo.
+ */
+const ALTURA_PLACA = "(var(--text-corpo) + var(--u) * 8)";
+
+/**
  * Moldura de cantos arredondados em pixel: os anéis retos são sombras
  * internas, os cantos são sprites com os mesmos anéis no arco, e o
  * clip-path corta o que fica de fora do arco. A sombra projetada fica no
@@ -117,20 +124,20 @@ export function Moldura({
 	children: ReactNode;
 }) {
 	const canto = mapaCanto(aneis, raio);
+	const lado = `calc(var(--u) * ${espaco})`;
 	const estilo: CSSProperties & Record<`--${string}`, string> = {
 		clipPath: recorte(raio),
 		background: fundo ?? (feltro ? v("feltro") : "transparent"),
 		boxShadow: aneis
 			.map((cor, i) => `inset 0 0 0 calc(var(--u) * ${i + 1}) ${cor}`)
 			.join(", "),
-		// Com placa de título, o conteúdo começa logo abaixo da metade de dentro
-		// dela (a placa tem ALTURA_PLACA e fica centrada na borda de cima).
-		padding: `calc(var(--u) * ${titulo ? Math.max(espaco, ALTURA_PLACA / 2 + 1) : espaco}) calc(var(--u) * ${espaco + 1}) calc(var(--u) * ${espaco})`,
+		padding: `${titulo ? `calc(${ALTURA_PLACA} / 2 + var(--u) * 3)` : lado} ${lado} ${lado}`,
 	};
 	if (feltro) estilo["--sombra"] = v("feltro-sombra");
 	return (
 		<div
-			className={`relative flex flex-col ${sombra ? "pp-sombra-grande" : ""} ${titulo ? "mt-[calc(var(--u)*9)]" : ""} ${className}`}
+			className={`relative flex flex-col ${sombra ? "pp-sombra-grande" : ""} ${className}`}
+			style={titulo ? { marginTop: `calc(${ALTURA_PLACA} / 2)` } : undefined}
 		>
 			<div className={`relative min-h-0 flex-1 ${interior}`} style={estilo}>
 				{CANTOS.map((c) => (
@@ -146,7 +153,7 @@ export function Moldura({
 			{titulo && (
 				<div
 					className="absolute inset-x-0 flex justify-center"
-					style={{ top: "calc(var(--u) * -7)" }}
+					style={{ top: `calc(${ALTURA_PLACA} / -2)` }}
 				>
 					{titulo}
 				</div>
@@ -154,13 +161,6 @@ export function Moldura({
 		</div>
 	);
 }
-
-/**
- * Altura da placa de título, em pixels da arte: 2 anéis e 3 de espaço de
- * cada lado, mais 8 de texto. A placa fica metade fora, metade dentro da
- * moldura, e o conteúdo começa logo abaixo dela.
- */
-const ALTURA_PLACA = 18;
 
 const PLACAS = {
 	ouro: { aneis: ANEIS.placa, fundo: v("ouro"), texto: "text-contorno" },
@@ -177,18 +177,15 @@ const PLACAS = {
 };
 
 /**
- * Placa de metal com texto: títulos dos painéis e seu nome, com altura fixa;
- * "livre" deixa a altura seguir o conteúdo, como no pote. A vermelha marca a
- * sua vez; a cinza, a vez de outro.
+ * Placa de metal com texto em 28 px: títulos dos painéis, seu nome e o
+ * pote. A vermelha marca a sua vez; a cinza, a vez de outro.
  */
 export function Placa({
 	cor = "ouro",
-	livre = false,
 	className = "",
 	children,
 }: {
 	cor?: keyof typeof PLACAS;
-	livre?: boolean;
 	className?: string;
 	children: ReactNode;
 }) {
@@ -198,18 +195,11 @@ export function Placa({
 			aneis={placa.aneis}
 			raio={2}
 			fundo={placa.fundo}
-			espaco={3}
-			className={className}
-			interior={`flex items-center gap-2 whitespace-nowrap leading-none ${placa.texto}`}
+			espaco={4}
+			className={`min-w-0 ${className}`}
+			interior={`flex min-w-0 items-center gap-1 whitespace-nowrap text-corpo leading-none ${placa.texto}`}
 		>
-			<div
-				className={`flex items-center gap-2 ${livre ? "" : "text-detalhe md:text-corpo"}`}
-				style={{
-					[livre ? "minHeight" : "height"]: "calc(var(--u) * 8)",
-				}}
-			>
-				{children}
-			</div>
+			{children}
 		</Moldura>
 	);
 }
@@ -242,44 +232,35 @@ export function Botao({
 	);
 }
 
-/**
- * O medalhão do jogador. A seta da vez fica por cima, fora do fluxo, no
- * espaço entre as linhas (que a mesa reserva): nunca fica embaixo do
- * medalhão nem empurra o layout. No seu lugar não há seta: a placa "sua
- * vez" e o aro de ouro já marcam a vez.
- */
-export function Lugar({
+/** O medalhão de um assento: a ficha dele, com o aro de ouro na vez. */
+export function MedalhaoDe({
 	assento,
-	seta = true,
+	pequeno = false,
 }: {
 	assento: Assento;
-	seta?: boolean;
+	pequeno?: boolean;
 }) {
 	return (
-		<span className="relative inline-flex shrink-0">
-			{seta && assento.vez && (
-				<span
-					className="absolute bottom-full z-10"
-					style={{ left: "calc(var(--u) * 5)" }}
-				>
-					<Seta />
-				</span>
-			)}
-			<Medalhao
-				apelido={assento.apelido}
-				cor={assento.cor}
-				vez={assento.vez}
-				eliminado={assento.situacao === "eliminado"}
-			/>
-		</span>
+		<Medalhao
+			apelido={assento.apelido}
+			cor={assento.cor}
+			vez={assento.vez}
+			eliminado={assento.situacao === "eliminado"}
+			pequeno={pequeno}
+		/>
 	);
 }
 
 /**
- * Saldo e aposta, cada um com o seu ícone, do mesmo tamanho: a bolsa é o
- * dinheiro que o jogador ainda tem; a pilha, da cor da ficha dele, é o que
- * ele já pôs na mesa nesta rodada. O seu leva rótulo e número grande; o dos
- * outros, só ícone e número, numa linha.
+ * Saldo e aposta, cada um com o seu ícone, os dois do mesmo tamanho: a
+ * bolsa é o dinheiro que o jogador ainda tem; a pilha, da cor da ficha
+ * dele, é o que ele já pôs na mesa nesta rodada.
+ *
+ * Espaçamento na grade de 4 px do celular (que cresce com a escala): 4 px
+ * entre o ícone e o número, 16 px entre os dois grupos. Os ícones ficam
+ * numa coluna e os números noutra, alinhados à esquerda, com o centro do
+ * ícone no centro dos algarismos (a Jersey 10 centraliza os algarismos na
+ * linha de altura 1).
  */
 export function Valores({
 	assento,
@@ -289,37 +270,33 @@ export function Valores({
 	grande?: boolean;
 }) {
 	if (assento.situacao === "eliminado")
-		return (
-			<span className="text-detalhe text-marfim-sombra md:text-corpo">
-				eliminado
-			</span>
-		);
+		return <span className="text-corpo text-marfim-sombra">eliminado</span>;
 	const aposta =
 		assento.situacao === "saiu" ? "saiu" : dinheiro(assento.aposta);
 	if (!grande)
 		return (
-			<span className="flex items-center gap-x-1 text-detalhe leading-none md:text-corpo">
+			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 leading-none">
 				<Icone nome="saldo" />
-				<span className="mr-2 text-ouro-claro">{dinheiro(assento.saldo)}</span>
+				<span className="text-ouro-claro">{dinheiro(assento.saldo)}</span>
 				<IconeAposta cor={assento.cor} />
 				<span>{aposta}</span>
 			</span>
 		);
 	return (
-		<span className="flex flex-wrap items-end gap-x-6 gap-y-1">
-			<span className="flex flex-col">
-				<span className="flex items-center gap-1 text-detalhe">
+		<span className="flex flex-wrap items-end gap-x-4 gap-y-1 leading-none">
+			<span className="flex flex-col gap-1">
+				<span className="flex items-center gap-1 text-corpo">
 					<Icone nome="saldo" /> saldo
 				</span>
-				<span className="font-numero text-numero leading-none text-ouro-claro">
+				<span className="pp-numero-voce font-numero text-ouro-claro">
 					{dinheiro(assento.saldo)}
 				</span>
 			</span>
-			<span className="flex flex-col">
-				<span className="flex items-center gap-1 text-detalhe">
+			<span className="flex flex-col gap-1">
+				<span className="flex items-center gap-1 text-corpo">
 					<IconeAposta cor={assento.cor} /> aposta
 				</span>
-				<span className="font-numero text-numero leading-none">{aposta}</span>
+				<span className="pp-numero-voce font-numero">{aposta}</span>
 			</span>
 		</span>
 	);
@@ -342,7 +319,7 @@ export function Acoes({ lista }: { lista: Assento[] }) {
 
 	return (
 		<div className="flex flex-col gap-2">
-			<div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-4">
+			<div className="grid grid-cols-2 gap-x-3 gap-y-1 md:grid-cols-4 deitado:grid-cols-2">
 				<Botao cor="azul" disabled={!minhaVez}>
 					Passar
 				</Botao>

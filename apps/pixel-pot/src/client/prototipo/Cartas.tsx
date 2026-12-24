@@ -31,7 +31,7 @@ export function Cartas() {
 								{String(a.preco / 10).replace(".", ",")}x = {dinheiro(a.preco)}
 							</span>
 						</span>
-						<p className="text-detalhe">{a.descricao}</p>
+						<p className="text-corpo">{a.descricao}</p>
 					</Moldura>
 				))}
 			</div>

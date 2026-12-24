@@ -5,9 +5,9 @@ import { Icone, Medalhao } from "./Sprites.tsx";
 
 /**
  * O lobby feito das mesmas peças da mesa: cada bloco é uma mesinha de mogno
- * com filete de ouro e feltro, com o título numa placa. Cabe na tela sem
- * rolagem, com até 10 jogadores: uma coluna no celular, duas a partir do
- * tablet. A coroa do líder vem sempre com a palavra "líder", para o
+ * com filete de ouro e feltro, com o título numa placa. Pode rolar quando
+ * precisar (só a mesa do jogo nunca rola): uma coluna no celular, duas a partir do
+ * tablet. A chave do líder vem sempre com a palavra "líder", para o
  * significado ficar claro. O apelido se troca tocando no seu nome; a
  * configuração completa do líder abre à parte (fora deste protótipo).
  */
@@ -34,13 +34,13 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 							className="min-w-0 flex-1"
 							interior="text-contorno"
 						>
-							<span className="block truncate text-detalhe">
+							<span className="block truncate text-corpo">
 								pixel-pot.enzomurayama.workers.dev/s/LKKhbKY59J2zqfg3sLQJlg
 							</span>
 						</Moldura>
 						<Botao>Copiar link</Botao>
 					</div>
-					<div className="grid grid-cols-3 gap-2">
+					<div className="flex flex-col gap-2">
 						<Regra icone={<Icone nome="saldo" />} rotulo="saldo inicial">
 							{dinheiro(1000)}
 						</Regra>
@@ -63,20 +63,18 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 										<button
 											type="button"
 											onClick={() => setTrocando(true)}
-											className="truncate text-left text-detalhe text-ouro-claro underline md:text-corpo"
+											className="truncate text-left text-corpo text-ouro-claro underline"
 										>
 											{a.apelido}
 										</button>
 									) : (
-										<span className="truncate text-detalhe md:text-corpo">
-											{a.apelido}
-										</span>
+										<span className="truncate text-corpo">{a.apelido}</span>
 									)}
 									{(a.lider || a.voce) && (
-										<span className="flex items-center gap-1 whitespace-nowrap text-detalhe text-marfim-sombra">
+										<span className="flex items-center gap-1 whitespace-nowrap text-corpo text-marfim-sombra">
 											{a.lider && (
 												<>
-													<Icone nome="coroa" /> líder
+													<Icone nome="chave" /> líder
 												</>
 											)}
 											{a.lider && a.voce && " · "}
@@ -99,7 +97,11 @@ export function LobbyFalso({ lista }: { lista: Assento[] }) {
 						</Botao>
 					</>
 				) : (
-					<Placa cor="cinza">esperando {lider?.apelido} começar</Placa>
+					<Placa cor="cinza">
+						esperando
+						<span className="min-w-0 truncate">{lider?.apelido}</span>
+						começar
+					</Placa>
 				)}
 			</div>
 
@@ -138,14 +140,12 @@ function Regra({
 	children: ReactNode;
 }) {
 	return (
-		<span className="flex flex-col items-center gap-1 text-center leading-none">
-			<span className="flex items-center gap-1 font-numero text-corpo text-ouro-claro">
+		<span className="flex items-center justify-between gap-3 text-corpo leading-none">
+			<span className="flex items-center gap-1 whitespace-nowrap text-marfim-sombra">
 				{icone}
-				{children}
-			</span>
-			<span className="whitespace-nowrap text-detalhe text-marfim-sombra">
 				{rotulo}
 			</span>
+			<span className="font-numero text-ouro-claro">{children}</span>
 		</span>
 	);
 }

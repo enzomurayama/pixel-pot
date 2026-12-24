@@ -179,14 +179,26 @@
 	--color-papel: #dae0ea;
 	--color-papel-sombra: #b3b9d1;
 	--color-texto-suave: #b3b9d1;
-	/* Jersey 10, a fonte escolhida: só os tamanhos nítidos da grade dela. */
+	/*
+	 * Jersey 10, a fonte escolhida: só os tamanhos nítidos da grade dela
+	 * (múltiplos de 9,333 px). O mínimo de leitura é 28 px (3x), que tem a
+	 * altura de maiúscula de uma fonte comum de 18 px, acima dos 16 px que
+	 * os guias de interface pedem para texto no celular. A legenda de
+	 * 18,667 px (2x) só aparece no modo compacto da mesa, quando os valores
+	 * dos outros jogadores não cabem em 28 px.
+	 */
 	--font-titulo: "Jersey 10", system-ui, sans-serif;
 	--font-numero: "Jersey 10", system-ui, sans-serif;
-	--text-detalhe: 18.667px;
+	--text-legenda: 18.667px;
 	--text-corpo: 28px;
 	--text-titulo: 37.333px;
 	--text-numero: 56px;
 }
+
+/* Celular deitado: paisagem com pouca altura (a mesa ganha outro layout). */
+@custom-variant deitado (
+	@media (orientation: landscape) and (max-height: 599px)
+);
 
 /* Na página do protótipo, o texto do jogo e a fonte escolhida. */
 :root[data-prototipo] {
@@ -195,7 +207,7 @@
 	--color-perigo: var(--color-vermelho);
 	--color-escuro: var(--color-contorno);
 	--font-sans: "Jersey 10", system-ui, sans-serif;
-	--text-xs: var(--text-detalhe);
+	--text-xs: var(--text-corpo);
 	--text-sm: var(--text-corpo);
 	--text-base: var(--text-corpo);
 	--text-lg: var(--text-corpo);
