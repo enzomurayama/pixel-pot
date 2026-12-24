@@ -3,6 +3,14 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<!--
+			As cores do jogo são fixas (decisão do dono). O jogo já é escuro e diz
+			isso ao navegador, com "only": o modo escuro e a economia de energia
+			não podem trocar o esquema. O Samsung Internet lê a meta, não o CSS.
+			darkreader-lock tira a extensão Dark Reader.
+		-->
+		<meta name="color-scheme" content="only dark" />
+		<meta name="darkreader-lock" />
 		<title>Pixel Pot</title>
 	</head>
 	<body>

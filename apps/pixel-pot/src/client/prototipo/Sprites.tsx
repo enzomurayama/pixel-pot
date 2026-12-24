@@ -1,5 +1,3 @@
-import { createContext, useContext } from "react";
-
 /*
  * Sprites do protótipo visual (E-06), desenhados em código (VIS-04). Cada
  * pixel da arte tem o tamanho --u, então a escala é sempre inteira e a
@@ -10,8 +8,9 @@ import { createContext, useContext } from "react";
  *
  * Tamanhos: todos os ícones ocupam o mesmo bloco de 10×10 (cabe num bloco
  * de 16×16 da grade, VIS-04) e preenchem o bloco por igual, para ficarem
- * com o mesmo peso ao lado do número. O medalhão tem 20×20 (o seu e o do
- * lobby) ou 16×16 (os outros, na mesa).
+ * com o mesmo peso ao lado do número. Os valores dos outros jogadores usam
+ * a bolsa e a pilha num bloco de 8×8 (pedido do dono). O medalhão tem
+ * 20×20 (o seu e o do lobby) ou 16×16 (os outros, na mesa).
  */
 
 type Mapa = (string | null)[][];
@@ -214,20 +213,35 @@ function mapaPilha(
 	return m;
 }
 
-/** Centraliza um desenho no bloco de 10×10 dos ícones. */
-function noBloco(m: Mapa): Mapa {
-	const bloco = novoMapa(10, 10);
-	const dx = Math.floor((10 - (m[0]?.length ?? 0)) / 2);
-	const dy = Math.floor((10 - m.length) / 2);
+/**
+ * Centraliza um desenho no bloco dos ícones: 10×10, ou 8×8 nos pequenos
+ * (os valores dos outros jogadores). Um desenho maior aumenta o bloco.
+ */
+function noBloco(m: Mapa, lado = 10): Mapa {
+	const largura = Math.max(lado, m[0]?.length ?? 0);
+	const altura = Math.max(lado, m.length);
+	const bloco = novoMapa(largura, altura);
+	const dx = Math.floor((largura - (m[0]?.length ?? 0)) / 2);
+	const dy = Math.floor((altura - m.length) / 2);
 	colar(bloco, m, dx, dy);
 	return bloco;
 }
 
 /** O ícone da aposta: uma pilha de fichas da cor do jogador. */
-export function IconeAposta({ cor }: { cor: CorFicha }) {
+export function IconeAposta({
+	cor,
+	pequeno = false,
+}: {
+	cor: CorFicha;
+	pequeno?: boolean;
+}) {
 	return (
 		<Grade
-			mapa={noBloco(contornar(mapaPilha(cor, 2, 8, 2)))}
+			mapa={
+				pequeno
+					? noBloco(contornar(mapaPilha(cor, 2, 6, 2)), 8)
+					: noBloco(contornar(mapaPilha(cor, 2, 8, 2)))
+			}
 			rotulo="aposta"
 			className="pp-sombra"
 		/>
@@ -291,6 +305,13 @@ const LEGENDA: Record<string, string> = {
 	W: v("marfim"),
 	A: v("azul"),
 	T: v("azul-claro"),
+	K: v("cinza-sombra"),
+	k: v("cinza"),
+	J: v("cinza-claro"),
+	I: v("cinza-brilho"),
+	E: v("verde"),
+	e: v("verde-profundo"),
+	D: v("verde-claro"),
 };
 
 const icone = (linhas: string[]) => deTexto(linhas, LEGENDA);
@@ -346,17 +367,15 @@ const ICONES = {
 		".OORRRROO.",
 		"...OOOO...",
 	]),
+	// A chave do líder: argola vazada, haste fina e dentes (decisão do dono).
 	chave: icone([
-		"..OOOO....",
-		".OYBYGO...",
-		".OBOOGO...",
-		".OYOORO...",
-		".OGRRRO...",
-		"..OOGRO...",
-		"...OGRO...",
-		"...OGROOO.",
-		"...OGRRRO.",
-		"...OOOOOO.",
+		"..OOO.....",
+		".OYBYO....",
+		"OYOOOGOOO.",
+		"OBO.OGYYGO",
+		"OGOOORORRO",
+		".OGRROORO.",
+		"..OOO..O..",
 	]),
 	prazo: icone([
 		".OOOOOOOO.",
@@ -383,41 +402,16 @@ const ICONES = {
 		"...OOOO...",
 	]),
 	gira: mapaGira(),
-	// Os candidatos do dono ao ícone do líder, no tema cassino e taverna.
-	coroa: icone([
-		".O..OO..O.",
-		"OYOOYYOOYO",
-		"OYYOYYOYYO",
-		"OYBYYYYGGO",
-		"OYYYYGGGRO",
-		"OGCGGGGCRO",
-		"OGGGGGGGRO",
-		"ORRRRRRRRO",
-		"OOOOOOOOOO",
-	]),
-	dealer: icone([
-		"..OOOOOO..",
-		".OWWWWWWO.",
-		"OWWOOOWWWO",
-		"OWWOWWOWWO",
-		"OWWOWWOWWO",
-		"OWWOOOWWWO",
-		"OHWWWWWWHO",
-		"OLHHHHHHLO",
-		".OLLLLLLO.",
-		"..OOOOOO..",
-	]),
-	caneca: icone([
-		".OOOOOO...",
-		"OWWWWWWO..",
-		"OWHWWHWO..",
-		"OGYYYYGOOO",
-		"OLMMMMPO.O",
-		"OLMMMMPO.O",
-		"OLMMMMPOOO",
-		"OGYYYYGO..",
-		"OLMMMMPO..",
-		"OOOOOOOO..",
+	// O saldo menor, para os assentos dos outros: 8×8.
+	saldoPequeno: icone([
+		".OOOOOO.",
+		".OYBYGO.",
+		"..OCcO..",
+		".OLMMPO.",
+		"OLHMMMPO",
+		"OLMMMMPO",
+		"OMMMMPPO",
+		".OOOOOO.",
 	]),
 } as const;
 
@@ -425,42 +419,37 @@ export type NomeIcone = keyof typeof ICONES;
 
 const ROTULO: Record<NomeIcone, string> = {
 	saldo: "saldo",
+	saldoPequeno: "saldo",
 	moeda: "preço",
 	chave: "líder",
-	coroa: "líder",
-	dealer: "líder",
-	caneca: "líder",
 	prazo: "prazo do turno",
 	espelho: "Espelho",
 	gira: "Gira a mesa",
 };
 
-/** Um ícone do bloco de 10×10, com a sombra na superfície embaixo. */
-export function Icone({ nome }: { nome: NomeIcone }) {
+/**
+ * Um ícone do bloco de 10×10, com a sombra na superfície embaixo. O
+ * pequeno, no bloco de 8×8, só existe para o saldo (saldoPequeno).
+ */
+export function Icone({
+	nome,
+	pequeno = false,
+}: {
+	nome: NomeIcone;
+	pequeno?: boolean;
+}) {
 	return (
 		<Grade
-			mapa={noBloco(ICONES[nome])}
+			mapa={noBloco(ICONES[nome], pequeno ? 8 : 10)}
 			rotulo={ROTULO[nome]}
 			className="pp-sombra"
 		/>
 	);
 }
 
-/** Os ícones que o dono compara para o líder da sala. */
-export const ICONES_LIDER = [
-	{ id: "chave", nome: "Chave (atual)" },
-	{ id: "coroa", nome: "Coroa" },
-	{ id: "dealer", nome: "Botão do dealer" },
-	{ id: "caneca", nome: "Caneca" },
-] as const;
-
-export type IconeDoLider = (typeof ICONES_LIDER)[number]["id"];
-
-/** O ícone do líder escolhido no painel, para todas as telas. */
-export const LiderContexto = createContext<IconeDoLider>("chave");
-
+/** A chave do líder da sala. */
 export function IconeLider() {
-	return <Icone nome={useContext(LiderContexto)} />;
+	return <Icone nome="chave" />;
 }
 
 const SETA = icone([
@@ -472,9 +461,20 @@ const SETA = icone([
 	"....OO....",
 ]);
 
+/** A seta menor, para a placa "sua vez" (o dono achou a outra grande). */
+const SETA_PEQUENA = icone([
+	"OOOOOOO",
+	"OBYYYRO",
+	".OYYRO.",
+	"..ORO..",
+	"...O...",
+]);
+
 /** A seta de quem joga agora; pula se o aparelho permitir movimento. */
-export function Seta() {
-	return <Grade mapa={SETA} className="pp-pulo pp-sombra" />;
+export function Seta({ pequena = false }: { pequena?: boolean }) {
+	return (
+		<Grade mapa={pequena ? SETA_PEQUENA : SETA} className="pp-pulo pp-sombra" />
+	);
 }
 
 /**

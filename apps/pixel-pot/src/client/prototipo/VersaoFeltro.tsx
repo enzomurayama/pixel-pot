@@ -7,13 +7,12 @@ import {
 import { type Assento, dinheiro, pote } from "./dados.ts";
 import {
 	Acoes,
+	ALTURA_PLACA_NOME,
 	ANEIS,
-	type Cartao,
-	estiloCartao,
+	COURO,
 	MedalhaoDe,
 	Moldura,
 	Placa,
-	type PlacaVez,
 	Valores,
 } from "./Kit.tsx";
 import { Icone, IconeAposta, IconeLider, Pote, Seta } from "./Sprites.tsx";
@@ -54,35 +53,16 @@ export const AJUSTES = {
 
 export type Ajuste = (typeof AJUSTES)[Disposicao][number]["id"];
 
-/**
- * Onde o pote fica no celular em pé, onde o meio da mesa é estreito, para
- * o dono comparar. Deitado e em telas maiores, fica sempre no meio.
- * - centro: no meio dos outros, com as pilhas (o de antes);
- * - compacto: no meio, só a moeda e o valor;
- * - faixa: fora do meio, numa faixa pintada no feltro, logo acima do seu
- *   cartão, com pilhas baixas ao lado do valor;
- * - trilho: numa bandeja de fichas encaixada no trilho de cima da mesa,
- *   como a do crupiê;
- * - acoes: na bandeja, fora da mesa, logo acima dos botões.
- */
-export const POTES_CELULAR = [
-	{ id: "centro", nome: "No meio (atual)" },
-	{ id: "compacto", nome: "No meio, sem pilhas" },
-	{ id: "faixa", nome: "Faixa no feltro" },
-	{ id: "trilho", nome: "Bandeja no trilho" },
-	{ id: "acoes", nome: "Sobre os botões" },
-] as const;
-
-export type PoteCelular = (typeof POTES_CELULAR)[number]["id"];
-
 export type Visual = {
 	disposicao: Disposicao;
 	ajuste: Ajuste;
-	cartao: Cartao;
-	placaVez: PlacaVez;
-	pote: PoteCelular;
 };
 
+/**
+ * No celular em pé, o meio da mesa é estreito: o pote vai para uma bandeja
+ * no trilho de cima da mesa (decisão do dono). Deitado e em telas maiores,
+ * fica no meio, com as pilhas.
+ */
 const CELULAR = "(orientation: portrait) and (max-width: 767px)";
 
 function useCelular(): boolean {
@@ -99,8 +79,8 @@ function useCelular(): boolean {
 /**
  * Os degraus de aperto, do mais leve ao último recurso, um de cada vez,
  * até a mesa caber (ver prototipo.css): espaços um degrau menores; valores
- * dos outros em 23,3 px e o seu cartão numa linha; valores em 18,7 px; e,
- * se nem assim couber, só a lista dos outros rola.
+ * dos outros no tamanho dos nomes e o seu cartão numa linha; valores em
+ * 18,7 px; e, se nem assim couber, só a lista dos outros rola.
  */
 const NIVEIS = ["pp-apertada", "pp-compacta", "pp-minima", "pp-transborda"];
 
@@ -139,11 +119,12 @@ function rolavel(caixa: HTMLElement) {
  * rolagem, em pé ou deitado.
  *
  * - Os outros jogadores ficam numa das três disposições (fileiras, ao
- *   redor da mesa ou placar), cada uma com três ajustes, para o dono
- *   escolher.
+ *   redor da mesa ou placar), para o dono escolher. As fileiras e o placar
+ *   têm três ajustes cada; o ao redor fica sempre na borda.
  * - O pote fica no centro, com uma pilha da cor de cada jogador que
- *   apostou; se faltar altura, as pilhas somem e fica o valor.
- * - Você fica num cartão que não é de feltro, na borda de baixo (em pé).
+ *   apostou; se faltar altura, as pilhas somem e fica o valor. No celular
+ *   em pé, vai para a bandeja no trilho de cima da mesa.
+ * - Você fica num cartão de couro, na borda de baixo (em pé).
  *   Com o celular deitado, você e as ações vão para a coluna da direita;
  *   o pote fica sempre no feltro.
  * - Se a mesa não cabe, aperta em degraus (NIVEIS): primeiro os espaços,
@@ -183,12 +164,17 @@ export function VersaoFeltro({
 			// Transborda se passa da mesa ou se os outros passam da área deles
 			// (ao redor, as colunas laterais podem invadir o seu cartão).
 			// Também conta o que passa para os lados: um assento mais largo
-			// que a coluna dele invade a coluna vizinha.
+			// que a coluna dele invade a coluna vizinha. O saldo e a aposta do
+			// seu cartão, que não quebram de linha, contam só na largura (as
+			// letras com entrelinha 1 passam da altura da caixa sem cortar).
 			const transborda = () =>
 				[el, ...el.querySelectorAll<HTMLElement>(".pp-outros")].some(
 					(caixa) =>
 						caixa.scrollHeight > caixa.clientHeight + 1 ||
 						caixa.scrollWidth > caixa.clientWidth + 1,
+				) ||
+				[...el.querySelectorAll<HTMLElement>(".pp-valores-voce")].some(
+					(valores) => valores.scrollWidth > valores.clientWidth + 1,
 				);
 			const bordaCabe = () => bordas.every(posicionarBorda);
 			const subir = (cabe: () => boolean) => {
@@ -218,26 +204,25 @@ export function VersaoFeltro({
 
 	if (!eu) return null;
 	const { disposicao, ajuste } = visual;
-	const lugarPote = celular ? visual.pote : "centro";
-	const areaPote =
-		lugarPote === "centro" || lugarPote === "compacto" ? (
-			<AreaPote lista={lista} pilhas={lugarPote === "centro"} />
-		) : null;
-	const seuLugar = (
-		<SeuLugar eu={eu} cartao={visual.cartao} placaVez={visual.placaVez} />
-	);
-	const poteEmbaixo = (outrosJogadores: ReactNode) =>
-		areaPote && (
-			<>
-				{outrosJogadores}
+	const areaPote = celular ? null : <AreaPote lista={lista} />;
+	const seuLugar = <SeuLugar eu={eu} />;
+	// Sem o pote no meio (celular em pé, com a bandeja no trilho), o espaço
+	// que sobra fica embaixo dos outros, e o seu cartão segue no pé da mesa.
+	const poteEmbaixo = (outrosJogadores: ReactNode) => (
+		<>
+			{outrosJogadores}
+			{areaPote ? (
 				<div
 					className="flex flex-1 flex-col"
 					style={{ minHeight: "var(--altura-pote)" }}
 				>
 					{areaPote}
 				</div>
-			</>
-		);
+			) : (
+				<div className="flex-1" />
+			)}
+		</>
+	);
 
 	let mesa: ReactNode;
 	if (disposicao === "redor")
@@ -266,9 +251,7 @@ export function VersaoFeltro({
 				espaco={ANEIS.mesa.length}
 				className="min-h-0"
 				interior="flex flex-col"
-				titulo={
-					lugarPote === "trilho" ? <BandejaPote lista={lista} /> : undefined
-				}
+				titulo={celular ? <BandejaPote lista={lista} /> : undefined}
 				alturaTitulo={ALTURA_BANDEJA}
 			>
 				<div
@@ -276,7 +259,6 @@ export function VersaoFeltro({
 					className="pp-conteudo flex min-h-0 flex-1 flex-col gap-(--e-bloco) p-(--e-borda) pt-(--topo-mesa)"
 				>
 					{mesa}
-					{lugarPote === "faixa" && <FaixaPote lista={lista} />}
 					<div className="shrink-0 deitado:hidden">{seuLugar}</div>
 				</div>
 			</Moldura>
@@ -286,7 +268,6 @@ export function VersaoFeltro({
 				<div className="pp-apertada pp-compacta hidden deitado:block">
 					{seuLugar}
 				</div>
-				{lugarPote === "acoes" && <BandejaPote lista={lista} />}
 				<div className="mx-auto w-full max-w-3xl">
 					<Acoes lista={lista} />
 				</div>
@@ -298,15 +279,15 @@ export function VersaoFeltro({
 /**
  * Proposta 1, fileiras: os outros em fileiras centralizadas no alto da
  * mesa, na ordem dos turnos, da esquerda para a direita. Os assentos de
- * uma fileira se alinham por baixo: um nome de duas linhas não desce os
- * valores dele em relação aos vizinhos.
+ * uma fileira se alinham por cima: os nomes, sempre numa linha só, ficam
+ * na mesma altura.
  */
 function Fileiras({ outros, ajuste }: { outros: Assento[]; ajuste: Ajuste }) {
 	if (ajuste === "a")
 		return (
 			<ol
 				aria-label="Outros jogadores"
-				className="pp-outros pp-fileiras pp-grade-linha grid content-start items-end gap-x-(--e-bloco)"
+				className="pp-outros pp-fileiras pp-grade-linha grid content-start items-start gap-x-(--e-bloco)"
 			>
 				{outros.map((a) => (
 					<AssentoLinha key={a.apelido} assento={a} />
@@ -317,7 +298,7 @@ function Fileiras({ outros, ajuste }: { outros: Assento[]; ajuste: Ajuste }) {
 	return (
 		<ol
 			aria-label="Outros jogadores"
-			className={`pp-outros pp-fileiras flex flex-wrap content-start items-end justify-center ${placas ? "pp-com-placas" : "gap-x-(--e-item)"}`}
+			className={`pp-outros pp-fileiras flex flex-wrap content-start items-start justify-center ${placas ? "pp-com-placas" : "gap-x-(--e-item)"}`}
 		>
 			{outros.map((a) => (
 				<AssentoOutro key={a.apelido} assento={a} placa={placas} />
@@ -344,7 +325,7 @@ function AcimaAbaixo({
 	const fileira = (
 		assentos: Assento[],
 		rotulo: string,
-		quebra = "flex-wrap items-end",
+		quebra = "flex-wrap items-start",
 	) => (
 		<ol
 			aria-label={rotulo}
@@ -373,11 +354,6 @@ function AcimaAbaixo({
 	);
 }
 
-/**
- * Proposta 2, ao redor: os outros sentados na borda da mesa, como na mesa
- * de verdade, na ordem dos turnos a partir de você (embaixo): sobem pela
- * esquerda, cruzam o alto e descem pela direita. O pote fica no meio.
- */
 const LARGA = "(min-aspect-ratio: 6/5)";
 
 function useTelaLarga(): boolean {
@@ -392,9 +368,8 @@ function useTelaLarga(): boolean {
 }
 
 /**
- * Ao redor, atual: uma fileira no alto, de ponta a ponta, e os lados
- * embaixo dela, espalhados na altura que sobra. É também a reserva da
- * borda, quando ela não cabe.
+ * A reserva da borda, quando ela não cabe: uma fileira no alto, de ponta a
+ * ponta, e os lados embaixo dela, espalhados na altura que sobra.
  */
 function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 	const largo = useTelaLarga();
@@ -416,7 +391,7 @@ function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 		<div className="pp-outros pp-fileiras grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-x-(--e-item)">
 			<ol
 				aria-label="Jogadores do alto da mesa"
-				className="pp-fileiras col-span-3 flex flex-wrap items-end justify-center gap-x-(--e-item)"
+				className="pp-fileiras col-span-3 flex flex-wrap items-start justify-center gap-x-(--e-item)"
 			>
 				{topo.map((a) => (
 					<AssentoOutro key={a.apelido} assento={a} />
@@ -430,11 +405,13 @@ function AoRedor({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 }
 
 /**
- * Ao redor, ajuste "na borda": todos sentados à mesma distância da borda
- * da mesa, em volta do pote, com o mesmo espaço entre um e outro (pedido
- * do dono). Quando não cabe nem no último degrau, entra o "ao redor" de
- * antes (data-cheio, no prototipo.css): as duas ficam na página e a
- * medição mostra uma.
+ * Proposta 2, ao redor, sempre na borda (decisão do dono): os outros
+ * sentados à mesma distância da borda da mesa, como na mesa de verdade,
+ * em volta do pote e com o mesmo espaço entre um e outro, na ordem dos
+ * turnos a partir de você (embaixo): sobem pela esquerda, cruzam o alto e
+ * descem pela direita. Quando não cabe nem no último degrau, entra a
+ * reserva (AoRedor, data-cheio no prototipo.css): as duas ficam na página
+ * e a medição mostra uma.
  */
 function Borda({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
 	return (
@@ -463,7 +440,9 @@ function Borda({ outros, centro }: { outros: Assento[]; centro: ReactNode }) {
  * senta: sobem pela esquerda, cruzam o alto e descem pela direita, na
  * ordem dos turnos. Com dois ou mais no alto, os das pontas ficam nos
  * cantos e os lados começam embaixo deles; com um ou nenhum, os lados se
- * espalham pela altura toda, com meio espaço em cima e embaixo.
+ * espalham pela altura toda, com meio espaço em cima e embaixo. Quem fica
+ * no alto fica sempre na mesma linha: um lado que subiria até perto dela
+ * descarta a divisão.
  *
  * Quantos vão no alto: a conta tenta cada divisão e fica com a de espaços
  * mais parecidos, contando o vão de baixo (até o seu cartão) como meio
@@ -518,6 +497,10 @@ function posicionarBorda(caixa: HTMLElement): boolean {
 			: (altura + seta - lados * passo) / Math.max(lados, 1);
 		const yLado = (k: number) =>
 			cantos ? h + g + seta + k * (passo + g) : g / 2 + k * (passo + g);
+		// Com um só no alto, o primeiro de cada lado não pode subir até a
+		// altura dele: ficaria quase na mesma linha, uns pixels abaixo, e a
+		// fileira de cima pareceria torta. Ali vale a divisão com cantos.
+		if (alto === 1 && lados > 0 && yLado(0) < h) continue;
 		const esquerda: Ponto[] = [];
 		for (let k = lados - 1; k >= 0; k--)
 			esquerda.push({ x: lado, y: yLado(k) });
@@ -539,7 +522,6 @@ function posicionarBorda(caixa: HTMLElement): boolean {
 		const ponta = lugares[0];
 		if (ponta && n > 1) espacos.push((altura - (ponta.y + h)) * 2);
 		if (espacos.some((e) => e < folga)) continue;
-		// O pote: entre os lados e abaixo do alto.
 		// O pote: entre os lados e abaixo do alto, se ele fica no meio.
 		const poteL = lados > 0 ? util - w * 2 - folga * 2 : largura;
 		const poteA = altura - (alto > 0 ? h + folga : 0);
@@ -694,12 +676,7 @@ function TabelaPlacar({
 								<Nome assento={a} />
 							</td>
 							{eliminado ? (
-								<td
-									colSpan={2}
-									className={`${celula} pp-valor-outro text-marfim-sombra`}
-								>
-									eliminado
-								</td>
+								<td colSpan={2} />
 							) : (
 								<>
 									<td
@@ -708,7 +685,7 @@ function TabelaPlacar({
 										<span className="inline-flex items-center gap-1">
 											{icones && (
 												<span className={`flex ${apagado}`}>
-													<Icone nome="saldo" />
+													<Icone nome="saldoPequeno" pequeno />
 												</span>
 											)}
 											{dinheiro(a.saldo)}
@@ -720,7 +697,7 @@ function TabelaPlacar({
 										<span className="inline-flex items-center gap-1">
 											{icones && (
 												<span className={`flex ${apagado}`}>
-													<IconeAposta cor={a.cor} />
+													<IconeAposta cor={a.cor} pequeno />
 												</span>
 											)}
 											{saiu ? "saiu" : dinheiro(a.aposta)}
@@ -737,9 +714,11 @@ function TabelaPlacar({
 }
 
 /**
- * O nome de um dos outros: a chave se for o líder, ouro na vez dele. O nome
- * nunca é cortado: se não cabe numa linha, quebra em duas (12 letras cabem).
- * A vez, que a tela mostra com a seta e o ouro, o leitor de tela fala.
+ * O nome de um dos outros: a chave se for o líder, ouro na vez dele e
+ * riscado se foi eliminado. Fica numa linha só, cortado com reticências se
+ * não couber (decisão do dono), para os nomes de uma fileira ficarem na
+ * mesma altura. A vez e a eliminação, que a tela mostra com a seta, o ouro
+ * e o risco, o leitor de tela fala.
  */
 function Nome({ assento }: { assento: Assento }) {
 	const cor = assento.vez
@@ -756,9 +735,17 @@ function Nome({ assento }: { assento: Assento }) {
 					<IconeLider />
 				</span>
 			)}
-			<span className="relative min-w-0 truncate">
-				{assento.apelido}
-				{assento.vez && <span className="sr-only">, é a vez</span>}
+			{/* O risco fica fora do corte das reticências, para passar do nome. */}
+			<span
+				className={`flex min-w-0 ${assento.situacao === "eliminado" ? "pp-riscado" : ""}`}
+			>
+				<span className="relative min-w-0 truncate">
+					{assento.apelido}
+					{assento.vez && <span className="sr-only">, é a vez</span>}
+					{assento.situacao === "eliminado" && (
+						<span className="sr-only">, eliminado</span>
+					)}
+				</span>
 			</span>
 		</span>
 	);
@@ -778,9 +765,10 @@ function SetaAcima() {
 
 /**
  * Um dos outros nas fileiras e ao redor: nome em cima e, embaixo, o
- * medalhão ao lado do saldo e da aposta. A seta da vez fica centrada no
- * espaço acima do assento, nunca embaixo do medalhão. Com "placa", o
- * assento senta num tampo escuro (ajuste "placas" das fileiras).
+ * medalhão ao lado do saldo e da aposta, alinhados à esquerda. A seta da
+ * vez fica centrada no espaço acima do assento, nunca embaixo do medalhão.
+ * Com "placa", o assento senta num tampo escuro (ajuste "placas" das
+ * fileiras).
  */
 function AssentoOutro({
 	assento,
@@ -799,23 +787,15 @@ function AssentoOutro({
 		>
 			{assento.vez && <SetaAcima />}
 			<Nome assento={assento} />
-			{/* "eliminado" fica ao lado do medalhão quando cabe e quebra para
-			    baixo quando não cabe; os valores nunca quebram. */}
-			<span
-				className={`flex items-center justify-center gap-1 ${eliminado ? "flex-wrap" : ""}`}
-			>
+			{/* Eliminado, sem valores: o nome riscado e, embaixo, só o
+			    medalhão cinza, no meio (pedido do dono). */}
+			<span className="flex items-center justify-center gap-1">
 				<span
 					className={`flex ${assento.situacao === "saiu" ? "opacity-60" : ""}`}
 				>
 					<MedalhaoDe assento={assento} pequeno />
 				</span>
-				{eliminado ? (
-					<span className="pp-valor-outro leading-none text-marfim-sombra">
-						eliminado
-					</span>
-				) : (
-					<Valores assento={assento} />
-				)}
+				{!eliminado && <Valores assento={assento} />}
 			</span>
 		</li>
 	);
@@ -840,61 +820,48 @@ function AssentoLinha({ assento }: { assento: Assento }) {
 				</span>
 				<Nome assento={assento} />
 			</span>
-			{eliminado ? (
-				<span className="pp-valor-outro leading-none text-marfim-sombra">
-					eliminado
-				</span>
-			) : (
-				<Valores assento={assento} linha />
-			)}
+			{!eliminado && <Valores assento={assento} linha />}
 		</li>
 	);
 }
 
 /**
- * O seu lugar: um cartão de couro que salta do feltro, com o seu nome numa
- * placa de ouro. A seta da vez (o mesmo sinal da vez dos outros) só
- * aparece na sua vez, com "sua vez" numa placa de outra cor ou sem placa;
- * na dos outros, a seta e o aro de ouro deles já dizem de quem é. O nome
- * ocupa o que a vez deixa.
+ * O seu lugar: um cartão de couro que salta do feltro, com o seu nome na
+ * placa de ouro, em mogno (madeira). A seta da vez (o mesmo sinal da vez dos
+ * outros) só aparece na sua vez, com "sua vez" na placa vermelha; na dos
+ * outros, a seta e o aro de ouro deles já dizem de quem é. O nome ocupa o
+ * que a vez deixa.
  */
-function SeuLugar({
-	eu,
-	cartao,
-	placaVez,
-}: {
-	eu: Assento;
-	cartao: Cartao;
-	placaVez: PlacaVez;
-}) {
-	const estilo = estiloCartao(cartao);
+function SeuLugar({ eu }: { eu: Assento }) {
 	// Um bloco de espaço entre o conteúdo e a borda (a costura fica nos 2
 	// pixels logo dentro dos anéis).
 	return (
 		<Moldura
-			aneis={estilo.aneis}
+			aneis={COURO.aneis}
 			raio={4}
-			fundo={estilo.fundo}
-			costura={estilo.costura}
-			padrao={estilo.padrao}
-			franjas={estilo.franjas}
-			preenchimento={`calc(var(--u) * ${estilo.aneis.length + (estilo.costura ? 2 : 0)} + var(--e-bloco))`}
+			fundo={COURO.fundo}
+			costura={COURO.costura}
+			preenchimento={`calc(var(--u) * ${COURO.aneis.length + 2} + var(--e-bloco))`}
+			alturaTitulo={ALTURA_PLACA_NOME}
 			className="mx-auto w-full max-w-xl"
 			titulo={
-				<div className="flex w-full items-center justify-between gap-3 px-(--e-borda)">
-					<Placa>
+				<div className="pp-sobre-couro flex w-full items-center justify-between gap-3 px-(--e-borda)">
+					<Placa cor="nome" nome>
 						{eu.lider && <IconeLider />}
 						<span className="truncate">{eu.apelido}</span>
 					</Placa>
 					{eu.vez && (
-						<Placa cor={placaVez} className="shrink-0">
-							<Seta />
-							sua vez
+						<Placa cor="vermelho" nome className="shrink-0">
+							<Seta pequena />
+							{/* Um pouco mais de ar entre a seta e o texto. */}
+							<span className="ml-1">sua vez</span>
 						</Placa>
 					)}
 				</div>
 			}
-			interior="flex items-center gap-(--e-item)"
+			// Espaços fixos, que não apertam com os degraus da mesa; o cartão é
+			// um container, para os valores ganharem ar quando ele é largo.
+			interior="@container flex items-center gap-[calc(var(--u)*6)]"
 		>
 			<MedalhaoDe assento={eu} />
 			<Valores assento={eu} grande />
@@ -907,13 +874,7 @@ function SeuLugar({
  * de cada jogador que apostou. A área ocupa a altura que sobra; sem
  * altura, fica só o valor.
  */
-function AreaPote({
-	lista,
-	pilhas = true,
-}: {
-	lista: Assento[];
-	pilhas?: boolean;
-}) {
+function AreaPote({ lista }: { lista: Assento[] }) {
 	const apostas = apostasDe(lista);
 	const area = useRef<HTMLDivElement>(null);
 
@@ -942,11 +903,9 @@ function AreaPote({
 			<div>
 				<ValorPote valor={pote(lista)} />
 			</div>
-			{pilhas && (
-				<div className="pp-pilhas">
-					<Pote apostas={apostas} />
-				</div>
-			)}
+			<div className="pp-pilhas">
+				<Pote apostas={apostas} />
+			</div>
 		</div>
 	);
 }
@@ -972,7 +931,7 @@ const ALTURA_BANDEJA = "(var(--text-titulo) + var(--u) * 10)";
 
 /**
  * A bandeja do pote: um porta-fichas de madeira com feltro escuro, como o
- * do crupiê. Fica encaixada no trilho de cima da mesa ou acima dos botões.
+ * do crupiê, encaixada no trilho de cima da mesa (no celular em pé).
  */
 function BandejaPote({ lista }: { lista: Assento[] }) {
 	return (
@@ -984,25 +943,6 @@ function BandejaPote({ lista }: { lista: Assento[] }) {
 			fundo="var(--color-feltro-sombra)"
 			preenchimento="calc(var(--u) * 5) calc(var(--u) * 8)"
 			className="mx-auto"
-			interior="flex items-center"
-		>
-			<LinhaPote lista={lista} />
-		</Moldura>
-	);
-}
-
-/**
- * A faixa do pote: uma linha pintada no feltro, como as das mesas de
- * cassino, entre os outros e o seu cartão.
- */
-function FaixaPote({ lista }: { lista: Assento[] }) {
-	return (
-		<Moldura
-			aneis={["var(--color-feltro-linha)"]}
-			raio={3}
-			sombra={false}
-			preenchimento="calc(var(--u) * 3) calc(var(--u) * 8)"
-			className="mx-auto shrink-0"
 			interior="flex items-center"
 		>
 			<LinhaPote lista={lista} />

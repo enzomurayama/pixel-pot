@@ -15,8 +15,9 @@ import { Icone, IconeLider, Medalhao } from "./Sprites.tsx";
  * com filete de ouro e feltro, com o título numa placa pequena. Pode rolar
  * quando precisar (só a mesa do jogo nunca rola): uma coluna no celular,
  * duas a partir do tablet. A chave do líder vem sempre com a palavra
- * "líder", para o significado ficar claro. O apelido se troca tocando no seu nome; a
- * configuração completa do líder abre à parte (fora deste protótipo).
+ * "líder", para o significado ficar claro. O apelido se troca tocando no
+ * seu nome; a configuração completa do líder abre à parte (fora deste
+ * protótipo).
  */
 export function LobbyFalso({ lista }: { lista: Assento[] }) {
 	const [trocando, setTrocando] = useState(false);

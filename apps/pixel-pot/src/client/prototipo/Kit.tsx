@@ -55,69 +55,14 @@ export const ANEIS = {
 };
 
 /**
- * O seu lugar: o couro é a decisão do dono; os tapetes são a ideia nova
- * que ele quer testar, o tapete do jogador no lugar do couro, com padrão
- * no miolo e franjas nas pontas:
- * - persa: vermelho com friso de ouro e losangos;
- * - cassino: o roxo do tapete da casa, com os naipes;
- * - taverna: lã listrada nas bordas, como um tapete rústico.
+ * O seu lugar, em couro (decisão do dono): anéis de couro, o miolo escuro
+ * e a costura rosada logo dentro dos anéis.
  */
-export const CARTOES = [
-	{ id: "couro", nome: "Couro (decidido)" },
-	{ id: "persa", nome: "Tapete persa" },
-	{ id: "cassino", nome: "Tapete do cassino" },
-	{ id: "taverna", nome: "Tapete da taverna" },
-] as const;
-
-export type Cartao = (typeof CARTOES)[number]["id"];
-
-export type EstiloCartao = {
-	aneis: string[];
-	fundo: string;
-	/** A costura tracejada do couro, no tom dele (decisão do dono). */
-	costura?: string;
-	/** O padrão do miolo: uma classe pp-padrao-* e a cor dos pixels. */
-	padrao?: { classe: string; cor: string };
-	/** A cor dos fios das franjas, nas pontas. */
-	franjas?: string;
+export const COURO = {
+	aneis: ["contorno", "couro-claro", "couro"].map(v),
+	fundo: v("couro-sombra"),
+	costura: v("couro-linha"),
 };
-
-export function estiloCartao(cartao: Cartao): EstiloCartao {
-	switch (cartao) {
-		case "couro":
-			return {
-				aneis: ["contorno", "couro-claro", "couro"].map(v),
-				fundo: v("couro-sombra"),
-				costura: v("couro-linha"),
-			};
-		case "persa":
-			return {
-				aneis: ["contorno", "ouro", "vermelho-sombra", "ouro-profundo"].map(v),
-				fundo: v("vermelho-profundo"),
-				padrao: { classe: "pp-padrao-losangos", cor: v("vermelho-sombra") },
-				franjas: v("marfim"),
-			};
-		case "cassino":
-			return {
-				aneis: ["contorno", "ouro-claro", "tapete-roxo-claro"].map(v),
-				fundo: v("tapete-roxo"),
-				padrao: { classe: "pp-padrao-naipes", cor: v("tapete") },
-				franjas: v("ouro-claro"),
-			};
-		case "taverna":
-			return {
-				aneis: [
-					"contorno",
-					"ouro-profundo",
-					"vermelho-sombra",
-					"ouro-profundo",
-				].map(v),
-				fundo: v("madeira"),
-				padrao: { classe: "pp-padrao-losangos", cor: v("madeira-sombra") },
-				franjas: v("couro-brilho"),
-			};
-	}
-}
 
 /** O caminho do clip-path com os cantos em degraus de pixel. */
 function recorte(raio: number): string {
@@ -178,8 +123,6 @@ export function Moldura({
 	espaco = aneis.length + 2,
 	preenchimento,
 	costura,
-	padrao,
-	franjas,
 	className = "",
 	interior = "",
 	children,
@@ -197,10 +140,6 @@ export function Moldura({
 	preenchimento?: string;
 	/** A cor de uma costura tracejada logo dentro dos anéis. */
 	costura?: string | undefined;
-	/** Um padrão de pixels por baixo do conteúdo, dentro dos anéis. */
-	padrao?: { classe: string; cor: string } | undefined;
-	/** Franjas de tapete nas pontas da esquerda e da direita. */
-	franjas?: string | undefined;
 	className?: string;
 	interior?: string;
 	children: ReactNode;
@@ -233,20 +172,6 @@ export function Moldura({
 						<Grade mapa={espelhar(canto, c.h, c.v)} />
 					</span>
 				))}
-				{padrao && (
-					// O clip-path faz do miolo um contexto de empilhamento: com
-					// z-index negativo, o padrão fica embaixo do conteúdo.
-					<span
-						aria-hidden
-						className={`pp-padrao ${padrao.classe} pointer-events-none absolute -z-10`}
-						style={
-							{
-								inset: `calc(var(--u) * ${aneis.length})`,
-								"--padrao-cor": padrao.cor,
-							} as CSSProperties
-						}
-					/>
-				)}
 				{costura && (
 					<span
 						aria-hidden
@@ -259,20 +184,6 @@ export function Moldura({
 				)}
 				{children}
 			</div>
-			{franjas &&
-				(["right-full", "left-full"] as const).map((lado) => (
-					<span
-						key={lado}
-						aria-hidden
-						className={`pointer-events-none absolute ${lado}`}
-						style={{
-							top: "calc(var(--u) * 4)",
-							bottom: "calc(var(--u) * 4)",
-							width: "calc(var(--u) * 3)",
-							background: `repeating-linear-gradient(to bottom, ${franjas} 0 var(--u), transparent var(--u) calc(var(--u) * 2))`,
-						}}
-					/>
-				))}
 			{titulo && (
 				<div
 					className="absolute inset-x-0 flex justify-center"
@@ -287,6 +198,12 @@ export function Moldura({
 
 const PLACAS = {
 	ouro: { aneis: ANEIS.placa, fundo: v("ouro"), texto: "text-contorno" },
+	/*
+	 * O seu nome: a placa de ouro de sempre, com o texto em mogno (madeira,
+	 * 5,3:1), no lugar do amarelo escuro pedido pelo dono: os laranjas da
+	 * rampa do ouro sobre ouro não passam de 1,8:1.
+	 */
+	nome: { aneis: ANEIS.placa, fundo: v("ouro"), texto: "text-madeira" },
 	vermelho: {
 		aneis: ANEIS.placaVermelha,
 		fundo: v("vermelho-sombra"),
@@ -297,47 +214,29 @@ const PLACAS = {
 		fundo: v("cinza-sombra"),
 		texto: "text-marfim",
 	},
-	/*
-	 * As outras placas vermelhas da sua vez (pedido do dono): bordô, com o
-	 * texto em ouro (7,9:1), e o vermelho vivo, com texto escuro (4,4:1,
-	 * texto de 28 px). A "vermelho" tem texto marfim (5,9:1).
-	 */
-	bordo: {
-		aneis: ["contorno", "vermelho-sombra"].map(v),
-		fundo: v("vermelho-profundo"),
-		texto: "text-ouro-claro",
-	},
-	viva: {
-		aneis: ["contorno", "ouro-sombra"].map(v),
-		fundo: v("vermelho"),
-		texto: "text-contorno",
-	},
 };
 
-/** A placa "sua vez": vermelha (pedido do dono), em três tons. */
-export const PLACAS_VEZ = [
-	{ id: "vermelho", nome: "Vermelha" },
-	{ id: "bordo", nome: "Bordô" },
-	{ id: "viva", nome: "Vermelho vivo" },
-] as const;
-
-export type PlacaVez = (typeof PLACAS_VEZ)[number]["id"];
+/** A altura das placas do seu lugar: o texto dos nomes e 4 pixels de cada lado. */
+export const ALTURA_PLACA_NOME = "(var(--text-nome) + var(--u) * 8)";
 
 /**
- * Placa de metal com texto em 28 px: o seu nome e a sua vez na mesa. A
- * sua vez tem a seta de ouro numa placa vermelha, a pedido do dono (o
- * guia visual reservava o vermelho para perdas). A pequena (títulos do
+ * Placa de metal com texto em 28 px. Com "nome", o texto fica do tamanho
+ * dos nomes na mesa (--text-nome), como as duas placas do seu lugar: o seu
+ * nome e a sua vez, a seta de ouro numa placa vermelha (decisão do dono; o
+ * guia visual registra a exceção do vermelho). A pequena (títulos do
  * lobby) tem 8 pixels de texto: 18,7 px no celular, 28 px a partir do
  * tablet.
  */
 export function Placa({
 	cor = "ouro",
 	pequena = false,
+	nome = false,
 	className = "",
 	children,
 }: {
 	cor?: keyof typeof PLACAS;
 	pequena?: boolean;
+	nome?: boolean;
 	className?: string;
 	children: ReactNode;
 }) {
@@ -367,7 +266,7 @@ export function Placa({
 			fundo={placa.fundo}
 			espaco={4}
 			className={`min-w-0 ${className}`}
-			interior={`flex min-w-0 items-center gap-1 whitespace-nowrap text-corpo leading-none ${placa.texto}`}
+			interior={`flex min-w-0 items-center gap-1 whitespace-nowrap ${nome ? "text-nome" : "text-corpo"} leading-none ${placa.texto}`}
 		>
 			{children}
 		</Moldura>
@@ -426,11 +325,12 @@ export function MedalhaoDe({
  * bolsa é o dinheiro que o jogador ainda tem; a pilha, da cor da ficha
  * dele, é o que ele já pôs na mesa nesta rodada.
  *
- * Espaçamento na grade de 4 px do celular (que cresce com a escala): 4 px
- * entre o ícone e o número, 16 px entre os dois grupos. Os ícones ficam
- * numa coluna e os números noutra, alinhados à esquerda, com o centro do
- * ícone no centro dos algarismos (a Jersey 10 centraliza os algarismos na
- * linha de altura 1).
+ * Os dos outros: ícones de 8×8, 4 px até o número (valores do celular, que
+ * crescem com a escala), os ícones numa coluna e os números noutra,
+ * alinhados à esquerda, com o centro do ícone no centro dos algarismos (a
+ * Jersey 10 centraliza os algarismos na linha de altura 1). Os seus
+ * ("grande"): ícones de 10×10, alinhados no começo do cartão, numa linha
+ * que nunca quebra, com os espaços do prototipo.css (pp-valores-voce).
  */
 export function Valores({
 	assento,
@@ -442,8 +342,10 @@ export function Valores({
 	/** Os dois valores lado a lado, numa linha só (o assento em linha). */
 	linha?: boolean;
 }) {
+	// Eliminado, os valores somem: o nome riscado e o medalhão cinza dizem
+	// isso, e o leitor de tela ouve "eliminado".
 	if (assento.situacao === "eliminado")
-		return <span className="text-corpo text-marfim-sombra">eliminado</span>;
+		return <span className="sr-only">eliminado</span>;
 	// Quem saiu da rodada fica em marfim-sombra, que passa no contraste do
 	// feltro; só a arte (ícones e medalhão) é apagada.
 	const saiu = assento.situacao === "saiu";
@@ -456,13 +358,13 @@ export function Valores({
 			<span className="pp-valor-outro flex flex-wrap items-center gap-x-(--e-item) gap-y-1 leading-none tabular-nums">
 				<span className="flex items-center gap-1">
 					<span className={`flex ${icones}`}>
-						<Icone nome="saldo" />
+						<Icone nome="saldoPequeno" pequeno />
 					</span>
 					<span className={corSaldo}>{dinheiro(assento.saldo)}</span>
 				</span>
 				<span className="flex items-center gap-1">
 					<span className={`flex ${icones}`}>
-						<IconeAposta cor={assento.cor} />
+						<IconeAposta cor={assento.cor} pequeno />
 					</span>
 					<span className={corAposta}>{aposta}</span>
 				</span>
@@ -470,19 +372,19 @@ export function Valores({
 		);
 	if (!grande)
 		return (
-			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 gap-y-1 leading-none tabular-nums">
+			<span className="pp-valor-outro grid grid-cols-[auto_auto] items-center justify-start gap-x-1 gap-y-1 text-start leading-none tabular-nums">
 				<span className={`flex ${icones}`}>
-					<Icone nome="saldo" />
+					<Icone nome="saldoPequeno" pequeno />
 				</span>
 				<span className={corSaldo}>{dinheiro(assento.saldo)}</span>
 				<span className={`flex ${icones}`}>
-					<IconeAposta cor={assento.cor} />
+					<IconeAposta cor={assento.cor} pequeno />
 				</span>
 				<span className={corAposta}>{aposta}</span>
 			</span>
 		);
 	return (
-		<span className="flex min-w-0 flex-1 flex-wrap items-end justify-around gap-x-(--e-item) gap-y-(--e-linha) leading-none tabular-nums">
+		<span className="pp-valores-voce flex min-w-0 flex-1 items-end justify-start leading-none tabular-nums">
 			<span className="pp-grupo-voce">
 				<span className="flex items-center gap-1 text-corpo">
 					<span className={`flex ${icones}`}>

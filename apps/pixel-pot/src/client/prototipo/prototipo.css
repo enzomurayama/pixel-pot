@@ -33,8 +33,9 @@
 	 *   margem da tela;
 	 * - 16 px (--e-bloco, --e-borda, gap-4): entre blocos (assentos, pote,
 	 *   seu cartão; mesa e botões) e por dentro da borda do feltro.
-	 * No modo compacto (a mesa não coube), as variáveis descem um degrau:
-	 * 4, 8 e 12 px. Os botões e a margem da tela não descem.
+	 * No primeiro degrau de aperto (pp-apertada, a mesa não coube), as
+	 * variáveis descem um degrau: 4, 8 e 12 px. Os botões e a margem da
+	 * tela não descem.
 	 */
 	.prototipo {
 		--u: 2px;
@@ -45,18 +46,15 @@
 		--e-borda: calc(var(--u) * 8);
 		/* Altura mínima do pote: só o valor, sem as pilhas. */
 		--altura-pote: calc(var(--text-titulo) + var(--u) * 6);
+		/*
+		 * Os nomes e as placas do seu lugar: 2 pixels da Jersey 10 por pixel
+		 * da arte (18,7 px no celular, 28 px no tablet, 37,3 px no monitor
+		 * grande), para crescerem com a mesa e ficarem sempre nítidos. No
+		 * notebook, no mínimo 28 px (abaixo).
+		 */
+		--text-nome: calc(var(--u) * 28 / 3);
 		/* A largura do assento dos outros, que desce com os degraus. */
 		--assento: calc(var(--u) * 56);
-		/*
-		 * Os tons do brilho do tapete que o dono compara (AAP-64): o de
-		 * antes, ameixa (mais perto do fundo) e grafite (quase some).
-		 */
-		--color-brilho-atual: #242234;
-		--color-brilho-ameixa: #422433;
-		--color-brilho-grafite: #333941;
-		/* O roxo do tapete do cassino no seu lugar, mais vivo que o da casa. */
-		--color-tapete-roxo: #793a80;
-		--color-tapete-roxo-claro: #bc4a9b;
 		image-rendering: pixelated;
 		/*
 		 * No alto contraste do Windows, o navegador apaga todo box-shadow, e
@@ -86,13 +84,25 @@
 	}
 
 	/*
-	 * O tapete do cassino: brilhos de quatro pontas no roxo (escolha do
-	 * dono), num tom perto do fundo, para não chamar atenção. O protótipo
-	 * deixa o dono comparar o tom do brilho (--brilho).
+	 * Notebook com pouca altura: a arte fica no pixel de 2, mas os nomes
+	 * sobem para 28 px (3x), o tamanho do tablet, para não ficarem pequenos
+	 * numa tela larga.
+	 */
+	@media (min-width: 1024px) {
+		.prototipo {
+			--text-nome: max(28px, calc(var(--u) * 28 / 3));
+			/* O assento acompanha: cabe "Conceição Sá" em 28 px. */
+			--assento: max(calc(var(--u) * 56), 160px);
+		}
+	}
+
+	/*
+	 * O tapete do cassino: brilhos de quatro pontas e pontinhos, num roxo
+	 * bem perto do fundo, para quase não ter contraste (decisão do dono).
 	 */
 	.pp-tapete {
 		--sombra: var(--color-tapete-sombra);
-		--brilho: var(--color-tapete-brilho);
+		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M6 3h1v1h-1zM6 4h1v1h-1zM5 5h3v1h-3zM3 6h3v1h-3zM7 6h3v1h-3zM18 6h1v1h-1zM5 7h3v1h-3zM6 8h1v1h-1zM6 9h1v1h-1zM18 15h1v1h-1zM18 16h1v1h-1zM17 17h3v1h-3zM6 18h1v1h-1zM15 18h3v1h-3zM19 18h3v1h-3zM17 19h3v1h-3zM18 20h1v1h-1zM18 21h1v1h-1z'/%3E%3C/svg%3E");
 		position: relative;
 		isolation: isolate;
 		background-color: var(--color-tapete);
@@ -103,37 +113,39 @@
 		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background-color: var(--brilho);
-		mask:
-			var(--padrao) 0 0 / var(--padrao-tamanho) var(--padrao-tamanho) repeat;
+		background-color: var(--color-tapete-brilho);
+		mask: var(--padrao) 0 0 / calc(var(--u) * 24) calc(var(--u) * 24) repeat;
 	}
 
 	/*
-	 * Um padrão de pixels numa cor (--padrao-cor), por cima de um fundo: o
-	 * miolo dos tapetes do seu lugar.
+	 * O nome de quem foi eliminado, riscado na grade da fonte: um pixel da
+	 * Jersey 10 (o tamanho da letra / 9,333) de espessura, 4 pixels abaixo
+	 * do topo da linha, onde o line-through caía, e passando 1 pixel para
+	 * cada lado do nome, num cinza neutro (pedidos do dono).
 	 */
-	.pp-padrao {
-		background-color: var(--padrao-cor);
-		mask:
-			var(--padrao) 0 0 / var(--padrao-tamanho) var(--padrao-tamanho) repeat;
+	.pp-riscado {
+		position: relative;
 	}
 
-	/* Os desenhos, em pixels de arte. Losangos vazados em xadrez. */
-	.pp-padrao-losangos {
-		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M4 2h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM12 14h1v1h-1z'/%3E%3C/svg%3E");
-		--padrao-tamanho: calc(var(--u) * 16);
+	.pp-riscado::after {
+		--px: calc(1em * 3 / 28);
+		content: "";
+		position: absolute;
+		top: calc(var(--px) * 4);
+		left: calc(var(--px) * -1);
+		right: calc(var(--px) * -1);
+		height: var(--px);
+		background: var(--color-risco);
+		pointer-events: none;
 	}
 
-	/* Os quatro naipes do baralho, em fileiras alternadas. */
-	.pp-padrao-naipes {
-		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath d='M7 4h1v1h-1zM6 5h3v1h-3zM21 5h2v1h-2zM24 5h2v1h-2zM5 6h5v1h-5zM20 6h7v1h-7zM4 7h7v1h-7zM20 7h7v1h-7zM4 8h7v1h-7zM21 8h5v1h-5zM7 9h1v1h-1zM22 9h3v1h-3zM6 10h3v1h-3zM23 10h1v1h-1zM0 20h1v1h-1zM15 20h1v1h-1zM30 20h2v1h-2zM0 21h1v1h-1zM14 21h3v1h-3zM30 21h2v1h-2zM1 22h2v1h-2zM13 22h5v1h-5zM28 22h2v1h-2zM31 22h1v1h-1zM0 23h3v1h-3zM12 23h7v1h-7zM28 23h4v1h-4zM1 24h2v1h-2zM13 24h5v1h-5zM28 24h2v1h-2zM31 24h1v1h-1zM14 25h3v1h-3zM31 25h1v1h-1zM0 26h1v1h-1zM15 26h1v1h-1zM30 26h2v1h-2z'/%3E%3C/svg%3E");
-		--padrao-tamanho: calc(var(--u) * 32);
-	}
-
-	/* Brilhos de quatro pontas e pontinhos. */
-	.pp-padrao-estrelas {
-		--padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M6 3h1v1h-1zM6 4h1v1h-1zM5 5h3v1h-3zM3 6h3v1h-3zM7 6h3v1h-3zM18 6h1v1h-1zM5 7h3v1h-3zM6 8h1v1h-1zM6 9h1v1h-1zM18 15h1v1h-1zM18 16h1v1h-1zM17 17h3v1h-3zM6 18h1v1h-1zM15 18h3v1h-3zM19 18h3v1h-3zM17 19h3v1h-3zM18 20h1v1h-1zM18 21h1v1h-1z'/%3E%3C/svg%3E");
-		--padrao-tamanho: calc(var(--u) * 24);
+	/*
+	 * As placas no alto do seu cartão ficam metade no feltro, metade no
+	 * couro: a sombra delas escurece o que está embaixo, em vez de pintar o
+	 * verde do feltro em cima do couro.
+	 */
+	.pp-sobre-couro {
+		--sombra: color-mix(in srgb, var(--color-contorno) 55%, transparent);
 	}
 
 	/* Sombra projetada de um sprite ou painel na superfície embaixo. */
@@ -290,15 +302,13 @@
 	}
 
 	/*
-	 * Os valores dos outros jogadores: 28 px, ou 18,7 px no modo compacto,
-	 * que a mesa liga sozinha quando não cabe na tela.
-	 */
-	/*
 	 * Os degraus de aperto da mesa (VersaoFeltro): cada um soma ao anterior.
+	 * Os valores dos outros jogadores começam em 28 px.
 	 * - apertada: os espaços descem um degrau (acima);
-	 * - compacta: valores dos outros em 23,3 px, assento mais estreito (3
-	 *   por fileira num celular de 390 px), seu cartão numa linha só, com
-	 *   os números em 37 px e sem as palavras "saldo" e "aposta";
+	 * - compacta: valores dos outros do tamanho dos nomes, sem passar de
+	 *   28 px (18,7 px no celular), assento mais estreito (3 por fileira
+	 *   num celular de 390 px), seu cartão numa linha só, com os números
+	 *   em 37 px e sem as palavras "saldo" e "aposta";
 	 * - minima: valores dos outros em 18,7 px, assento ainda mais estreito;
 	 * - transborda: último recurso, só a lista dos outros rola.
 	 */
@@ -306,8 +316,9 @@
 		font-size: var(--text-corpo);
 	}
 
+	/* Os nomes crescem com a escala: no monitor grande passariam de 28 px. */
 	.pp-compacta .pp-valor-outro {
-		font-size: var(--text-nome);
+		font-size: min(var(--text-nome), var(--text-corpo));
 	}
 
 	.pp-minima .pp-valor-outro {
@@ -332,6 +343,23 @@
 	.pp-compacta .pp-grupo-voce {
 		flex-direction: row;
 		align-items: center;
+		gap: calc(var(--u) * 3);
+	}
+
+	/*
+	 * O espaço entre o saldo e a aposta do seu cartão: não aperta com os
+	 * degraus (pedido do dono, que achou tudo grudado no celular). Os dois
+	 * nunca quebram de linha: se não cabem com os rótulos, a mesa desce um
+	 * degrau e o cartão fica numa linha só (pp-compacta).
+	 */
+	.pp-valores-voce {
+		column-gap: calc(var(--u) * 10);
+	}
+
+	@container (min-width: 24rem) {
+		.pp-valores-voce {
+			column-gap: calc(var(--u) * 12);
+		}
 	}
 
 	.pp-compacta .pp-rotulo-voce {
@@ -346,7 +374,7 @@
 		width: var(--assento);
 	}
 
-	/* Do compacto em diante, 4 px entre assentos e, no mínimo, 8 px de borda. */
+	/* No compacto, 4 px entre assentos; no mínimo, 8 px de borda. */
 	.pp-compacta {
 		--e-item: calc(var(--u) * 2);
 	}

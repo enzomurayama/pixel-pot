@@ -1,17 +1,13 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import "./prototipo.css";
 import { Cartas } from "./Cartas.tsx";
 import { assentos, QUANTIDADES, type Quantidade, type Tela } from "./dados.ts";
-import { CARTOES, type Cartao, PLACAS_VEZ, type PlacaVez } from "./Kit.tsx";
 import { LobbyFalso } from "./LobbyFalso.tsx";
-import { ICONES_LIDER, type IconeDoLider, LiderContexto } from "./Sprites.tsx";
 import {
 	AJUSTES,
 	type Ajuste,
 	DISPOSICOES,
 	type Disposicao,
-	POTES_CELULAR,
-	type PoteCelular,
 	VersaoFeltro,
 } from "./VersaoFeltro.tsx";
 
@@ -23,21 +19,7 @@ type Escolha = {
 	voceLider: boolean;
 	disposicao: Disposicao;
 	ajuste: Ajuste;
-	cartao: Cartao;
-	placaVez: PlacaVez;
-	pote: PoteCelular;
-	lider: IconeDoLider;
-	brilho: Brilho;
 };
-
-/** O tom dos brilhos do tapete, para o dono comparar (prototipo.css). */
-const BRILHOS = [
-	{ id: "ameixa", nome: "Ameixa" },
-	{ id: "grafite", nome: "Grafite" },
-	{ id: "atual", nome: "Anterior" },
-] as const;
-
-type Brilho = (typeof BRILHOS)[number]["id"];
 
 const TELAS: { id: Tela; nome: string }[] = [
 	{ id: "mesa", nome: "Mesa" },
@@ -75,31 +57,6 @@ function lerEscolha(): Escolha {
 				AJUSTES.fileiras.map((a) => a.id),
 				p.get("ajuste"),
 			) ?? "atual",
-		cartao:
-			de(
-				CARTOES.map((c) => c.id),
-				p.get("cartao"),
-			) ?? "couro",
-		placaVez:
-			de(
-				PLACAS_VEZ.map((c) => c.id),
-				p.get("placa"),
-			) ?? "vermelho",
-		pote:
-			de(
-				POTES_CELULAR.map((c) => c.id),
-				p.get("pote"),
-			) ?? "centro",
-		lider:
-			de(
-				ICONES_LIDER.map((c) => c.id),
-				p.get("icone"),
-			) ?? "chave",
-		brilho:
-			de(
-				BRILHOS.map((c) => c.id),
-				p.get("brilho"),
-			) ?? "ameixa",
 	};
 }
 
@@ -112,11 +69,6 @@ function gravarEscolha(e: Escolha): void {
 		lider: e.voceLider ? "voce" : "outro",
 		disposicao: e.disposicao,
 		ajuste: e.ajuste,
-		cartao: e.cartao,
-		placa: e.placaVez,
-		pote: e.pote,
-		icone: e.lider,
-		brilho: e.brilho,
 	});
 	history.replaceState(null, "", `${location.pathname}?${p}`);
 }
@@ -147,30 +99,20 @@ export function Prototipo() {
 
 	return (
 		<main
-			className={`prototipo pp-tapete pp-padrao-estrelas flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
-			style={
-				{
-					"--brilho": `var(--color-brilho-${escolha.brilho})`,
-				} as CSSProperties
-			}
+			className={`prototipo pp-tapete flex flex-col text-texto ${escolha.tela === "mesa" ? "h-dvh overflow-hidden p-3" : "min-h-dvh p-2 md:p-4"}`}
 		>
-			<LiderContexto value={escolha.lider}>
-				<Controles escolha={escolha} mudar={mudar} />
-				{escolha.tela === "mesa" && (
-					<VersaoFeltro
-						lista={lista}
-						visual={{
-							disposicao: escolha.disposicao,
-							ajuste: escolha.ajuste,
-							cartao: escolha.cartao,
-							placaVez: escolha.placaVez,
-							pote: escolha.pote,
-						}}
-					/>
-				)}
-				{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
-				{escolha.tela === "cartas" && <Cartas />}
-			</LiderContexto>
+			<Controles escolha={escolha} mudar={mudar} />
+			{escolha.tela === "mesa" && (
+				<VersaoFeltro
+					lista={lista}
+					visual={{
+						disposicao: escolha.disposicao,
+						ajuste: escolha.ajuste,
+					}}
+				/>
+			)}
+			{escolha.tela === "lobby" && <LobbyFalso lista={lista} />}
+			{escolha.tela === "cartas" && <Cartas />}
 		</main>
 	);
 }
@@ -221,61 +163,6 @@ function Controles({
 						))}
 					</Grupo>
 				)}
-				<Grupo titulo="Seu lugar">
-					{CARTOES.map((c) => (
-						<Opcao
-							key={c.id}
-							ativa={escolha.cartao === c.id}
-							ao={() => mudar({ cartao: c.id })}
-						>
-							{c.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Placa da sua vez">
-					{PLACAS_VEZ.map((c) => (
-						<Opcao
-							key={c.id}
-							ativa={escolha.placaVez === c.id}
-							ao={() => mudar({ placaVez: c.id })}
-						>
-							{c.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Pote no celular em pé">
-					{POTES_CELULAR.map((c) => (
-						<Opcao
-							key={c.id}
-							ativa={escolha.pote === c.id}
-							ao={() => mudar({ pote: c.id })}
-						>
-							{c.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Ícone do líder">
-					{ICONES_LIDER.map((c) => (
-						<Opcao
-							key={c.id}
-							ativa={escolha.lider === c.id}
-							ao={() => mudar({ lider: c.id })}
-						>
-							{c.nome}
-						</Opcao>
-					))}
-				</Grupo>
-				<Grupo titulo="Brilho do tapete">
-					{BRILHOS.map((c) => (
-						<Opcao
-							key={c.id}
-							ativa={escolha.brilho === c.id}
-							ao={() => mudar({ brilho: c.id })}
-						>
-							{c.nome}
-						</Opcao>
-					))}
-				</Grupo>
 				<Grupo titulo="Jogadores">
 					{QUANTIDADES.map((n) => (
 						<Opcao

@@ -87,8 +87,12 @@
 	/* Tapete do cassino, o fundo das telas. */
 	--color-tapete: #403353;
 	--color-tapete-sombra: #242234;
-	/* Os brilhos do tapete: perto do fundo, para não chamar atenção. */
-	--color-tapete-brilho: #422433;
+	/*
+	 * Os brilhos do tapete: um roxo perto do fundo (contraste 1,13), para
+	 * não chamar atenção. Fica fora da AAP-64, que não tem roxo tão perto
+	 * do fundo (decisão do dono); a outra exceção é o risco do eliminado.
+	 */
+	--color-tapete-brilho: #4a3a5e;
 	/* Feltro das mesas. */
 	--color-feltro-fundo: #122020;
 	--color-feltro-sombra: #24523b;
@@ -174,6 +178,13 @@
 	--color-cinza: #4a5462;
 	--color-cinza-claro: #6d758d;
 	--color-cinza-brilho: #8b93af;
+	/*
+	 * O risco do nome eliminado: um cinza neutro no matiz do nome
+	 * (marfim-sombra), 1,7:1 sobre ele (decisão do dono). Fica fora da
+	 * AAP-64, que não tem cinza neutro (os dela puxam para o azul): é a
+	 * segunda exceção à paleta, com o brilho do tapete.
+	 */
+	--color-risco: #a8a294;
 	/* Marfim: as listras das fichas, o papel das cartas e o texto. */
 	--color-marfim-escuro: #c7b08b;
 	--color-marfim-sombra: #e4d2aa;
@@ -185,20 +196,20 @@
 	--color-texto-suave: #b3b9d1;
 	/*
 	 * Jersey 10, a fonte escolhida: só os tamanhos nítidos da grade dela
-	 * (múltiplos de 9,333 px). O mínimo de leitura é 28 px (3x), que tem a
-	 * altura de maiúscula de uma fonte comum de 18 px, acima dos 16 px que
-	 * os guias de interface pedem para texto no celular. A legenda de
-	 * 18,667 px (2x) só aparece no modo compacto da mesa, quando os valores
-	 * dos outros jogadores não cabem em 28 px.
+	 * (múltiplos de 9,333 px). O corpo é 28 px (3x), que tem a altura de
+	 * maiúscula de uma fonte comum de 18 px, acima dos 16 px que os guias
+	 * de interface pedem para texto no celular. O menor é 18,667 px (2x):
+	 * os nomes na mesa do celular (decisão do dono), as legendas do lobby e
+	 * os valores dos outros quando a mesa aperta.
 	 */
 	--font-titulo: "Jersey 10", system-ui, sans-serif;
 	--font-numero: "Jersey 10", system-ui, sans-serif;
 	--text-legenda: 18.667px;
 	/*
-	 * Nomes na mesa: 2,5x da grade da fonte, entre a legenda e o corpo
-	 * (23,3 px, decisão do dono).
+	 * Nomes na mesa: 2x da grade da fonte no celular (18,7 px, decisão do
+	 * dono); no protótipo, cresce com o pixel da arte em telas maiores.
 	 */
-	--text-nome: 23.333px;
+	--text-nome: 18.667px;
 	--text-corpo: 28px;
 	--text-titulo: 37.333px;
 	--text-numero: 56px;
@@ -224,6 +235,18 @@
 	--text-2xl: var(--text-titulo);
 	--text-3xl: var(--text-titulo);
 	--text-4xl: var(--text-numero);
+}
+
+/*
+ * As cores do jogo são fixas (decisão do dono): o modo escuro do sistema
+ * ou do navegador não as muda. O jogo já é escuro e declara isso, como a
+ * meta color-scheme do index.html: o Chrome e a WebView do Android só
+ * escurecem à força páginas que se dizem claras, e "only" proíbe trocar o
+ * esquema. O Samsung Internet com "Modo escuro forçado" pode ignorar tudo
+ * isso. A variante dark: do Tailwind segue a classe .dark, que o app não usa.
+ */
+:root {
+	color-scheme: only dark;
 }
 
 :root[data-prototipo] body {

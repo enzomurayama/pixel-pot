@@ -34,8 +34,8 @@ const CURTOS = [
 ];
 
 /**
- * Apelidos de até 12 caracteres, o novo máximo pedido pelo dono (a SALA-02
- * ainda diz 16 e muda quando a E-06 fechar), com acentos.
+ * Apelidos de 12 caracteres, o máximo da SALA-02 desde que o dono o baixou
+ * de 16 (o app passa a 12 na E-48), com acentos.
  */
 const LONGOS = [
 	"Maria Helena",
