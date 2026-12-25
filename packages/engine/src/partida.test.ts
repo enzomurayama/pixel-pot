@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CATALOGO } from "./aprimoramentos.ts";
 import {
 	CONFIGURACAO_PADRAO,
 	type Configuracao,
@@ -76,13 +77,13 @@ describe("SALA-04, SALA-05 e SALA-06 o líder configura a sala", () => {
 });
 
 describe("SALA-15 faixas e padrões da configuração", () => {
-	it("o padrão é mínimo 10, saldo de 50 vezes o mínimo, turno de 60 s e votação de 5 vezes o mínimo", () => {
+	it("PERS-01: o padrão é mínimo 10, saldo de 50 vezes o mínimo, turno de 60 s, votação de 5 vezes o mínimo e o catálogo inteiro", () => {
 		expect(CONFIGURACAO_PADRAO).toEqual({
 			valorMinimo: 10,
 			saldoInicial: 500,
 			tempoTurno: 60,
 			custoVotacao: 5,
-			aprimoramentos: [],
+			aprimoramentos: CATALOGO.map(({ id }) => id),
 		});
 		expect(saldoInicialPadrao(30)).toBe(1_500);
 	});

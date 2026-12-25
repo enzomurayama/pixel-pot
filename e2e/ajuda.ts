@@ -49,10 +49,15 @@ export function jogadores(pagina: Page) {
 	return pagina.getByRole("list", { name: "Jogadores" }).getByRole("listitem");
 }
 
-/** Um aparelho por apelido, todos no lobby da mesma sala; o primeiro é o líder. */
+/**
+ * Um aparelho por apelido, todos no lobby da mesma sala; o primeiro é o líder.
+ * Uma sala nova vem com o catálogo ligado (PERS-01), e o líder o desliga, a não
+ * ser que o teste trate de compras.
+ */
 export async function salaCom(
 	browser: Browser,
 	apelidos: readonly string[],
+	{ catalogo = false } = {},
 ): Promise<{ link: string; paginas: Page[] }> {
 	const paginas: Page[] = [];
 	let link = "";
@@ -65,6 +70,15 @@ export async function salaCom(
 		}
 		await entrar(pagina, apelido);
 		await expect(jogadores(pagina)).toHaveCount(paginas.push(pagina));
+	}
+	const lider = paginas[0];
+	if (!catalogo && lider !== undefined) {
+		await lider.getByRole("button", { name: /^Aprimoramentos:/ }).click();
+		await lider.getByRole("button", { name: "Desligar todos" }).click();
+		await lider.getByRole("button", { name: "Salvar" }).click();
+		await expect(
+			lider.getByRole("button", { name: "Aprimoramentos: 0 de 13" }),
+		).toBeVisible();
 	}
 	return { link, paginas };
 }
