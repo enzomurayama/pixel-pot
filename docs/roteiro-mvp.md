@@ -780,7 +780,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Fora:** ícones e molduras finais (E-41); personalizados (E-38).
 - **Pronto quando:**
   - no deploy: o líder liga e desliga aprimoramentos, os preços acompanham a mudança do valor mínimo, e o modal de começar mostra os ativos.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-30 · Fase de compras no `engine`
 
