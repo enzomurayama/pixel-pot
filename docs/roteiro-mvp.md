@@ -844,7 +844,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - **Para as telas:** o resultado da rodada separa a parte do pote, o seguro e o bônus de cada um, e as pré-visualizações de declarar os vencedores já contam os dois.
 - **Fora:** telas (E-34); histórico (E-35).
 - **Pronto quando:** os itens comuns das PRs do `engine`, com a nova propriedade do dinheiro passando.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-34 · Efeitos na tela
 
