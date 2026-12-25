@@ -80,7 +80,15 @@ export type VisaoJogador = {
 	/** O id de quem recebe a visão, ou null para quem ainda não tem assento. */
 	eu: IdJogador | null;
 	idLider: IdJogador | null;
-	jogadores: { id: IdJogador; apelido: string; cor: CorFicha }[];
+	jogadores: {
+		id: IdJogador;
+		apelido: string;
+		cor: CorFicha;
+		/** Na última vez em que o servidor olhou (ARQ-09). */
+		conectado: boolean;
+	}[];
+	/** O líder está offline há 2 min, e quem vê pode assumir (LID-02). */
+	podeAssumirLideranca: boolean;
 	configuracao: Configuracao;
 	/** Null no lobby e, durante a partida, para quem não tem assento (SALA-07). */
 	mesa: VisaoMesa | null;
@@ -107,8 +115,17 @@ export function visaoDoJogador(
 		eu: sentado ? idJogador : null,
 		idLider: visivel ? estado.idLider : null,
 		jogadores: visivel
-			? estado.jogadores.map(({ id, apelido, cor }) => ({ id, apelido, cor }))
+			? estado.jogadores.map(({ id, apelido, cor }) => ({
+					id,
+					apelido,
+					cor,
+					conectado: estado.conectados.includes(id),
+				}))
 			: [],
+		podeAssumirLideranca:
+			sentado &&
+			idJogador !== estado.idLider &&
+			estado.ausenciaDoLider?.liberada === true,
 		configuracao: estado.configuracao,
 		mesa:
 			visivel && estado.mesa !== null

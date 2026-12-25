@@ -16,7 +16,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 10;
+export const VERSAO_PROTOCOLO = 11;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -79,6 +79,7 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	}),
 	z.object({ tipo: z.literal("REMOVER_JOGADOR"), jogador: z.string() }),
 	z.object({ tipo: z.literal("PASSAR_LIDERANCA"), jogador: z.string() }),
+	z.object({ tipo: z.literal("ASSUMIR_LIDERANCA") }),
 ]);
 
 /** Cliente → servidor. */
@@ -129,6 +130,7 @@ const codigosErro = [
 	"JOGADOR_FORA_DA_SALA",
 	"LIDER_NAO_SE_REMOVE",
 	"NOVO_LIDER_DESCONECTADO",
+	"LIDER_PRESENTE",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
 ] as const satisfies readonly CodigoErro[];
@@ -185,7 +187,8 @@ export const esquemaVisao = z.object({
 	fase: z.enum(FASES),
 	eu: z.string().nullable(),
 	idLider: z.string().nullable(),
-	jogadores: z.array(esquemaVisaoJogador),
+	jogadores: z.array(esquemaVisaoJogador.extend({ conectado: z.boolean() })),
+	podeAssumirLideranca: z.boolean(),
 	configuracao: esquemaConfiguracao,
 	mesa: esquemaVisaoMesa.nullable(),
 }) satisfies z.ZodType<VisaoJogador>;

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { proximoPrazo } from "./alarme.ts";
 import { aplicar } from "./aplicar.ts";
 import type { Comando } from "./comandos.ts";
 import { CONFIGURACAO_PADRAO } from "./configuracao.ts";
 import { esquemaEstado, estadoInicial, VERSAO_ESQUEMA } from "./estado.ts";
-import { proximoPrazo } from "./prazos.ts";
 import { contexto, salaCom } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
 
@@ -115,9 +115,20 @@ describe("ARQ-07 visão por jogador", () => {
 			eu: "j2",
 			idLider: "j1",
 			jogadores: [
-				{ id: "j1", apelido: "Enzo", cor: estado.jogadores[0]?.cor },
-				{ id: "j2", apelido: "Ana", cor: estado.jogadores[1]?.cor },
+				{
+					id: "j1",
+					apelido: "Enzo",
+					cor: estado.jogadores[0]?.cor,
+					conectado: true,
+				},
+				{
+					id: "j2",
+					apelido: "Ana",
+					cor: estado.jogadores[1]?.cor,
+					conectado: true,
+				},
 			],
+			podeAssumirLideranca: false,
 			configuracao: CONFIGURACAO_PADRAO,
 			mesa: null,
 		});
@@ -158,7 +169,7 @@ describe("ARQ-12 esquema do estado", () => {
 });
 
 describe("próximo prazo", () => {
-	it("o lobby não tem prazo", () => {
-		expect(proximoPrazo(salaCom("Enzo"))).toBeNull();
+	it("uma sala vazia não tem prazo", () => {
+		expect(proximoPrazo(estadoInicial("sala-1"))).toBeNull();
 	});
 });

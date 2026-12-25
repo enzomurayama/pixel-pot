@@ -51,6 +51,7 @@ export function comecarRodada(
 	agora: number,
 ): { lugares: Lugar[]; rodada: Rodada } {
 	const { valorMinimo } = configuracao;
+	const prazo = prazoDoTurno(configuracao, agora);
 	const pagos = lugares.map((lugar) =>
 		ordem.includes(lugar.id)
 			? { ...lugar, saldo: lugar.saldo - valorMinimo }
@@ -72,7 +73,8 @@ export function comecarRodada(
 				...pagos.filter(({ id }) => ordem.includes(id)).map((l) => l.saldo),
 			),
 			vez: ordem[0] ?? null,
-			prazo: prazoDoTurno(configuracao, agora),
+			prazo,
+			prazoOriginal: prazo,
 			votacao: null,
 			votacaoFeita: false,
 		},

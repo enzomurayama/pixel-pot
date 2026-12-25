@@ -26,6 +26,7 @@ function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 		fase: "LOBBY",
 		eu: null,
 		idLider: null,
+		podeAssumirLideranca: false,
 		jogadores: [],
 		configuracao: CONFIGURACAO_PADRAO,
 		mesa: null,
@@ -46,7 +47,12 @@ function comVisao(campos: Partial<VisaoJogador> = {}): EstadoSala {
 	});
 }
 
-const enzo = { id: "j1", apelido: "Enzo", cor: "azul" } as const;
+const enzo = {
+	id: "j1",
+	apelido: "Enzo",
+	cor: "azul",
+	conectado: true,
+} as const;
 
 const entrar = { tipo: "ENTRAR", apelido: "Enzo" } as const;
 

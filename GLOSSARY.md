@@ -25,6 +25,12 @@ _Evite_: mesa
 **Visitante**:
 Quem abriu o link da **Sala** e ainda não tem **Assento**. Não faz nada além de entrar na sala; durante a **Partida**, não vê a **Mesa**. Diferente do **Espectador**, que é um jogador eliminado (ELI-05).
 
+**Conectado**:
+O **Jogador** cujo celular o servidor sabe que está na **Sala** agora. O contrário é **desconectado**, ou offline (ARQ-09).
+
+**Verificação de presença**:
+O momento, a cada 30 s, em que o servidor confere quem está **Conectado** (ARQ-09).
+
 **Assento**:
 O lugar de um **Jogador** na **Sala**: apelido, **Cor de ficha**, **Saldo** e posição na **Ordem da mesa**. Fica ligado a um aparelho.
 

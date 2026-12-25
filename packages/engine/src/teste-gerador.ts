@@ -1,4 +1,5 @@
 import * as fc from "fast-check";
+import { proximoPrazo } from "./alarme.ts";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import {
@@ -9,7 +10,6 @@ import {
 	MINIMO_CONECTADOS,
 	type Votacao,
 } from "./estado.ts";
-import { proximoPrazo } from "./prazos.ts";
 import { acoesDeAposta, previaAbrirVotacao } from "./previas.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
@@ -69,6 +69,9 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 	const controles = valor % 10 === 0 ? controlesPossiveis(estado, valor) : [];
 	if (controles.length > 0) {
 		return controles;
+	}
+	if (valor % 10 === 1) {
+		return presencasPossiveis(estado, valor);
 	}
 	const algum = estado.jogadores[valor % estado.jogadores.length]?.id ?? "";
 	switch (estado.fase) {
@@ -130,6 +133,20 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 		case "FIM":
 			return [{ tipo: "NOVA_PARTIDA", idJogador: lider }];
 	}
+}
+
+/**
+ * O tempo passa até o próximo prazo da presença (ARQ-09), ou alguém assume a
+ * liderança que está livre (LID-02).
+ */
+function presencasPossiveis(estado: Estado, valor: number): SemVersao[] {
+	const podem = estado.jogadores.filter(
+		({ id }) => visaoDoJogador(estado, id).podeAssumirLideranca,
+	);
+	const quemAssume = podem[valor % podem.length];
+	return quemAssume
+		? [{ tipo: "ASSUMIR_LIDERANCA", idJogador: quemAssume.id }]
+		: [{ tipo: "VERIFICAR_PRESENCA" }];
 }
 
 /** Os controles do líder e a saída de qualquer jogador da sala. */
@@ -229,22 +246,30 @@ function votosPossiveis(
 }
 
 /**
- * Quem está conectado: todos, menos na abertura de uma votação, em que o
- * sorteio tira alguns dos eleitores (INA-02).
+ * Quem está conectado: o sorteio de cada passo, com quem manda o comando e
+ * quem ele exige.
  */
 function conectadosPara(
-	{ jogadores }: Estado,
+	{ jogadores, idLider }: Estado,
 	comando: SemVersao,
 	semente: number,
 ): IdJogador[] {
-	return jogadores
-		.filter(
-			({ id }, i) =>
-				comando.tipo !== "ABRIR_VOTACAO" ||
-				id === comando.idJogador ||
-				(semente >> i) % 2 === 0,
-		)
-		.map(({ id }) => id);
+	const conectado = (id: IdJogador, i: number): boolean => {
+		switch (comando.tipo) {
+			case "COMECAR_JOGO":
+				return true;
+			case "PASSAR_LIDERANCA":
+				return id === comando.jogador || id === comando.idJogador;
+			case "ASSUMIR_LIDERANCA":
+				return id !== idLider;
+			default:
+				return (
+					("idJogador" in comando && id === comando.idJogador) ||
+					(semente >> i) % 2 === 0
+				);
+		}
+	};
+	return jogadores.map(({ id }) => id).filter(conectado);
 }
 
 /** Um comando aplicado, com o contexto, para repetir a partida igual. */
@@ -259,12 +284,7 @@ export function jogar({ jogadores, configuracao, passos }: Roteiro) {
 	const aplicados: Aplicado[] = [];
 	const atual = () => estados.at(-1) as Estado;
 	let agora = 1_000;
-	const aplicarUm = (comando: SemVersao, semente: number) => {
-		// Cada comando leva 1 ms; o tempo só salta até o prazo que acabou.
-		agora =
-			comando.tipo === "TEMPO_ESGOTADO"
-				? (proximoPrazo(atual()) ?? agora)
-				: agora + 1;
+	const mandar = (comando: SemVersao, semente: number) => {
 		const contexto: Contexto = {
 			agora,
 			conectados: conectadosPara(atual(), comando, semente),
@@ -272,6 +292,39 @@ export function jogar({ jogadores, configuracao, passos }: Roteiro) {
 		};
 		estados.push(aceito(atual(), comando, contexto));
 		aplicados.push({ comando, contexto });
+	};
+	/** Os prazos da presença que acabam antes do turno, como no alarme. */
+	const esperar = (vezes: number, semente: number) => {
+		for (let i = 0; i < vezes; i++) {
+			const { votacao, prazo } = atual().mesa?.rodada ?? {};
+			const doJogo = votacao?.prazo ?? prazo ?? Number.POSITIVE_INFINITY;
+			const proximo = proximoPrazo(atual());
+			// A folga deixa tempo para os comandos que ainda vêm neste turno.
+			if (proximo === null || proximo.horario + 1_000 > doJogo) {
+				return;
+			}
+			agora = Math.max(agora, proximo.horario);
+			mandar({ tipo: proximo.tipo }, semente);
+		}
+	};
+	const aplicarUm = (comando: SemVersao, semente: number) => {
+		switch (comando.tipo) {
+			case "VERIFICAR_PRESENCA":
+				// 5 bastam para o líder que caiu completar os 2 min.
+				esperar(6, semente);
+				return;
+			case "TEMPO_ESGOTADO": {
+				// Bem mais que os que cabem no maior tempo de turno.
+				esperar(20, semente);
+				const { votacao, prazo } = atual().mesa?.rodada ?? {};
+				agora = votacao?.prazo ?? prazo ?? agora;
+				break;
+			}
+			default:
+				// Cada comando leva 1 ms; o tempo só salta até os prazos.
+				agora += 1;
+		}
+		mandar(comando, semente);
 	};
 
 	for (let i = 1; i <= jogadores; i++) {

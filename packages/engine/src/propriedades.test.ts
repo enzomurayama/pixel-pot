@@ -7,7 +7,6 @@ import {
 	type Mesa,
 } from "./estado.ts";
 import { ativosDa, poteDa } from "./mesa.ts";
-import { proximoPrazo } from "./prazos.ts";
 import {
 	acoesDeAposta,
 	type PreviaDeAposta,
@@ -69,7 +68,7 @@ const saldosDaMesa = ({ mesa }: Estado) =>
 
 /** O que o modal mostraria antes de cada comando que mexe no dinheiro. */
 function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
-	if (comando.tipo === "TEMPO_ESGOTADO") {
+	if (!("idJogador" in comando)) {
 		return null;
 	}
 	const visao = visaoDoJogador(antes, comando.idJogador);
@@ -207,11 +206,82 @@ describe("propriedades de uma partida qualquer", () => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ contexto }, i) => {
 					const estado = estados[i + 1] as Estado;
-					const prazo = proximoPrazo(estado);
+					const { votacao, prazo } = estado.mesa?.rodada ?? {};
+					const doJogo = votacao?.prazo ?? prazo ?? null;
 					if (estado.fase === "APOSTAS") {
-						expect(prazo).toBeGreaterThan(contexto.agora);
+						expect(doJogo).toBeGreaterThan(contexto.agora);
 					} else {
-						expect(prazo).toBeNull();
+						expect(doJogo).toBeNull();
+					}
+				});
+			}),
+		);
+	});
+
+	it("INA-05: o turno de quem está desconectado tem no máximo 10 s, e o de quem está conectado, o prazo original", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach(({ contexto: { agora, conectados } }, i) => {
+					const { vez, prazo, prazoOriginal } =
+						estados[i + 1]?.mesa?.rodada ?? {};
+					if (vez && prazo && prazoOriginal) {
+						if (conectados.includes(vez)) {
+							expect(prazo).toBe(prazoOriginal);
+						} else {
+							expect(prazo).toBeLessThanOrEqual(
+								Math.min(agora + 10_000, prazoOriginal),
+							);
+						}
+					}
+				});
+			}),
+		);
+	});
+
+	it("CONF-04: só os comandos de presença não sobem a versao, e eles não mexem no jogo", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				const semPresenca = ({ mesa, fase, idLider }: Estado) => ({
+					fase,
+					idLider,
+					mesa: mesa && {
+						...mesa,
+						rodada: mesa.rodada && { ...mesa.rodada, prazo: null },
+					},
+				});
+				aplicados.forEach(({ comando }, i) => {
+					const antes = estados[i] as Estado;
+					const depois = estados[i + 1] as Estado;
+					if (depois.versao === antes.versao) {
+						expect([
+							"VERIFICAR_PRESENCA",
+							"LIDER_OFFLINE",
+							"TEMPO_ESGOTADO",
+						]).toContain(comando.tipo);
+						expect(semPresenca(depois)).toEqual(semPresenca(antes));
+					} else {
+						expect(depois.versao).toBe(antes.versao + 1);
+					}
+				});
+			}),
+		);
+	});
+
+	it("LID-02: a liderança só fica livre 2 min depois de o líder cair, e só com ele fora", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach(({ contexto }, i) => {
+					const { idLider, ausenciaDoLider } = estados[i + 1] as Estado;
+					expect(ausenciaDoLider === null).toBe(
+						contexto.conectados.includes(idLider ?? ""),
+					);
+					if (ausenciaDoLider?.liberada) {
+						expect(contexto.agora).toBeGreaterThanOrEqual(
+							ausenciaDoLider.desde + 120_000,
+						);
 					}
 				});
 			}),
@@ -287,6 +357,7 @@ describe("propriedades de uma partida qualquer", () => {
 		expect([...vistos].sort()).toEqual([
 			"ABRIR_VOTACAO",
 			"ANULAR_RODADA",
+			"ASSUMIR_LIDERANCA",
 			"AUMENTAR",
 			"COBRIR",
 			"COMECAR_JOGO",
@@ -296,6 +367,7 @@ describe("propriedades de uma partida qualquer", () => {
 			"ELIMINAR_JOGADOR",
 			"ENTRAR",
 			"INICIAR_RODADA_REAL",
+			"LIDER_OFFLINE",
 			"MAXIMO",
 			"NOVA_PARTIDA",
 			"PASSAR",
@@ -305,6 +377,7 @@ describe("propriedades de uma partida qualquer", () => {
 			"SAIR_DA_SALA",
 			"TEMPO_ESGOTADO",
 			"TROCAR_APELIDO",
+			"VERIFICAR_PRESENCA",
 			"VOTAR",
 		]);
 	});
