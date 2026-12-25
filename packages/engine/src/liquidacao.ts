@@ -1,5 +1,4 @@
 import { arredondar } from "./arredondamento.ts";
-import { comprasDa } from "./compras.ts";
 import type { Estado, IdJogador, ResultadoRodada, Valor } from "./estado.ts";
 import {
 	comecarRodada,
@@ -7,6 +6,7 @@ import {
 	type EstadoEmRodada,
 	poteDa,
 } from "./mesa.ts";
+import { comprasNoResultado } from "./resolucao.ts";
 
 /*
  * A liquidação (APR-13): (2) o pote é pago, (4) quem ficou abaixo do valor
@@ -157,7 +157,7 @@ export function liquidar(
 		tipo,
 		recebidos,
 		eliminados,
-		compras: comprasDa(mesa.rodada),
+		compras: comprasNoResultado(estado),
 	};
 	if (vencedores.length > 0) {
 		return {

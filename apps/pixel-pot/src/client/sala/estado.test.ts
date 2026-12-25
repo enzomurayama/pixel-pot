@@ -66,6 +66,7 @@ const mesaVazia: VisaoMesa = {
 	minhaCompra: null,
 	comprasReveladas: null,
 	efeitosACumprir: [],
+	aumentoBloqueado: false,
 	vez: null,
 	prazo: null,
 	votacao: null,

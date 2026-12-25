@@ -525,7 +525,7 @@ describe("propriedades de uma partida qualquer", () => {
 		]);
 	});
 
-	it("APR-09: duas partidas que só diferem nas compras alheias dão a mesma visão até a revelação, menos o teto", async () => {
+	it("APR-09: duas partidas que só diferem nas compras alheias dão a mesma visão até a revelação, menos o teto e o bloqueio", async () => {
 		const TODOS = CATALOGO.map(({ id }) => id);
 		const escolha = fc.record({ opcao: fc.nat(), alvo: fc.nat() });
 		await fc.assert(
@@ -558,7 +558,9 @@ describe("propriedades de uma partida qualquer", () => {
 					const conferir = () => {
 						const [uma, outra] = par.map((estado) => {
 							const { mesa, ...visao } = visaoDoJogador(estado, eu);
-							return { ...visao, mesa: { ...mesa, teto: 0 } };
+							// O teto usa os saldos reais, e o bloqueio é um aviso ao alvo.
+							const semAviso = { teto: 0, aumentoBloqueado: false };
+							return { ...visao, mesa: { ...mesa, ...semAviso } };
 						});
 						expect(uma).toEqual(outra);
 					};
@@ -582,7 +584,14 @@ describe("propriedades de uma partida qualquer", () => {
 							return;
 						}
 						par = [aceito(par[0], comando), aceito(par[1], comando)];
-						if (par.some(({ fase, mesa }) => revelou(fase, mesa))) {
+						const votacoes = par.map(({ mesa }) =>
+							JSON.stringify([mesa?.ultimaVotacao, mesa?.rodada?.votacao?.id]),
+						);
+						// EFE-11: o voto duplo muda o resultado, que é de todos.
+						if (
+							par.some(({ fase, mesa }) => revelou(fase, mesa)) ||
+							votacoes[0] !== votacoes[1]
+						) {
 							return;
 						}
 						conferir();
@@ -608,16 +617,49 @@ describe("propriedades de uma partida qualquer", () => {
 						});
 					}
 					if (antes && comando.tipo === "VOTAR" && !aberta) {
-						const sims = antes.eleitores.filter(({ voto }) => voto).length;
-						const total = sims + (comando.sim ? 1 : 0);
+						// EFE-11: cada voto conta com o seu peso.
+						const soma = (dos: typeof antes.eleitores) =>
+							dos.reduce((total, { peso }) => total + peso, 0);
+						const sims = soma(
+							antes.eleitores.filter(
+								({ id, voto }) =>
+									voto || (id === comando.idJogador && comando.sim),
+							),
+						);
 						expect(mesa?.ultimaVotacao).toEqual({
 							id: antes.id,
 							alvo: antes.alvo,
-							resultado:
-								total > antes.eleitores.length / 2 ? "PASSOU" : "FALHOU",
+							resultado: sims > soma(antes.eleitores) / 2 ? "PASSOU" : "FALHOU",
 						});
 					}
 				});
+			}),
+		);
+	});
+
+	it("EFE-08: a resolução é guardada quando a fase fecha, e cada compra só atinge quem está na partida e sem proteção", async () => {
+		await fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				for (const { fase, mesa } of jogar(roteiro).estados) {
+					const { rodada } = mesa ?? {};
+					if (!rodada?.compras) {
+						continue;
+					}
+					const { resolvidas, escolhas } = rodada.compras;
+					expect(resolvidas === null).toBe(fase === "COMPRAS");
+					const protegidos = escolhas.flatMap(({ id, compra }) =>
+						["escudo", "espelho"].includes(compra?.aprimoramento ?? "")
+							? [id]
+							: [],
+					);
+					for (const { comprador, situacao, atingidos } of resolvidas ?? []) {
+						const deOutros = atingidos.filter((id) => id !== comprador);
+						expect(deOutros.some((id) => protegidos.includes(id))).toBe(false);
+						if (situacao !== "VALE" && situacao !== "REFLETIDA") {
+							expect(atingidos).toEqual([]);
+						}
+					}
+				}
 			}),
 		);
 	});

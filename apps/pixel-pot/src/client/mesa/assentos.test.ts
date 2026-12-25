@@ -21,6 +21,7 @@ const mesa: VisaoMesa = {
 	minhaCompra: null,
 	comprasReveladas: null,
 	efeitosACumprir: [],
+	aumentoBloqueado: false,
 	vez: "ana",
 	prazo: null,
 	votacao: null,

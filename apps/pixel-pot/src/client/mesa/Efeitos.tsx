@@ -13,9 +13,9 @@ import { Moldura } from "../pecas/Moldura.tsx";
 import {
 	aprimoramentoDe,
 	comprasSecretas,
+	foraDaLista,
 	nomeDoAprimoramento,
 	quemContraQuem,
-	semOsFisicos,
 } from "./compras.ts";
 import { useLidoNoAparelho } from "./lido.ts";
 
@@ -41,7 +41,7 @@ export function BotaoDasCompras({
 		marcar();
 		setAberto(false);
 	};
-	const outras = semOsFisicos(reveladas);
+	const outras = foraDaLista(reveladas);
 	return (
 		<>
 			<Botao cor="azul" className={className} onClick={() => setAberto(true)}>
@@ -66,7 +66,7 @@ export function BotaoDasCompras({
 									className="flex flex-col gap-2 deitado:grid deitado:grid-cols-2"
 								>
 									{mesa.efeitosACumprir.map((efeito) => (
-										<li key={`${efeito.aprimoramento} ${efeito.alvo}`}>
+										<li key={`${efeito.aprimoramento} ${efeito.participantes}`}>
 											<Banner visao={visao} mesa={mesa} efeito={efeito} />
 										</li>
 									))}

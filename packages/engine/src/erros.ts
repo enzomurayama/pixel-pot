@@ -23,6 +23,8 @@ export type CodigoErro =
 	| "ACAO_INDISPONIVEL"
 	/** O novo total está fora dos limites do aumento (APO-07, APO-12). */
 	| "AUMENTO_INVALIDO"
+	/** Um aprimoramento impede de aumentar e de apostar o máximo (EFE-03). */
+	| "AUMENTO_BLOQUEADO"
 	/** A ação chegou depois do prazo do turno (INA-01). */
 	| "PRAZO_ESGOTADO"
 	/** Do servidor: o TEMPO_ESGOTADO só vale a partir do prazo. */

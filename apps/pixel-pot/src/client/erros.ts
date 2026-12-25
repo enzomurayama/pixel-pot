@@ -26,6 +26,7 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	ACAO_INDISPONIVEL: "Essa ação não vale mais nesta rodada.",
 	AUMENTO_INVALIDO:
 		"O novo total precisa ficar entre o aumento mínimo e o teto da rodada.",
+	AUMENTO_BLOQUEADO: "Um aprimoramento impede você de aumentar nesta rodada.",
 	PRAZO_ESGOTADO: "O tempo do turno acabou.",
 	PRAZO_ABERTO: "O tempo do turno ainda não acabou.",
 	VENCEDOR_INVALIDO:

@@ -34,7 +34,11 @@ export function quemContraQuem(
 	compradores: readonly IdJogador[],
 	alvo: IdJogador | null,
 ): string {
-	const contra = alvo === null ? "" : ` contra ${nomes(visao, mesa, [alvo])}`;
+	// EFE-06: um efeito refletido volta para quem o comprou.
+	const contra =
+		alvo === null || compradores.includes(alvo)
+			? ""
+			: ` contra ${nomes(visao, mesa, [alvo])}`;
 	return `${frase(nomes(visao, mesa, compradores))}${contra}`;
 }
 
@@ -106,12 +110,16 @@ export function comprasSecretas({
 	);
 }
 
-/** As compras que não são efeitos físicos: o app cuida delas. */
-export function semOsFisicos(
+/**
+ * As compras fora da lista a cumprir: as que o app executa e os efeitos físicos
+ * que não valem, porque foram anulados ou alguém saiu da rodada (APR-15).
+ */
+export function foraDaLista(
 	compras: readonly CompraRevelada[],
 ): CompraRevelada[] {
 	return compras.filter(
-		({ aprimoramento }) =>
+		({ aprimoramento, atingidos }) =>
+			atingidos.length === 0 ||
 			aprimoramentoDe(aprimoramento)?.efeito.tipo !== "FISICO",
 	);
 }

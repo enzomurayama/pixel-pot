@@ -89,6 +89,7 @@ export function comecarRodada(
 				id: versao,
 				prazo: prazoDoTurno(configuracao, agora),
 				escolhas: [],
+				resolvidas: null,
 			},
 		},
 	};

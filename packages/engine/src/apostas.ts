@@ -7,6 +7,7 @@ import {
 	emRodada,
 	maiorApostaDa,
 } from "./mesa.ts";
+import { aumentoBloqueado } from "./resolucao.ts";
 import { passarAVez, sairDaRodada } from "./rodada.ts";
 import { esgotarVotacao } from "./votacao.ts";
 
@@ -58,6 +59,12 @@ export function agir(
 	}
 	if (rodada.prazo !== null && agora >= rodada.prazo) {
 		return "PRAZO_ESGOTADO";
+	}
+	if (
+		(comando.tipo === "AUMENTAR" || comando.tipo === "MAXIMO") &&
+		aumentoBloqueado(estado, idJogador)
+	) {
+		return "AUMENTO_BLOQUEADO";
 	}
 	const maiorAposta = maiorApostaDa(rodada);
 	const limites = limitesDoAumento(

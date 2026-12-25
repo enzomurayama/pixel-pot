@@ -1,10 +1,4 @@
-import { CATALOGO } from "./aprimoramentos.ts";
-import {
-	compraDe,
-	comprasDa,
-	faltamEscolher,
-	gastoEmCompras,
-} from "./compras.ts";
+import { faltamEscolher, gastoEmCompras } from "./compras.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { CorFicha } from "./cores.ts";
 import type {
@@ -19,7 +13,14 @@ import type {
 	ResultadoVotacao,
 	Rodada,
 } from "./estado.ts";
-import { ativosDa, maiorApostaDa, poteDa } from "./mesa.ts";
+import { ativosDa, emRodada, maiorApostaDa, poteDa } from "./mesa.ts";
+import {
+	aumentoBloqueado,
+	compraDe,
+	comprasDaRodada,
+	type EfeitoACumprir,
+	efeitosACumprir,
+} from "./resolucao.ts";
 
 export type VisaoLugar = {
 	id: IdJogador;
@@ -54,14 +55,6 @@ export type VisaoCompras = {
 	escolheram: IdJogador[];
 };
 
-/** Um efeito físico a cumprir antes da rodada real (APR-15). */
-export type EfeitoACumprir = {
-	aprimoramento: string;
-	/** Mais de um, se compraram o mesmo contra o mesmo alvo (APR-14). */
-	compradores: IdJogador[];
-	alvo: IdJogador | null;
-};
-
 export type VisaoMesa = {
 	/** O número da partida na sala, a partir de 1 (SALA-14). */
 	partida: number;
@@ -79,10 +72,18 @@ export type VisaoMesa = {
 	compras: VisaoCompras | null;
 	/** O que quem vê comprou nesta rodada; null se nada (ainda). */
 	minhaCompra: Compra | null;
-	/** As compras de todos, na ordem do catálogo; null até a revelação (APR-11). */
+	/**
+	 * As compras de todos, com o que aconteceu com cada uma, na ordem do
+	 * catálogo; null até a revelação (APR-11).
+	 */
 	comprasReveladas: CompraRevelada[] | null;
 	/** Na ordem em que são cumpridos; vazia até a revelação (APR-15). */
 	efeitosACumprir: EfeitoACumprir[];
+	/**
+	 * Um aprimoramento impede quem vê de aumentar nestas apostas (EFE-03). É um
+	 * aviso só para ele, sem dizer quem o comprou (APR-10).
+	 */
+	aumentoBloqueado: boolean;
 	/** De quem é a vez nas apostas; null fora delas. */
 	vez: IdJogador | null;
 	/**
@@ -179,8 +180,8 @@ function visaoDaMesa(
 	const participantes = rodada?.participantes ?? [];
 	// APR-11: as apostas fecharam, e as compras já estão à vista de todos.
 	const comprasReveladas =
-		rodada !== null && fase !== "COMPRAS" && fase !== "APOSTAS"
-			? comprasDa(rodada)
+		emRodada(estado) && fase !== "COMPRAS" && fase !== "APOSTAS"
+			? comprasDaRodada(estado)
 			: null;
 	return {
 		partida,
@@ -211,6 +212,11 @@ function visaoDaMesa(
 		minhaCompra: compraDe(rodada, idJogador),
 		comprasReveladas,
 		efeitosACumprir: efeitosACumprir(comprasReveladas ?? []),
+		aumentoBloqueado:
+			fase === "APOSTAS" &&
+			emRodada(estado) &&
+			idJogador !== null &&
+			aumentoBloqueado(estado, idJogador),
 		vez: rodada?.vez ?? null,
 		prazo: rodada?.prazo ?? null,
 		votacao: visaoDaVotacao(rodada, idJogador),
@@ -238,25 +244,6 @@ function visaoDasCompras(estado: Estado): VisaoCompras | null {
 			.map((ativo) => ativo.id)
 			.filter((ativo) => !faltam.includes(ativo)),
 	};
-}
-
-/** Os efeitos físicos, uma vez cada um contra cada alvo (APR-14, APR-15). */
-function efeitosACumprir(compras: readonly CompraRevelada[]): EfeitoACumprir[] {
-	const efeitos: EfeitoACumprir[] = [];
-	for (const { aprimoramento, comprador, alvo } of compras) {
-		const fisico = CATALOGO.some(
-			({ id, efeito }) => id === aprimoramento && efeito.tipo === "FISICO",
-		);
-		const repetido = efeitos.find(
-			(outro) => outro.aprimoramento === aprimoramento && outro.alvo === alvo,
-		);
-		if (repetido) {
-			repetido.compradores.push(comprador);
-		} else if (fisico) {
-			efeitos.push({ aprimoramento, compradores: [comprador], alvo });
-		}
-	}
-	return efeitos;
 }
 
 function visaoDaVotacao(
