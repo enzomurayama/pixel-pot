@@ -780,7 +780,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Fora:** ícones e molduras finais (E-41); personalizados (E-38).
 - **Pronto quando:**
   - no deploy: o líder liga e desliga aprimoramentos, os preços acompanham a mudança do valor mínimo, e o modal de começar mostra os ativos.
-- **Status:** concluída ([PR #32](https://github.com/enzomurayama/pixel-pot/pull/32); conferência do dono pendente: a proposta visual do catálogo e dos ícones, no deploy)
+- **Status:** concluída ([PR #32](https://github.com/enzomurayama/pixel-pot/pull/32); conferida pelo dono em 25/12/2026)
 
 ### E-30 · Fase de compras no `engine`
 
@@ -817,7 +817,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Pronto quando:**
   - o teste do Marco 4 nasce aqui (`e2e/marco-4.spec.ts`), com o catálogo ligado pelo líder: dois jogadores compram com os modais abertos ao mesmo tempo, e o outro contexto só vê as compras na revelação;
   - no deploy, com dois celulares: as compras ficam secretas até a revelação, os banners aparecem para todos, e o modal do líder repete os efeitos a cumprir.
-- **Status:** concluída ([PR #34](https://github.com/enzomurayama/pixel-pot/pull/34); conferência do dono pendente: a proposta visual da fase de compras e da revelação, e a rodada com compras em dois celulares no deploy)
+- **Status:** concluída ([PR #34](https://github.com/enzomurayama/pixel-pot/pull/34); conferida pelo dono em 25/12/2026)
 
 ### E-32 · Resolução das compras no `engine`
 
@@ -861,7 +861,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - o teste do Marco 4 cobre um cadeado, com o aviso só para o alvo, e um seguro ou um bônus na liquidação;
   - uma sala nova começa com o catálogo ligado;
   - no deploy: cada tipo de efeito aparece para quem deve, no momento certo.
-- **Status:** concluída ([PR #37](https://github.com/enzomurayama/pixel-pot/pull/37); conferência do dono pendente: a proposta visual dos efeitos e cada tipo de efeito para quem deve, no deploy)
+- **Status:** concluída ([PR #37](https://github.com/enzomurayama/pixel-pot/pull/37); conferida pelo dono em 25/12/2026)
 
 ### E-35 · Histórico da partida
 
@@ -875,7 +875,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - os itens comuns das PRs do `engine`;
   - o teste do Marco 4 passa no CI: rodada com compra secreta, e o outro contexto só a vê na revelação e, depois dela, no histórico;
   - um teste do `engine` em que a 21ª rodada tira a mais antiga do histórico.
-- **Status:** concluída ([PR #38](https://github.com/enzomurayama/pixel-pot/pull/38); conferência do dono pendente: a proposta visual do histórico, no deploy)
+- **Status:** concluída ([PR #38](https://github.com/enzomurayama/pixel-pot/pull/38); conferida pelo dono em 25/12/2026)
 
 ### E-36 · Partida de teste 2
 

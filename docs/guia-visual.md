@@ -215,7 +215,7 @@ Proposta da E-27, conferida pelo dono em 25/12/2026.
 
 ### Catálogo da sala
 
-Proposta da E-29, a conferir pelo dono.
+Proposta da E-29, conferida pelo dono em 25/12/2026.
 
 - **Onde fica:** um botão cinza no painel da sala, "Aprimoramentos: 5 de 13", para todos. O líder muda a lista; os outros só leem.
 - **Lista:** uma coluna de cartas no celular em pé e duas nas outras telas. Só ela rola, com os botões do modal sempre à vista.
@@ -227,7 +227,7 @@ Proposta da E-29, a conferir pelo dono.
 
 ### Fase de compras e revelação
 
-Proposta da E-31, a conferir pelo dono.
+Proposta da E-31, conferida pelo dono em 25/12/2026.
 
 - **Rodapé da fase:** a placa cinza "Compras" com a ampulheta, o "Comprar" de ouro e o "Não comprar" cinza. Quem já escolheu lê no lugar deles o que comprou e quem falta: os nomes até dois, e depois só quantos.
 - **Loja:** a mesma lista de cartas do catálogo, só com os ligados, e um "Comprar" de ouro em cada carta. A que não cabe no saldo fica apagada, com a placa cinza "Saldo curto".
@@ -238,7 +238,7 @@ Proposta da E-31, a conferir pelo dono.
 
 ### Efeitos na tela
 
-Proposta da E-34, a conferir pelo dono.
+Proposta da E-34, conferida pelo dono em 25/12/2026.
 
 - **Aumento bloqueado:** o aviso ao alvo é um modal com o cadeado, que abre sozinho uma vez por rodada em cada aparelho. "Aumentar" e "Máximo" ficam cinza, com o cadeado e a letra de legenda, e o toque reabre o aviso.
 - **Sua compra:** o botão azul "Ver sua compra", na gaveta do histórico, abre o que você comprou nesta rodada. Ela não aparece direto na gaveta, porque quem se senta ao lado pode ver a tela.
@@ -249,7 +249,7 @@ Proposta da E-34, a conferir pelo dono.
 
 ### Histórico
 
-Proposta da E-35, a conferir pelo dono.
+Proposta da E-35, conferida pelo dono em 25/12/2026.
 
 - **Botão:** um recibo num botão cinza, no canto de cima à esquerda, simétrico ao de sair da sala, na mesa e no fim da partida. Com ele, a bandeja do pote tem menos espaço no celular em pé: as pilhas se juntam até 3 pixels da arte cada uma e, se ainda não couberem, somem.
 - **Gaveta:** um painel com a altura da tela, encostado à esquerda, com até 28rem de largura. No celular em pé, ocupa a tela toda. Só o meio rola, e os botões ficam sempre à vista.
