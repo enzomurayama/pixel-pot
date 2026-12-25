@@ -206,6 +206,7 @@ describe("estado da sala no cliente", () => {
 
 	it("quem está sentado vê a partida, também quando a conexão cai", () => {
 		const mesa: VisaoMesa = {
+			partida: 1,
 			rodada: 1,
 			lugares: [],
 			ordem: [],

@@ -633,16 +633,18 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Tipo:** PR
 - **Branch:** `feat/first-match-tweaks`
 - **Depende de:** E-21
-- **Regras:** APO-11, VEN-05, SALA-14, VIS-02, VIS-04
+- **Regras:** APO-11, VEN-05, SALA-14, SALA-16, VIS-02, VIS-04
 - **Escopo:** os pedidos do dono depois da partida simulada de 25/12/2026.
   - **Ante:** a cobrança automática confunde quem não a vê. Um aviso pop-up a cada rodada diz quanto cada um pagou e o saldo de quem lê, antes e depois: na primeira rodada, num modal próprio, com o lembrete das cartas (VEN-05); nas outras, no modal do resultado da anterior.
   - **Inicial do medalhão:** menor em relação à ficha, num alfabeto redesenhado, sem ampliar nem reduzir sprite.
   - **Fim da partida:** o botão do líder diz que leva ao lobby, e os outros veem que é o líder quem leva a sala de volta (SALA-14).
-- **Fora:** sair da sala por conta própria (depende de regras do dono); a animação das fichas indo ao pote (E-42).
+  - **Sair da sala:** qualquer jogador sai quando quiser, por um botão no canto da tela, com modal; se for o líder, a liderança passa sozinha (SALA-16).
+- **Fora:** a animação das fichas indo ao pote (E-42).
 - **Pronto quando:**
   - o teste do Marco 2 confere o aviso do ante em todos os aparelhos, na primeira rodada e nas seguintes, e a volta ao lobby pelo botão novo;
-  - no deploy, com dois celulares: o aviso do ante aparece para todos a cada rodada, e as iniciais estão num tamanho bom.
-- **Status:** em andamento
+  - no CI, um teste em que os jogadores e o líder saem da sala, no lobby e durante a partida;
+  - no deploy, com dois celulares: o aviso do ante aparece para todos a cada rodada, e as iniciais estão num tamanho bom; o líder sai no meio da partida, e a liderança passa.
+- **Status:** concluída ([PR #23](https://github.com/enzomurayama/pixel-pot/pull/23); conferência do dono pendente: no deploy, com dois celulares, o aviso do ante a cada rodada, o tamanho das iniciais e a saída da sala)
 
 ---
 

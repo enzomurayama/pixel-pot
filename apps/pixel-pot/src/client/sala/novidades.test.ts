@@ -29,6 +29,7 @@ function mesa(
 	saldo = 0,
 ): VisaoMesa {
 	return {
+		partida: 1,
 		rodada: 2,
 		lugares: [{ id: "beto", saldo, aposta: 0, situacao }],
 		ordem: [],

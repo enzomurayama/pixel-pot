@@ -11,6 +11,7 @@ import {
 import PartySocket from "partysocket";
 import { avisar, avisarSemFalta } from "../avisar.tsx";
 import { mensagensDeErro } from "../erros.ts";
+import { navegar } from "../rotas.ts";
 import {
 	abriu,
 	estadoInicialSala,
@@ -125,6 +126,11 @@ function efeitos(
 		case "ERRO":
 			if (mensagem.erro === "SESSAO_INVALIDA") {
 				apagarToken(idSala);
+				// A conexão caiu depois de o servidor aceitar a saída.
+				if (saindoDaSala()) {
+					irAoInicio();
+					return;
+				}
 			}
 			avisar(mensagensDeErro[mensagem.erro]);
 			return;
@@ -141,6 +147,17 @@ function efeitos(
 	}
 }
 
+/** Se o comando à espera da resposta é a saída da sala (SALA-16). */
+function saindoDaSala(): boolean {
+	return useSala.getState().pendente?.comando.tipo === "SAIR_DA_SALA";
+}
+
+/** Quem saiu da sala vai à tela inicial; sair da rota fecha a conexão. */
+function irAoInicio(): void {
+	navegar("/");
+	avisar("Você saiu da sala.");
+}
+
 /** O que o líder fez com esta pessoa, desde a última visão com o assento. */
 function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	const { visao: antes, aguardandoAssento } = useSala.getState();
@@ -148,12 +165,16 @@ function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	if (aguardandoAssento && visao.eu === null) {
 		return;
 	}
+	if (antes?.eu != null && visao.eu === null) {
+		apagarToken(idSala);
+		if (saindoDaSala()) {
+			irAoInicio();
+			return;
+		}
+	}
 	const recado = novidade(antes, visao, !aguardandoAssento);
 	if (recado !== null) {
 		avisarSemFalta(recado);
-	}
-	if (antes?.eu != null && visao.eu === null) {
-		apagarToken(idSala);
 	}
 }
 

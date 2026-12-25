@@ -1,13 +1,9 @@
 import { type ExternalToast, toast } from "sonner";
 import { Moldura } from "./pecas/Moldura.tsx";
 
-/**
- * Um recado curto no alto da tela, que some sozinho. Devolve a função que o
- * tira antes, quando ele deixa de valer.
- */
-export function avisar(texto: string): () => void {
-	const id = mostrar(texto);
-	return () => toast.dismiss(id);
+/** Um recado curto no alto da tela, que some sozinho. */
+export function avisar(texto: string): void {
+	mostrar(texto);
 }
 
 /** Os recados na tela que um modal não pode simplesmente apagar. */

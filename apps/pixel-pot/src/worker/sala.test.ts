@@ -480,6 +480,28 @@ describe("INA-04 e LID-03 controles do líder", () => {
 		expect(await contar(await stubDa(idSala), "sessoes")).toBe(2);
 	});
 
+	it("SALA-16: quem sai vira visitante, sem token, e a liderança passa a quem está conectado", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala);
+		const { jogadores, eu, versao } = await visaoDe(enzo);
+		const outro = jogadores.find(({ id }) => id !== eu)?.id ?? "";
+		await visaoDe(ana);
+
+		enzo.comando(versao, { tipo: "SAIR_DA_SALA" });
+
+		expect(await visaoDe(enzo)).toMatchObject({
+			fase: "FIM",
+			eu: null,
+			mesa: null,
+		});
+		expect(await visaoDe(ana)).toMatchObject({
+			fase: "FIM",
+			idLider: outro,
+			jogadores: [{ id: outro }],
+			mesa: { vencedores: [outro] },
+		});
+	});
+
 	it("a liderança não passa a quem fechou a conexão", async () => {
 		const idSala = await criarSala();
 		const { enzo, ana } = await partidaComDois(idSala);

@@ -32,7 +32,7 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 		"Escolha pelo menos um vencedor, entre quem continua na rodada.",
 	JOGADOR_FORA_DA_PARTIDA: "Esse jogador não está mais na partida.",
 	JOGADOR_FORA_DA_SALA: "Esse jogador não está mais na sala.",
-	LIDER_NAO_SE_REMOVE: "Para sair da sala, passe a liderança antes.",
+	LIDER_NAO_SE_REMOVE: "Para sair, use o botão “Sair da sala”.",
 	NOVO_LIDER_DESCONECTADO:
 		"Esse jogador está desconectado. A liderança só passa a quem está conectado.",
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",

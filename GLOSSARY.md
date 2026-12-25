@@ -34,6 +34,9 @@ A cor que identifica um **Jogador** na **Sala**, sorteada ao entrar, sem repetir
 **Removido**:
 **Jogador** tirado da **Sala** pelo **Líder** (INA-04). O **Saldo** dele sai do jogo.
 
+**Sair da sala**:
+Deixar o **Assento** por conta própria (SALA-16), com o mesmo efeito de ser **Removido**. Diferente de **Sair**, que é só da **Rodada**.
+
 **Mesa**:
 A mesa virtual da **Sala**: os **Assentos** na **Ordem da mesa**, os **Saldos**, o **Pote** e a vez de quem joga.
 
@@ -104,7 +107,7 @@ Igualar a maior aposta da **Rodada**. Só existe quando alguém aumentou.
 Apostar acima da maior aposta da **Rodada**.
 
 **Sair**:
-Desistir da **Rodada** atual (equivale a "fold" no poker). Não é sair da **Partida**.
+Desistir da **Rodada** atual (equivale a "fold" no poker). Não é sair da **Partida** nem **Sair da sala**.
 
 **Teto**:
 O máximo que cada **Jogador** pode apostar na **Fase de apostas**, além do **Ante**. Fixo durante a fase (APO-07).

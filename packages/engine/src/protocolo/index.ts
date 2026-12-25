@@ -11,7 +11,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 8;
+export const VERSAO_PROTOCOLO = 9;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -47,6 +47,7 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 		}),
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),
+	z.object({ tipo: z.literal("SAIR_DA_SALA") }),
 	z.object({ tipo: z.literal("PASSAR") }),
 	z.object({ tipo: z.literal("COBRIR") }),
 	z.object({ tipo: z.literal("AUMENTAR"), novoTotal: z.number() }),
@@ -127,6 +128,7 @@ const esquemaVisaoJogador = z.object({
 });
 
 const esquemaVisaoMesa = z.object({
+	partida: z.number().int().positive(),
 	rodada: z.number().int().positive(),
 	lugares: z.array(
 		z.object({

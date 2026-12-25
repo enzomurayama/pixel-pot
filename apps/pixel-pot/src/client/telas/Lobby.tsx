@@ -18,9 +18,9 @@ import { Placa } from "../pecas/Placa.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { caminhoDaSala } from "../rotas.ts";
 import { enviarComando } from "../sala/conexao.ts";
+import { Canto } from "./Canto.tsx";
 import { Configurar } from "./Configurar.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
-import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { Fundo } from "./Fundo.tsx";
 import { Regras } from "./Regras.tsx";
 
@@ -58,7 +58,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 							</Placa>
 						)}
 					</span>
-					<ControlesDoLider
+					<Canto
 						visao={visao}
 						bloqueado={bloqueado}
 						className="absolute top-0 right-0"

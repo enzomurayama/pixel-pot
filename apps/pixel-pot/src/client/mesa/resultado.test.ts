@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comoAcabou, frase, nomes } from "./resultado.ts";
+import { comoAcabou, frase, nomes, saldoComOAnte } from "./resultado.ts";
 
 const visao = {
 	eu: "beto",
@@ -13,6 +13,38 @@ const mesa = {
 	removidos: [{ id: "duda", apelido: "Duda", cor: "azul" as const }],
 };
 const rodada = { numero: 3, eliminados: [] };
+
+describe("o ante de quem lê", () => {
+	const saldo = (campos: { saldo?: number; aposta?: number; fora?: boolean }) =>
+		saldoComOAnte(
+			{
+				eu: "beto",
+				configuracao: { valorMinimo: 10, saldoInicial: 500, tempoTurno: 60 },
+			},
+			{
+				lugares: [
+					{
+						id: "beto",
+						saldo: campos.saldo ?? 490,
+						aposta: campos.aposta ?? 0,
+						situacao: campos.fora ? "ELIMINADO" : "ATIVO",
+					},
+				],
+			},
+		);
+
+	it("APO-11: o saldo antes e depois do ante, também lido depois de apostar", () => {
+		expect(saldo({})).toEqual({ antes: 500, depois: 490 });
+		expect(saldo({ saldo: 450, aposta: 40 })).toEqual({
+			antes: 500,
+			depois: 490,
+		});
+	});
+
+	it("ELI-05: quem está fora da partida não paga", () => {
+		expect(saldo({ saldo: 4, fora: true })).toBeNull();
+	});
+});
 
 describe("o resultado da rodada em palavras", () => {
 	it("junta os nomes, com quem lê por último", () => {

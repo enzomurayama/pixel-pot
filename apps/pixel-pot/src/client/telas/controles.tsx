@@ -15,7 +15,8 @@ import type { Pedido } from "./Confirmacao.tsx";
 
 /*
  * O que o líder pode fazer com cada jogador, em cada fase (ELI-06, ELI-07,
- * INA-04, LID-03), e o que o modal de cada ação diz.
+ * INA-04, LID-03), a saída da sala, que é de todos (SALA-16), e o que o modal
+ * de cada ação diz.
  */
 
 export type Controle = {
@@ -196,6 +197,47 @@ function pedidoDeRemover(
 		cor: "vermelho",
 		comando: { tipo: "REMOVER_JOGADOR", jogador: id },
 		versao: visao.versao,
+	};
+}
+
+/** SALA-16: na partida, o saldo de quem sai fica fora do jogo, como na INA-04. */
+export function pedidoDeSairDaSala(visao: VisaoJogador): Pedido {
+	const { eu, idLider, jogadores, fase, versao } = visao;
+	const jogando = eu === null ? null : naPartida(visao, eu);
+	return {
+		titulo: "Sair da sala?",
+		resumo: (
+			<>
+				<p>
+					Você perde o assento
+					{jogando && (
+						<>
+							, e o seu saldo de <Valor>{jogando.lugar.saldo}</Valor> sai do
+							jogo
+						</>
+					)}
+					.{" "}
+					{fase === "LOBBY"
+						? "Enquanto o jogo não começar, dá para voltar pelo link."
+						: "Só dá para voltar pelo link quando a sala estiver no lobby."}
+				</p>
+				{eu === idLider && jogadores.length > 1 && (
+					<p>A liderança passa para outro jogador conectado.</p>
+				)}
+				{jogando && (
+					<DepoisDaSaida
+						visao={visao}
+						mesa={jogando.mesa}
+						id={jogando.lugar.id}
+						previa={previaRemover(visao, jogando.lugar.id)}
+					/>
+				)}
+			</>
+		),
+		rotulo: "Sair da sala",
+		cor: "vermelho",
+		comando: { tipo: "SAIR_DA_SALA" },
+		versao,
 	};
 }
 

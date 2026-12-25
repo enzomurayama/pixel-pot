@@ -65,7 +65,7 @@ O glossário fica no [`GLOSSARY.md`](../GLOSSARY.md), na raiz do repositório.
 | Papel | Quem | O que faz |
 |---|---|---|
 | **Líder** | Quem cria a sala | Joga normalmente e também controla a mesa: configura a sala (incluindo quais aprimoramentos valem e os personalizados, seção 6.10), começa o jogo, inicia a rodada real, declara o(s) vencedor(es) da rodada, anula a rodada, elimina jogadores e declara o vencedor da partida manualmente (ELI-06, ELI-07), começa uma nova partida na mesma sala (SALA-14), remove jogadores da sala, reatribui assentos a outro aparelho e pode passar a liderança. |
-| **Jogador** | Quem entra pelo link | Aposta (passar, cobrir, aumentar, sair, máximo) e compra aprimoramentos na fase de compras. Pode abrir uma votação paga para tirar da rodada o jogador da vez (INA-02) e assumir a liderança se o líder ficar offline (LID-02). |
+| **Jogador** | Quem entra pelo link | Aposta (passar, cobrir, aumentar, sair, máximo) e compra aprimoramentos na fase de compras. Pode abrir uma votação paga para tirar da rodada o jogador da vez (INA-02), assumir a liderança se o líder ficar offline (LID-02) e sair da sala (SALA-16). |
 | **Líder eliminado** | O líder depois de eliminado | Não aposta mais, mas mantém os controles do líder. **[Decidido]** |
 
 O líder declara o vencedor e também joga. O conflito de interesse é aceito, porque o jogo é entre amigos. **[Decidido]**
@@ -112,6 +112,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07, VIS-07 |
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
 | `RECONECTAR(token)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer | Não | SALA-08, SALA-09 |
+| `SAIR_DA_SALA` | Jogador sentado, também o líder ou um eliminado | Qualquer | Sim | SALA-16 |
 | `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
 | `COMECAR_JOGO` | Líder | `LOBBY` | Sim, com o resumo dos aprimoramentos ativos | SALA-11, CONF-02 |
 | `NOVA_PARTIDA` | Líder | `FIM` | Sim | SALA-14 |
@@ -162,7 +163,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **SALA-12** O ID da sala no link de convite é **aleatório e longo**, impossível de adivinhar. **[Decidido]**
 - **SALA-13** **Ciclo de vida:** o armazenamento da sala (estado e log de eventos) é apagado depois de **1 h sem atividade**, por um alarme do Durable Object. **[Decidido]** "Sem atividade" significa nenhum jogador conectado e nenhum comando nesse período; assim, uma rodada real longa, com os celulares conectados, não apaga a partida. **[Decidido]** Só contam os comandos dos jogadores: os do sistema, como o `TEMPO_ESGOTADO`, não são atividade, para uma partida abandonada também ser apagada. **[Decidido]** (dono, 24/12/2026)
 - **SALA-14** **Nova partida na mesma sala:** depois do `FIM`, o líder pode começar uma nova partida sem criar outra sala. **[Decidido]** Detalhes **[Decidido]**:
-  - A sala volta ao `LOBBY`. Continuam sentados todos os jogadores da sala, inclusive os eliminados da partida anterior; os removidos (INA-04) não. Novos jogadores podem entrar pelo mesmo link, até o limite de 10 (SALA-03).
+  - A sala volta ao `LOBBY`. Continuam sentados todos os jogadores da sala, inclusive os eliminados da partida anterior; os removidos (INA-04) e quem saiu (SALA-16) não. Novos jogadores podem entrar pelo mesmo link, até o limite de 10 (SALA-03).
   - A configuração (saldo inicial, valor mínimo, tempo de turno, custo da votação, aprimoramentos ligados e personalizados) é mantida e pode ser editada no lobby (a lista só congela durante a partida, PERS-06).
   - Todos voltam ao saldo inicial, e a ordem é sorteada de novo.
   - Quem era líder no fim continua líder.
@@ -175,6 +176,12 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   | Saldo inicial | inteiro, maior que o valor mínimo, até 1.000.000 | 50x o valor mínimo (500 com o mínimo padrão) |
   | Tempo de turno | de 15 a 180 s | 60 s |
   | Custo da votação | de 1x a 20x o valor mínimo | 5x |
+
+- **SALA-16** **Sair da sala:** qualquer jogador, também o líder ou um eliminado, pode sair da sala a qualquer momento, com modal. **[Decidido]** (dono, 25/12/2026) Detalhes **[Decidido]**:
+  - No lobby, ele perde o assento e pode entrar de novo pelo link.
+  - Na partida, vale o mesmo que na remoção (INA-04): o que ele já pôs no pote fica no pote, o saldo restante sai do jogo e ele sai da ordem; se for a vez dele, conta como "sair"; se sobrar um só ativo, ele vence (APO-09). Ele só pode entrar de novo quando a sala estiver no lobby (SALA-07).
+  - Se quem sai é o líder, a liderança passa sozinha para um jogador conectado: o que está na sala há mais tempo. **[Padrão]** Sem nenhum outro conectado, passa para o mais antigo.
+  - Quando o último jogador sai, a sala volta ao `LOBBY`, vazia, e o próximo a entrar vira o líder. **[Padrão]**
 
 ### 6.2 Ordem dos jogadores (`ORD`)
 
@@ -197,9 +204,9 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **APO-07** **Teto da rodada:** o total que cada jogador pode apostar na fase de apostas, além do ante, é limitado à **menor pilha**: o menor saldo real entre os ativos no início da fase de apostas (depois do ante e das compras). O teto é calculado uma vez e não muda durante a fase, nem se o dono da menor pilha sair. Assim não existe pote paralelo. Os **potes paralelos** (all-in completo, como no poker) ficam para uma versão posterior. **[Decidido]**
   - Limitação conhecida e aceita: um jogador com pilha pequena limita o tamanho das apostas de todos naquela rodada.
 - **APO-08** *(Removida em 23/12/2026 por P-02: ninguém chega a uma rodada com menos que o mínimo, porque ELI-01 elimina antes.)*
-- **APO-09** Se todos saem menos um, ele **vence automaticamente** e a rodada real não acontece. **[Padrão]** Vale também quando uma eliminação manual (ELI-06) ou uma remoção (INA-04) deixa um só ativo depois da fase de apostas: ele vence a rodada na hora. **[Decidido]** (dono, 24/12/2026)
+- **APO-09** Se todos saem menos um, ele **vence automaticamente** e a rodada real não acontece. **[Padrão]** Vale também quando uma eliminação manual (ELI-06), uma remoção (INA-04) ou uma saída da sala (SALA-16) deixa um só ativo depois da fase de apostas: ele vence a rodada na hora. **[Decidido]** (dono, 24/12/2026)
 - **APO-10** Quando a maior aposta chega ao teto, ninguém mais pode aumentar: os outros só cobrem ou saem. A fase fecha como em APO-06. **[Padrão]**
-- **APO-11** **Ante:** no início de cada rodada, antes do primeiro turno, o app cobra automaticamente o valor mínimo de todos os jogadores não eliminados e o põe no pote. Quem sai da rodada perde o ante. **[Decidido]**
+- **APO-11** **Ante:** no início de cada rodada, antes do primeiro turno, o app cobra automaticamente o valor mínimo de todos os jogadores não eliminados e o põe no pote. Quem sai da rodada perde o ante. **[Decidido]** A cobrança nunca passa em silêncio: a cada rodada, um aviso pop-up diz quanto cada um pôs no pote e, a quem lê, o saldo antes e depois. **[Decidido]** (dono, 25/12/2026, depois da partida de teste)
 - **APO-12** **Aumento mínimo:** todo aumento é de pelo menos o valor mínimo da sala: o novo total passa a maior aposta da rodada em pelo menos esse valor. Exceção: se o que falta até o teto da rodada (APO-07) for menor que o mínimo, o jogador só pode aumentar até o teto. **[Decidido]**
   - **Novo total:** o valor de um aumento é sempre o total que o jogador terá apostado na fase de apostas depois da ação, sem o ante; nunca o acréscimo. Exemplo: quem já apostou 20 e aumenta para 50 paga mais 30. A interface diz sempre "Aumentar para 50", nunca "Aumentar 50". **[Decidido]** (dono, 24/12/2026)
 
@@ -215,7 +222,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - Se passar, o alvo **sai da rodada** e recebe de volta as apostas que fez na fase de apostas; o **ante fica no pote**. Se falhar, o turno dele continua com o tempo que restava.
   - No máximo **uma votação por turno** do alvo.
 - **INA-03** Se o tempo acabar com um modal de confirmação aberto, vale a saída automática. **[Padrão]**
-- **INA-04** **Remover jogador:** o líder pode remover um jogador da sala, no lobby ou durante a partida. Na partida, o que ele já pôs no pote fica no pote, o saldo restante sai do jogo e ele sai da ordem; se for a vez dele, conta como "sair". O líder não pode remover a si mesmo; para sair, passa a liderança antes. **[Decidido]**
+- **INA-04** **Remover jogador:** o líder pode remover um jogador da sala, no lobby ou durante a partida. Na partida, o que ele já pôs no pote fica no pote, o saldo restante sai do jogo e ele sai da ordem; se for a vez dele, conta como "sair". O líder não pode remover a si mesmo; para sair, usa a SALA-16. **[Decidido]** (antes ele precisava passar a liderança; mudou com a SALA-16)
 - **INA-05** **Jogador desconectado:** se o jogador da vez estiver desconectado (ARQ-09), o tempo de turno cai para 10 s. Na fase de compras, a fase fecha assim que todos os jogadores conectados escolheram. **[Decidido]**
 
 ### 6.5 Rodada real e vencedor (`VEN`)
@@ -258,9 +265,9 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 
 - **ELI-01** Quem termina a liquidação com **saldo menor que o valor mínimo** é eliminado, até sobrar uma pessoa, que vence a partida. Assim, todo jogador que continua consegue pagar o ante (APO-11). O líder também pode eliminar um jogador ou declarar o vencedor manualmente (ELI-06, ELI-07). **[Decidido]** (antes era "saldo zero"; mudou em P-02) O saldo que sobra a quem é eliminado assim fica parado com ele até o fim da partida: não é usado nem sai do jogo. **[Decidido]** (dono, 24/12/2026)
 - **ELI-02** A eliminação por saldo é verificada na **liquidação** de cada rodada. A eliminação manual (ELI-06) pode acontecer a qualquer momento. **[Padrão]**
-- **ELI-03** No MVP, as únicas formas de eliminação são o saldo abaixo do mínimo (ELI-01) e a eliminação manual pelo líder (ELI-06); a remoção (INA-04) tira o jogador da sala. Reavaliar depois das primeiras partidas reais. **[Decidido]** (D-6)
+- **ELI-03** No MVP, as únicas formas de eliminação são o saldo abaixo do mínimo (ELI-01) e a eliminação manual pelo líder (ELI-06); a remoção (INA-04) e a saída (SALA-16) tiram o jogador da sala. Reavaliar depois das primeiras partidas reais. **[Decidido]** (D-6)
 - **ELI-04** **Sem garantia de fim:** não há limite de rodadas nem de tempo. O ante (APO-11), a eliminação abaixo do mínimo (ELI-01) e o dinheiro que sai do jogo (APR-05, INA-02) empurram a partida para o fim. Se o grupo quiser parar antes, o líder pode declarar o vencedor (ELI-07), ou o grupo simplesmente abandona a sala, que é apagada depois de 1 h sem atividade (SALA-13). Risco aceito: com saldos iniciais altos, a partida pode durar horas. **[Decidido]** (D-5)
-- **ELI-05** Jogadores eliminados que não são o líder continuam na sala como **espectadores**: veem a mesa, sem comandos. Por causa do sigilo (APR-09), veem as compras só na revelação, como os jogadores. **[Decidido]**
+- **ELI-05** Jogadores eliminados que não são o líder continuam na sala como **espectadores**: veem a mesa, sem comandos além de sair da sala (SALA-16). Por causa do sigilo (APR-09), veem as compras só na revelação, como os jogadores. **[Decidido]**
 - **ELI-06** **Eliminação manual:** o líder pode eliminar qualquer jogador não eliminado, a qualquer momento da partida, com modal. Serve para jogos de cartas que eliminam alguém por regra própria, antes de o saldo ficar abaixo do mínimo. **[Decidido]** Detalhes **[Decidido]**:
   - O eliminado vira espectador (ELI-05), ou líder eliminado, se for o líder (LID-01). É diferente de remover (INA-04), que tira a pessoa da sala.
   - Se houver uma rodada em andamento, conta como "sair": o que ele já pôs no pote fica no pote. O saldo restante sai do jogo.
@@ -283,7 +290,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 ### 6.9 Liderança (`LID`)
 
 - **LID-01** **Líder eliminado:** continua líder, com todos os controles da mesa, mas não aposta mais. Pode passar a liderança, se quiser. **[Decidido]**
-- **LID-02** **Líder desconectado:** a liderança **nunca passa sozinha**. Depois de **2 minutos** com o líder offline, os outros jogadores conectados (ativos ou eliminados) veem o botão "assumir liderança", com modal; o primeiro que confirmar vira o líder. Se o líder voltar antes disso, o botão some. Se ele voltar depois de substituído, não recupera a liderança sozinho. **[Decidido]** (antes a transferência era automática; mudou em P-09)
+- **LID-02** **Líder desconectado:** a liderança **nunca passa sozinha**, a não ser que o líder saia da sala (SALA-16). Depois de **2 minutos** com o líder offline, os outros jogadores conectados (ativos ou eliminados) veem o botão "assumir liderança", com modal; o primeiro que confirmar vira o líder. Se o líder voltar antes disso, o botão some. Se ele voltar depois de substituído, não recupera a liderança sozinho. **[Decidido]** (antes a transferência era automática; mudou em P-09)
 - **LID-03** A liderança só pode ser passada para um jogador **conectado**, ativo ou eliminado. **[Decidido]**
 
 ### 6.10 Aprimoramentos personalizados e seleção (`PERS`)
@@ -364,7 +371,7 @@ Notas:
 |---|---|---|
 | Jogador não age na vez | Tempo de turno com saída automática; qualquer jogador pode abrir uma votação paga para tirá-lo da rodada | INA-01, INA-02 |
 | Jogador não escolhe na fase de compras | O prazo acaba e ele não compra; ninguém espera por ele | INA-01, APR-04 |
-| Jogador foi embora da mesa | O líder o remove da sala; enquanto isso, o turno dele dura 10 s | INA-04, INA-05 |
+| Jogador foi embora da mesa | Ele sai da sala pelo app, ou o líder o remove; enquanto isso, o turno dele dura 10 s | SALA-16, INA-04, INA-05 |
 | Jogador trocou de aparelho ou perdeu o token | O líder reatribui o assento por um link de uso único | SALA-09 |
 | Líder desconecta | Depois de 2 min, qualquer jogador conectado pode assumir a liderança | LID-02 |
 | Líder eliminado | Continua líder, com os controles, sem apostar | LID-01 |

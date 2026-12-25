@@ -1,7 +1,7 @@
 import type { VisaoJogador } from "@pixel-pot/engine";
 
 /**
- * O que o líder fez com quem olha entre uma visão e a seguinte, e que a tela
+ * O que mudou para quem olha entre uma visão e a seguinte, e que a tela
  * sozinha não explica: uma frase, ou null.
  */
 export function novidade(
@@ -15,7 +15,8 @@ export function novidade(
 		return null;
 	}
 	if (depois.eu === null) {
-		return "Você não está mais na sala: o líder tirou você.";
+		// A mesma pessoa pode ter saído por outra aba (SALA-16).
+		return "Você não está mais na sala: saiu por outra aba, ou o líder tirou você.";
 	}
 	if (antes.idLider !== eu && depois.idLider === eu) {
 		return "Agora a liderança da sala é sua.";

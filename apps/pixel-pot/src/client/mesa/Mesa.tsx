@@ -29,7 +29,7 @@ export function Mesa({
 }: {
 	visao: VisaoJogador;
 	mesa: VisaoMesa;
-	/** O que fica no canto de cima, à direita, ou null. */
+	/** O que fica no canto de cima, à direita. */
 	canto: ReactNode;
 	/** O rodapé, embaixo da mesa ou na coluna da direita: as ações. */
 	children: ReactNode;

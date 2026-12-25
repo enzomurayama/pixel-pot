@@ -35,13 +35,18 @@ function dinheiroTotal({ lugares, rodada }: Mesa): number {
 
 /**
  * O que sai do jogo com o comando: o saldo de quem o líder elimina ou remove
- * (ELI-06, INA-04) e, se a rodada é anulada, o que o removido pôs no pote.
+ * (ELI-06, INA-04), ou de quem sai da sala (SALA-16), e, se a rodada é anulada,
+ * o que quem já saiu dela pôs no pote.
  */
 function tiradoDoJogo({ mesa }: Estado, comando: SemVersao): number {
+	const saldoDe = (jogador: string) =>
+		mesa?.lugares.find(({ id }) => id === jogador)?.saldo ?? 0;
 	switch (comando.tipo) {
 		case "ELIMINAR_JOGADOR":
 		case "REMOVER_JOGADOR":
-			return mesa?.lugares.find(({ id }) => id === comando.jogador)?.saldo ?? 0;
+			return saldoDe(comando.jogador);
+		case "SAIR_DA_SALA":
+			return saldoDe(comando.idJogador);
 		case "ANULAR_RODADA":
 		case "DECLARAR_VENCEDOR_PARTIDA":
 			return (mesa?.rodada?.participantes ?? [])
@@ -84,6 +89,8 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 			return previaDeclararVencedorDaPartida(visao, comando.jogador);
 		case "REMOVER_JOGADOR":
 			return antes.mesa && previaRemover(visao, comando.jogador).saldos;
+		case "SAIR_DA_SALA":
+			return antes.mesa && previaRemover(visao, comando.idJogador).saldos;
 		default:
 			return null;
 	}
@@ -197,6 +204,16 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
+	it("SALA-16: o líder é sempre alguém da sala", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				for (const { idLider, jogadores } of jogar(roteiro).estados.slice(1)) {
+					expect(jogadores.map(({ id }) => id)).toContain(idLider);
+				}
+			}),
+		);
+	});
+
 	it("INA-04: todo id da mesa tem apelido, também depois de uma remoção", () => {
 		fc.assert(
 			fc.property(roteiros, (roteiro) => {
@@ -264,6 +281,7 @@ describe("propriedades de uma partida qualquer", () => {
 			"PASSAR_LIDERANCA",
 			"REMOVER_JOGADOR",
 			"SAIR",
+			"SAIR_DA_SALA",
 			"TEMPO_ESGOTADO",
 			"TROCAR_APELIDO",
 		]);

@@ -121,7 +121,7 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 	}
 }
 
-/** Eliminar, remover, declarar o vencedor da partida e passar a liderança. */
+/** Os controles do líder e a saída de qualquer jogador da sala. */
 function controlesPossiveis(estado: Estado, valor: number): SemVersao[] {
 	const lider = estado.idLider ?? "";
 	const sorteado = <T>(lista: readonly T[]): T | undefined =>
@@ -133,6 +133,11 @@ function controlesPossiveis(estado: Estado, valor: number): SemVersao[] {
 			: (estado.mesa?.lugares.filter(({ eliminado }) => !eliminado) ?? []),
 	);
 	const controles: SemVersao[] = [];
+	const quemSai = sorteado(estado.jogadores);
+	// O gerador precisa de alguém na sala para continuar.
+	if (quemSai && estado.jogadores.length > 1) {
+		controles.push({ tipo: "SAIR_DA_SALA", idJogador: quemSai.id });
+	}
 	if (outro) {
 		const alvo = { idJogador: lider, jogador: outro.id };
 		controles.push(

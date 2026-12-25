@@ -335,6 +335,8 @@ describe("ARQ-07 a visão das apostas", () => {
 		const [a, b, c] = ordemDe(estado);
 
 		expect(visaoDoJogador(estado, "j1").mesa).toMatchObject({
+			partida: 1,
+			rodada: 1,
 			vez: c,
 			teto: 190,
 			maiorAposta: 40,

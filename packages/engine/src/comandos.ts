@@ -11,6 +11,8 @@ export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "TROCAR_APELIDO"; apelido: string }
 	| { tipo: "CONFIGURAR_SALA"; configuracao: Configuracao }
 	| { tipo: "COMECAR_JOGO" }
+	/** Da sala, e não da rodada, que é o SAIR (SALA-16). */
+	| { tipo: "SAIR_DA_SALA" }
 	| { tipo: "PASSAR" }
 	| { tipo: "COBRIR" }
 	/** O total apostado na fase depois da ação, sem o ante (APO-12). */

@@ -99,7 +99,10 @@ export const esquemaMesa = z.object({
 	ultimaRodada: esquemaResultadoRodada.nullable(),
 	/** Os vencedores da partida; vazio até o FIM. */
 	vencedores: z.array(z.string().min(1)),
-	/** Quem o líder tirou da sala nesta partida: os resultados ainda o citam. */
+	/**
+	 * Quem saiu da sala nesta partida, tirado pelo líder (INA-04) ou por conta
+	 * própria (SALA-16): os resultados ainda o citam.
+	 */
 	removidos: z.array(esquemaJogador),
 });
 
