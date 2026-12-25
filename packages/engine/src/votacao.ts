@@ -175,6 +175,10 @@ export function tirarEleitor(
 		return estado;
 	}
 	const { votacao } = estado.mesa.rodada;
+	// Aos 20 s o resultado já estava decidido, mesmo com o alarme atrasado.
+	if (agora >= votacao.prazo) {
+		return apurar(estado, votacao, agora);
+	}
 	const eleitores = votacao.eleitores.filter((eleitor) => eleitor.id !== id);
 	return apurarSeTodosVotaram(comEleitores(estado, votacao, eleitores), agora);
 }

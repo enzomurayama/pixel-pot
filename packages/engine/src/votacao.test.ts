@@ -490,6 +490,22 @@ describe("INA-02 quem deixa a votação no meio", () => {
 	});
 
 	it.each(saidas)(
+		"depois dos 20 s, quem %s não muda mais o resultado",
+		(_caso, sair) => {
+			const { estado, a, b, c, d } = mesaDeQuatro();
+			// Dois sins em quatro: falhou aos 20 s, com o alarme atrasado.
+			const faltaD = votando(abrir(estado, b), [
+				[a, false],
+				[c, true],
+			]);
+
+			const depois = aceito(faltaD, sair(d) as never, em(faltaD, 21_005));
+
+			expect(mesaDe(depois).ultimaVotacao?.resultado).toBe("FALHOU");
+		},
+	);
+
+	it.each(saidas)(
 		"o alvo %s: ela é cancelada, e o custo não volta",
 		(_caso, sair) => {
 			const { estado, a, b } = mesaDeQuatro();
