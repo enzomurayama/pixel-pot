@@ -104,6 +104,7 @@ function OQueFazer({
 				<Espera titulo="Você saiu da rodada" emLinha>
 					{previa && (
 						<BotaoDaVotacao
+							key={previa.alvo}
 							visao={visao}
 							mesa={mesa}
 							previa={previa}

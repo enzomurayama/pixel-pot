@@ -119,26 +119,33 @@ function Impedimento({
 	previa: PreviaDaVotacao;
 }) {
 	const meu = mesa.lugares.find(({ id }) => id === visao.eu);
-	if (impedimento !== "SALDO_NAO_COBRE_VOTACAO" || meu === undefined) {
-		return (
-			<p>
-				Já houve uma votação neste turno de {nomes(visao, mesa, [alvo])}: só
-				pode uma por turno.
-			</p>
-		);
+	switch (impedimento) {
+		case "VOTACAO_JA_FEITA":
+			return (
+				<p>
+					Já houve uma votação neste turno de {nomes(visao, mesa, [alvo])}: só
+					pode uma por turno.
+				</p>
+			);
+		case "SALDO_NAO_COBRE_VOTACAO":
+			return (
+				meu && (
+					<>
+						<p>
+							Abrir uma votação custa <Valor>{custo}</Valor>, e o seu saldo não
+							basta.
+						</p>
+						<p>
+							Depois de pagar, você ainda precisa ter{" "}
+							<Valor>{mesa.teto - meu.aposta}</Valor>, para poder cobrir
+							qualquer aposta da rodada. Você tem <Valor>{meu.saldo}</Valor>.
+						</p>
+					</>
+				)
+			);
+		default:
+			return <p>Agora você pode abrir uma votação.</p>;
 	}
-	return (
-		<>
-			<p>
-				Abrir uma votação custa <Valor>{custo}</Valor>, e o seu saldo não basta.
-			</p>
-			<p>
-				Depois de pagar, você ainda precisa ter{" "}
-				<Valor>{mesa.teto - meu.aposta}</Valor>, para poder cobrir qualquer
-				aposta da rodada. Você tem <Valor>{meu.saldo}</Valor>.
-			</p>
-		</>
-	);
 }
 
 /**

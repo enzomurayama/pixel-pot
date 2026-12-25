@@ -1,4 +1,4 @@
-import type { ResultadoVotacao, VisaoJogador } from "@pixel-pot/engine";
+import type { VisaoJogador } from "@pixel-pot/engine";
 import { nomes } from "../mesa/resultado.ts";
 
 /**
@@ -52,6 +52,8 @@ export type RecadoDaVotacao = { texto: string; semFalta: boolean };
 export function novidadeDaVotacao(
 	antes: VisaoJogador | null,
 	depois: VisaoJogador,
+	/** Nenhuma visão se perdeu entre as duas: a conexão não caiu. */
+	seguidas: boolean,
 ): RecadoDaVotacao | null {
 	const { mesa } = depois;
 	if (antes?.mesa == null || mesa === null) {
@@ -73,27 +75,27 @@ export function novidadeDaVotacao(
 		return null;
 	}
 	const { alvo, resultado } = ultimaVotacao;
-	return {
-		texto: comoAcabou(
-			resultado,
-			nomes(depois, mesa, [alvo]),
-			alvo === depois.eu,
-		),
-		semFalta: true,
-	};
-}
+	const nome = nomes(depois, mesa, [alvo]);
+	const outraRodada = antes.mesa.rodada !== mesa.rodada;
+	return { texto: comoAcabou(), semFalta: true };
 
-function comoAcabou(
-	resultado: ResultadoVotacao["resultado"],
-	alvo: string,
-	souEu: boolean,
-): string {
-	switch (resultado) {
-		case "PASSOU":
-			return `A votação passou: ${alvo} está fora da rodada, com as apostas de volta.`;
-		case "FALHOU":
-			return `A votação falhou: ${souEu ? "o turno ainda é seu" : `o turno ainda é de ${alvo}`}.`;
-		case "CANCELADA":
-			return `A votação para tirar ${alvo} foi cancelada.`;
+	function comoAcabou(): string {
+		switch (resultado) {
+			case "PASSOU": {
+				// Se só restou um ativo, a rodada seguinte já começou (APO-09), e o
+				// alvo está nela de novo. Só quem viu a votação sabe em qual foi.
+				const viu = seguidas || antes?.mesa?.votacao?.id === ultimaVotacao?.id;
+				const qual = outraRodada && viu ? ` ${antes?.mesa?.rodada}` : "";
+				return `A votação passou: ${nome} saiu da rodada${qual}, com as apostas de volta.`;
+			}
+			case "FALHOU":
+				// Com a conexão caída, a vez pode já ter passado.
+				if (outraRodada || mesa?.vez !== alvo) {
+					return `A votação para tirar ${nome} falhou.`;
+				}
+				return `A votação falhou: o turno ainda é ${alvo === depois.eu ? "seu" : `de ${nome}`}.`;
+			case "CANCELADA":
+				return `A votação para tirar ${nome} foi cancelada.`;
+		}
 	}
 }

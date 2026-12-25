@@ -179,7 +179,7 @@ function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	if (recado !== null) {
 		avisarSemFalta(recado);
 	}
-	const daVotacao = novidadeDaVotacao(antes, visao);
+	const daVotacao = novidadeDaVotacao(antes, visao, !aguardandoAssento);
 	if (daVotacao !== null) {
 		(daVotacao.semFalta ? avisarSemFalta : avisar)(daVotacao.texto);
 	}

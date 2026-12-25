@@ -79,7 +79,9 @@ export function Acoes({
 					),
 				)}
 				{votacao && (
+					// A vez passou: o modal contra o jogador anterior não vale mais.
 					<BotaoDaVotacao
+						key={votacao.alvo}
 						visao={visao}
 						mesa={mesa}
 						previa={votacao}

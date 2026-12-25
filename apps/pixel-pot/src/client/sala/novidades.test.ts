@@ -104,36 +104,63 @@ describe("INA-02 o que houve com a votação", () => {
 	const com = (campos: Partial<VisaoMesa>) =>
 		visao({ mesa: { ...mesa("ATIVO"), ...campos } });
 	const acabou = (resultado: "PASSOU" | "FALHOU" | "CANCELADA", alvo = "ana") =>
-		com({ ultimaVotacao: { id: 7, alvo, resultado } });
+		com({ vez: alvo, ultimaVotacao: { id: 7, alvo, resultado } });
 
 	it("conta que abriu, uma vez, e não a quem abriu", () => {
 		const antes = com({});
 		const depois = com({ votacao: aberta });
 
-		expect(novidadeDaVotacao(antes, depois)).toEqual({
+		expect(novidadeDaVotacao(antes, depois, true)).toEqual({
 			texto: "Abriram uma votação para tirar Ana da rodada.",
 			semFalta: false,
 		});
-		expect(novidadeDaVotacao(depois, depois)).toBeNull();
+		expect(novidadeDaVotacao(depois, depois, true)).toBeNull();
 		expect(
-			novidadeDaVotacao(antes, com({ votacao: { ...aberta, votou: true } })),
+			novidadeDaVotacao(
+				antes,
+				com({ votacao: { ...aberta, votou: true } }),
+				true,
+			),
 		).toBeNull();
-		expect(novidadeDaVotacao(null, depois)).toBeNull();
+		expect(novidadeDaVotacao(null, depois, true)).toBeNull();
 	});
 
 	it.each([
-		["PASSOU", "ana", /Ana está fora da rodada/],
-		["PASSOU", "beto", /você está fora da rodada/],
+		["PASSOU", "ana", /Ana saiu da rodada,/],
+		["PASSOU", "beto", /você saiu da rodada,/],
 		["FALHOU", "ana", /o turno ainda é de Ana/],
 		["FALHOU", "beto", /o turno ainda é seu/],
 		["CANCELADA", "ana", /foi cancelada/],
 	] as const)("conta que acabou: %s contra %s", (resultado, alvo, texto) => {
 		const depois = acabou(resultado, alvo);
 
-		const recado = novidadeDaVotacao(com({ votacao: aberta }), depois);
+		const recado = novidadeDaVotacao(com({ votacao: aberta }), depois, true);
 
 		expect(recado?.texto).toMatch(texto);
 		expect(recado?.semFalta).toBe(true);
-		expect(novidadeDaVotacao(depois, depois)).toBeNull();
+		expect(novidadeDaVotacao(depois, depois, true)).toBeNull();
+	});
+
+	it("se a votação acabou a rodada, o recado diz qual foi (APO-09)", () => {
+		const depois = visao({
+			mesa: { ...(acabou("PASSOU").mesa as VisaoMesa), rodada: 3 },
+		});
+		const texto = (antes: VisaoJogador, seguidas: boolean) =>
+			novidadeDaVotacao(antes, depois, seguidas)?.texto;
+
+		expect(texto(com({ votacao: aberta }), true)).toMatch(/da rodada 2,/);
+		expect(texto(com({ votacao: aberta }), false)).toMatch(/da rodada 2,/);
+		// Não dá para saber em que rodada foi.
+		expect(texto(com({}), false)).toMatch(/da rodada,/);
+	});
+
+	it("se a vez já passou enquanto a conexão caiu, não diz que o turno continua", () => {
+		const depois = visao({
+			mesa: { ...(acabou("FALHOU").mesa as VisaoMesa), vez: "beto" },
+		});
+
+		expect(
+			novidadeDaVotacao(com({ votacao: aberta }), depois, false)?.texto,
+		).toBe("A votação para tirar Ana falhou.");
 	});
 });
