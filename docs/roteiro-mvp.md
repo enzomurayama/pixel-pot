@@ -60,7 +60,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 - **pendente:** ninguém começou.
 - **em andamento:** ao começar, o agente faz na `main` o commit `docs(roteiro): start E-xx`, que muda o Status, e faz o push dele. Esse commit reserva a etapa, para outra sessão não pegar a mesma.
-- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2 e 3, o Status pode trazer "conferência do dono pendente" (seções 2.7 e 2.8), e a etapa conta como concluída para quem depende dela.
+- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2, 3 e 4, o Status pode trazer "conferência do dono pendente" (seções 2.7 a 2.9), e a etapa conta como concluída para quem depende dela.
 
 ### 2.5 Fluxo de uma etapa PR
 
@@ -68,7 +68,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
-3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2 e 3, o agente faz este passo (seções 2.7 e 2.8).
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2, 3 e 4, o agente faz este passo (seções 2.7 a 2.9).
 4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
 
 ### 2.6 Itens comuns do "Pronto quando"
@@ -108,20 +108,29 @@ Decidida pelo dono em 25/12/2026. Vale só para as etapas da E-23 à E-27 e prev
 - **Se uma etapa parar:** a E-24, a E-25 e a E-26 dependem da E-23, direta ou indiretamente; a E-27 não depende de nenhuma delas.
 - **Visual:** o guia visual não desenha a votação, o indicador de offline nem o link de reatribuição. O agente os compõe com as peças, as cores e as regras do guia, e o dono os confere depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
 
+### 2.9 Execução autônoma do Marco 4
+
+Decidida pelo dono em 25/12/2026. Vale só para as etapas da E-28 à E-35 e prevalece sobre as seções 2.4 e 2.5 onde divergirem.
+
+- **Fluxo único:** uma etapa por vez, na ordem do arquivo, sem paralelismo: E-28, E-29, E-30, E-31, E-32, E-33, E-34 e E-35.
+- **Entrega, conferência do dono e regra de parada:** as da seção 2.7. O agente mescla com merge commit (`gh pr merge --merge`), com o ID da etapa no título. O dono confere os itens pendentes antes da E-36.
+- **O app no ar entre as etapas:** cada merge vai para o deploy, e o marco só fica completo na E-34. Até lá, uma sala nova começa com o catálogo inteiro **desligado**, e a partida corre sem a fase de compras (PERS-08). A E-34 passa o padrão para ligado (PERS-01).
+- **Visual:** o guia visual só desenha a carta de aprimoramento. O agente compõe o resto (a lista, a escolha do alvo, os banners, os avisos, o histórico) com as peças, as cores e as regras do guia, registra a proposta nele, e o dono a confere depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
+
 ## 3. Estratégia de testes
 
 - **Camadas:** o `engine` tem testes de exemplo e de propriedade (Vitest e fast-check); o Durable Object é testado no runtime real (`@cloudflare/vitest-plugin`); o ponta a ponta usa o Playwright. O cliente não tem testes de componente: a lógica do store e dos seletores fica em funções testadas com Vitest puro, e as telas ficam com o Playwright.
 - **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
-- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total de cada partida é constante (a soma dos saldos e do pote e, a partir da E-20, do dinheiro que saiu do jogo por eliminação manual ou remoção e, a partir da E-23, pelo custo das votações), nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
+- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total de cada partida é constante (a soma dos saldos e do pote e, a partir da E-20, do dinheiro que saiu do jogo por eliminação manual ou remoção e, a partir da E-23, pelo custo das votações e, a partir da E-30, pelo das compras), nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
 - **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
-- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21; o do Marco 3 (`e2e/marco-3.spec.ts`) começa na E-24 e cresce na E-26 e na E-27:
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21; o do Marco 3 (`e2e/marco-3.spec.ts`) começa na E-24 e cresce na E-26 e na E-27; o do Marco 4 (`e2e/marco-4.spec.ts`) começa na E-31 e cresce na E-34 e na E-35. Os testes dos Marcos 1 a 3 jogam com o catálogo desligado:
 
   | Marco | Teste | Etapa |
   |---|---|---|
   | 1. Esqueleto no ar | Dois contextos: criar a sala, entrar com o apelido, ver o lobby | E-11 |
   | 2. Mesa jogável | Três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação (CONF-02) | E-21 |
   | 3. Mesa robusta | Uma votação que todos votam tira o alvo da rodada (INA-02); recarregar mantém o assento (token), e a reatribuição por link de uso único funciona (SALA-09) | E-27 |
-  | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09) | E-35 |
+  | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09); um efeito age nas apostas e outro na liquidação; o histórico mostra a rodada | E-35 |
   | 5. Personalizados | O líder cria um aprimoramento, e ele aparece na fase de compras | E-38 |
   | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
 
@@ -755,6 +764,8 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Depende de:** E-25
 - **Regras:** ARQ-05, APR-06, APR-08, CAT-01 a CAT-13, PERS-01, PERS-05, PERS-06, PERS-08, PERS-12, VEN-07 (preços)
 - **Escopo:** o aprimoramento como dado (ARQ-05), com efeitos financeiros e físicos (APR-06); o catálogo de fábrica com os 13 itens da seção 6.12; liga e desliga na configuração (PERS-01, PERS-05); a lista congelada durante a partida (PERS-06); o preço em múltiplos do mínimo, arredondado (PERS-12, VEN-07); sem nada ativo, a partida pula a fase de compras (PERS-08).
+  - O padrão de uma sala nova é tudo desligado até a E-34 (seção 2.9). Até a E-30, ligar um item ainda não muda a partida.
+  - Até a E-29, o formulário da sala mantém os itens que já estão na configuração.
 - **Fora:** fase de compras (E-30); personalizados (E-37); telas (E-29).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
 - **Status:** pendente
@@ -765,7 +776,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Branch:** `feat/ui-catalog-toggle`
 - **Depende de:** E-28, E-21
 - **Regras:** PERS-01, PERS-05, PERS-06, PERS-12, CONF-02
-- **Escopo:** o catálogo no lobby com liga e desliga, o preço como "2x = 20", a moldura dos oficiais, os ícones provisórios e o resumo dos aprimoramentos ativos no modal de começar o jogo.
+- **Escopo:** o catálogo no lobby com liga e desliga, o botão que liga ou desliga todos (PERS-01), o preço como "2x = 20", a moldura dos oficiais, os ícones provisórios e o resumo dos aprimoramentos ativos no modal de começar o jogo.
 - **Fora:** ícones e molduras finais (E-41); personalizados (E-38).
 - **Pronto quando:**
   - no deploy: o líder liga e desliga aprimoramentos, os preços acompanham a mudança do valor mínimo, e o modal de começar mostra os ativos.
@@ -776,10 +787,20 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Tipo:** PR
 - **Branch:** `feat/engine-shop-phase`
 - **Depende de:** E-28
-- **Regras:** APR-01, APR-04, APR-05, APR-09, APR-11, APR-15, APR-16 (alvo na compra), APR-18, INA-01 (compras), INA-05 (compras)
+- **Regras:** APR-01, APR-04, APR-05, APR-09, APR-11, APR-15, APR-16 (alvo na compra), APR-18, INA-01 (compras), INA-05 (compras), CONF-03 (antes da revelação), CONF-04 (compras)
 - **Escopo:** a fase de compras simultânea, com `COMPRAR` e `NAO_COMPRAR`, no máximo uma compra por rodada (APR-04) e saldo suficiente (APR-18); o prazo da fase (INA-01), que fecha assim que os conectados escolheram (INA-05); o sigilo nas visões (APR-09); a revelação (APR-11); a lista de efeitos físicos a cumprir (APR-15). A propriedade do sigilo entra aqui.
+  - Cada fase de compras tem um identificador, que vai no `COMPRAR` e no `NAO_COMPRAR`: eles são aceitos com uma `versao` antiga enquanto aquela fase estiver aberta (CONF-04). O alvo "um jogador" nunca é o próprio comprador (APR-02).
+  - O teto (APO-07) e o prazo do primeiro turno passam a ser calculados quando a fase de compras fecha.
+  - Um comando de presença pode fechar a fase (INA-05). Nesse caso, a `versao` sobe, o evento vai para o log e todos recebem a visão nova, ao contrário das outras mudanças de presença.
+  - Quem sai da sala, é removido ou é eliminado durante as compras deixa de ser esperado. Se a rodada acaba antes da revelação, o resultado dela leva as compras (APR-11).
+  - A propriedade do sigilo: duas partidas que só diferem nas compras alheias dão a mesma visão até a revelação, menos o teto, o vazamento aceito na APR-09. As pré-visualizações usam o saldo visível dos outros (CONF-03).
+  - O custo das compras entra na propriedade do dinheiro (seção 3).
+  - **Para as telas:** a visão traz a fase de compras aberta (o identificador, o prazo, quem já escolheu), a própria compra e, depois da revelação, todas; uma pré-visualização dá o saldo depois de cada compra, ou o motivo de não poder.
 - **Fora:** a resolução dos efeitos (E-32); a liquidação com efeitos (E-33); telas (E-31).
-- **Pronto quando:** os itens comuns das PRs do `engine`, com a propriedade do sigilo passando.
+- **Pronto quando:**
+  - os itens comuns das PRs do `engine`, com a propriedade do sigilo passando;
+  - testes com nome próprio: várias compras feitas sobre a mesma `versao` valem todas; uma compra de uma fase anterior é recusada; a queda de quem faltava escolher fecha a fase; sem ninguém conectado, ela espera o prazo;
+  - um teste do Durable Object em que o alarme da presença fecha a fase de compras e o do prazo também.
 - **Status:** pendente
 
 ### E-31 · Fase de compras na tela
@@ -787,10 +808,14 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Tipo:** PR
 - **Branch:** `feat/ui-shop-phase`
 - **Depende de:** E-30, E-29
-- **Regras:** APR-04, APR-09, APR-11, APR-15, CONF-02, CONF-03
+- **Regras:** APR-04, APR-09, APR-11, APR-15, CONF-02, CONF-03, CONF-04, VIS-02
 - **Escopo:** a fase de compras (lista, alvo, modal com o custo, o alvo e o efeito, "não comprar", prazo); o saldo dos outros como antes das compras; a revelação com os banners dos efeitos físicos (APR-15); a lista "efeitos a cumprir" e o modal do líder ao iniciar a rodada real com essa lista.
+  - A lista de aprimoramentos rola dentro do próprio painel; a tela do jogo, não (VIS-02).
+  - O modal de compra continua aberto e válido quando os outros escolhem, e fecha quando a fase acaba.
+  - Antes da revelação, os modais que mostram o saldo dos outros levam o aviso "sem contar as compras secretas" (CONF-03).
 - **Fora:** o visual dos efeitos financeiros (E-34).
 - **Pronto quando:**
+  - o teste do Marco 4 nasce aqui (`e2e/marco-4.spec.ts`), com o catálogo ligado pelo líder: dois jogadores compram com os modais abertos ao mesmo tempo, e o outro contexto só vê as compras na revelação;
   - no deploy, com dois celulares: as compras ficam secretas até a revelação, os banners aparecem para todos, e o modal do líder repete os efeitos a cumprir.
 - **Status:** pendente
 
@@ -801,6 +826,9 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Depende de:** E-30
 - **Regras:** EFE-03, EFE-04, EFE-05, EFE-06, EFE-07, EFE-08, EFE-09, EFE-11, EFE-12, APR-02, APR-10, APR-14, APR-16, APR-17
 - **Escopo:** a resolução ao fechar a fase de compras, na ordem da EFE-08: escudo, reflexo, sabotagem, bloquear aumento e voto duplo (EFE-11 na contagem da votação); os quatro tipos de alvo (APR-02); o aviso privado ao alvo (APR-10); as compras repetidas (APR-14); o alvo e o comprador que saem da rodada (APR-16, APR-17).
+  - A resolução vale também para os efeitos físicos: a lista a cumprir sai na ordem do catálogo, com quem participa de cada um, sem os anulados e sem os repetidos (APR-14, APR-15).
+  - O peso do voto duplo é fixado na abertura da votação, como os eleitores (INA-02).
+  - **Para as telas:** a visão avisa em privado quem está com o aumento bloqueado, sem dizer quem comprou, e `acoesDeAposta` já vem sem o aumento e o máximo; a revelação diz o que aconteceu com cada compra (valeu, anulada, refletida, sabotada, sem efeito). Antes dela, a visão do sabotado é igual à de quem não foi (EFE-09), também na votação.
 - **Fora:** bônus e seguro (E-33); telas (E-34).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
 - **Status:** pendente
@@ -812,6 +840,8 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Depende de:** E-32
 - **Regras:** EFE-01, EFE-02, EFE-10, APR-12, APR-13, VEN-07 (efeitos)
 - **Escopo:** o seguro e o bônus de vitória na liquidação, na ordem completa da APR-13, com os valores arredondados para baixo (VEN-07). A propriedade do dinheiro vira "só o `BONUS_VITORIA` cria dinheiro" (APR-12).
+  - O bônus vale também na vitória automática (EFE-10); o seguro não, porque não sobra nenhum perdedor (glossário).
+  - **Para as telas:** o resultado da rodada separa a parte do pote, o seguro e o bônus de cada um, e as pré-visualizações de declarar os vencedores já contam os dois.
 - **Fora:** telas (E-34); histórico (E-35).
 - **Pronto quando:** os itens comuns das PRs do `engine`, com a nova propriedade do dinheiro passando.
 - **Status:** pendente
@@ -823,8 +853,13 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Depende de:** E-33, E-31, E-24
 - **Regras:** APR-10, EFE-01, EFE-02, EFE-03, EFE-04, EFE-05, EFE-06, EFE-07, EFE-11
 - **Escopo:** o visual da E-32 e da E-33: o aviso privado ao alvo (APR-10), o "aumentar" bloqueado, o voto duplo na votação, escudo, sabotagem ("sabotada") e reflexo na revelação, bônus e seguro na liquidação.
+  - A lista de efeitos a cumprir mostra quem participa de cada um (APR-15).
+  - Antes da revelação, a tela diz "você comprou", e não que o efeito está valendo (EFE-09).
+  - O catálogo passa a vir **ligado** numa sala nova (PERS-01, seção 2.9), e os testes dos Marcos 1 a 3 e os do servidor que não tratam de compras passam a desligá-lo.
 - **Fora:** animações e efeitos finais (E-42, E-43).
 - **Pronto quando:**
+  - o teste do Marco 4 cobre um cadeado, com o aviso só para o alvo, e um seguro ou um bônus na liquidação;
+  - uma sala nova começa com o catálogo ligado;
   - no deploy: cada tipo de efeito aparece para quem deve, no momento certo.
 - **Status:** pendente
 
@@ -834,11 +869,12 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Branch:** `feat/match-history`
 - **Depende de:** E-33, E-34
 - **Regras:** ARQ-04, ARQ-07, APR-09, APR-15
-- **Escopo:** o `engine` mantém no `Estado` um `historico` público da partida atual (apostas, compras reveladas, efeitos físicos, vencedores, eliminações), filtrado pela `visaoDoJogador`; a tabela `eventos` fica só para depurar e reproduzir partidas, porque o log cru vazaria os `COMPRAR` secretos. Na tela, a gaveta do histórico. Fecha o Marco 4.
+- **Escopo:** o `engine` mantém no `Estado` um `historico` público da partida atual (apostas, compras reveladas, efeitos físicos, vencedores, eliminações), filtrado pela `visaoDoJogador` e limitado às últimas 20 rodadas (ARQ-04); a tabela `eventos` fica só para depurar e reproduzir partidas, porque o log cru vazaria os `COMPRAR` secretos. Na tela, a gaveta do histórico. Fecha o Marco 4.
 - **Fora:** —
 - **Pronto quando:**
   - os itens comuns das PRs do `engine`;
-  - o teste do Marco 4 passa no CI: rodada com compra secreta, e o outro contexto só a vê na revelação.
+  - o teste do Marco 4 passa no CI: rodada com compra secreta, e o outro contexto só a vê na revelação e, depois dela, no histórico;
+  - um teste do `engine` em que a 21ª rodada tira a mais antiga do histórico.
 - **Status:** pendente
 
 ### E-36 · Partida de teste 2
