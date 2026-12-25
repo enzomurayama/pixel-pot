@@ -70,4 +70,4 @@ export {
 	type VisaoVotacao,
 	visaoDoJogador,
 } from "./visao.ts";
-export type { ImpedimentoDaVotacao } from "./votacao.ts";
+export { DURACAO_VOTACAO, type ImpedimentoDaVotacao } from "./votacao.ts";

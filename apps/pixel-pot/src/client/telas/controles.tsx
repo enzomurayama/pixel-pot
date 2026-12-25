@@ -258,7 +258,13 @@ function DepoisDaSaida({
 			? "Você"
 			: visao.jogadores.find((jogador) => jogador.id === vencedor)?.apelido;
 	return quemVence === undefined ? (
-		<p>O que já está no pote continua lá, e os outros saldos não mudam.</p>
+		<p>
+			O que já está no pote continua lá, e os outros saldos não mudam
+			{/* Sem ele, os votos que faltavam podem estar completos (INA-02). */}
+			{mesa.votacao !== null && mesa.votacao.alvo !== id
+				? ", a não ser que a saída decida a votação aberta."
+				: "."}
+		</p>
 	) : (
 		<>
 			<p>

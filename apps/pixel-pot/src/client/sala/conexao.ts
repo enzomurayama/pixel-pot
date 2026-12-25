@@ -20,7 +20,7 @@ import {
 	receber,
 } from "./estado.ts";
 import { useSala } from "./loja.ts";
-import { novidade } from "./novidades.ts";
+import { novidade, novidadeDaVotacao } from "./novidades.ts";
 import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
 
 let atual: PartySocket | null = null;
@@ -158,7 +158,10 @@ function irAoInicio(): void {
 	avisar("Você saiu da sala.");
 }
 
-/** O que o líder fez com esta pessoa, desde a última visão com o assento. */
+/**
+ * O que o líder fez com esta pessoa, e o que houve com a votação, desde a
+ * última visão com o assento.
+ */
 function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	const { visao: antes, aguardandoAssento } = useSala.getState();
 	// Ao reconectar, a primeira visão ainda é a de visitante.
@@ -175,6 +178,10 @@ function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	const recado = novidade(antes, visao, !aguardandoAssento);
 	if (recado !== null) {
 		avisarSemFalta(recado);
+	}
+	const daVotacao = novidadeDaVotacao(antes, visao, !aguardandoAssento);
+	if (daVotacao !== null) {
+		(daVotacao.semFalta ? avisarSemFalta : avisar)(daVotacao.texto);
 	}
 }
 

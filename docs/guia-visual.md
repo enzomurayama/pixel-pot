@@ -172,6 +172,15 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 - **Um botão cinza no canto de cima, à direita**, no mesmo lugar no lobby, na mesa e no fim: para o líder, a chave de ouro, que abre os controles, com "Sair da sala" embaixo dos jogadores; para os outros, uma porta com uma seta, que abre direto o modal de sair da sala (SALA-16). Proposta da E-50, conferida pelo dono em 25/12/2026.
 
+### Votação
+
+Proposta da E-24, com a conferência do dono pendente (VIS-06).
+
+- **Abrir:** fora da sua vez, o botão "Votação" fica no lugar do "Sair", vermelho se dá para abrir e cinza se não dá. O toque no cinza diz o motivo.
+- **Aberta:** no lugar das ações, uma placa vermelha com "Tirar Ana?" e a ampulheta dos 20 s, e o botão "Votar" embaixo (ao lado, no tablet e no notebook). Quem já votou, ou não vota, lê uma linha no lugar do botão.
+- **Turno pausado:** a placa do tempo do seu cartão diz "turno pausado", e a do alvo, "vez pausada", sem contador.
+- **Recados:** a abertura e o resultado aparecem no recado do alto da tela, sem os votos.
+
 ### Medalhão
 
 - **Inicial:** pequena em relação à ficha, para o desenho dela aparecer (pedido do dono em 25/12/2026, depois da partida de teste). O alfabeto tem 3×5 pixels da arte, com M, N e W de 5, e o contorno de 1 pixel, o mesmo no medalhão de 16×16 e no de 20×20. Fica no centro da ficha: como a ficha tem lado par e a letra, ímpar, só ela anda meio pixel da arte, encaixada nos pixels do aparelho. Com acento ou cedilha, o que se centraliza é o conjunto.

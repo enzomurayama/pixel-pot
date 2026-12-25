@@ -20,10 +20,11 @@ const CAMPOS = [
 	{ campo: "valorMinimo", rotulo: "Valor mínimo", icone: "moeda" },
 	{ campo: "saldoInicial", rotulo: "Saldo inicial", icone: "bolsa-saldo" },
 	{ campo: "tempoTurno", rotulo: "Tempo de turno", icone: "ampulheta" },
+	{ campo: "custoVotacao", rotulo: "Custo da votação", icone: "moeda" },
 ] as const satisfies { campo: Campo; rotulo: string; icone: NomeSprite }[];
 
 /**
- * O líder muda a configuração da sala (SALA-04 a SALA-06, SALA-15). O modal só
+ * O líder muda a configuração da sala (SALA-04 a SALA-06, SALA-10, SALA-15). O modal só
  * fecha quando a sala tem a configuração pedida: se o servidor recusar, o que
  * o líder digitou continua ali.
  */
@@ -41,7 +42,7 @@ export function Configurar({
 		formularioDe(configuracao),
 	);
 	const { campos } = formulario;
-	const lida = lerCampos(campos, configuracao);
+	const lida = lerCampos(campos);
 	const [pedida, setPedida] = useState<Configuracao | null>(null);
 
 	useEffect(() => {
@@ -67,7 +68,7 @@ export function Configurar({
 	return (
 		<Dialogo titulo="Configurar a sala" aoFechar={aoFechar}>
 			<form onSubmit={salvar} noValidate className="flex flex-col gap-3">
-				<div className="grid gap-3 deitado:grid-cols-3">
+				<div className="grid gap-3 deitado:grid-cols-2">
 					{CAMPOS.map(({ campo, rotulo, icone }) => {
 						const errado = lida.comErro.has(campo);
 						return (

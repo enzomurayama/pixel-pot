@@ -2,6 +2,7 @@ import {
 	type Browser,
 	test as base,
 	expect,
+	type Locator,
 	type Page,
 } from "@playwright/test";
 
@@ -92,4 +93,111 @@ export async function semRolagem(pagina: Page): Promise<void> {
 		};
 	});
 	expect(sobra).toEqual({ daPagina: 0, daTela: 0 });
+}
+
+export function seuLugar(pagina: Page) {
+	return pagina.getByRole("region", { name: "Seu lugar" });
+}
+
+/** Quem tem a vez, pela placa "sua vez" do lugar dele. */
+export async function daVez(paginas: readonly Page[]): Promise<Page> {
+	const naVez = async () => {
+		const vezes = await Promise.all(
+			paginas.map((pagina) =>
+				seuLugar(pagina).getByText("sua vez", { exact: true }).isVisible(),
+			),
+		);
+		return vezes.flatMap((vez, i) => (vez ? [i] : []));
+	};
+	await expect.poll(async () => (await naVez()).length).toBe(1);
+	return paginas[(await naVez())[0] ?? 0] as Page;
+}
+
+/** Toca numa ação e devolve o modal dela. */
+export async function abrirAcao(
+	pagina: Page,
+	acao: string,
+	titulo: string,
+): Promise<Locator> {
+	await pagina.getByRole("button", { name: acao, exact: true }).click();
+	await expect(pagina.getByRole("alertdialog", { name: titulo })).toBeVisible();
+	// Pelo papel, e não pelo título, que muda com o valor do aumento.
+	return pagina.getByRole("alertdialog");
+}
+
+export async function confirmar(modal: Locator, rotulo: string): Promise<void> {
+	await modal.getByRole("button", { name: rotulo, exact: true }).click();
+	await expect(modal).toHaveCount(0);
+}
+
+/**
+ * O aviso do começo da partida, em todos os aparelhos: o lembrete das cartas
+ * (VEN-05) e o ante, que sai sozinho do saldo (APO-11).
+ */
+export async function lerComeco(
+	paginas: readonly Page[],
+	{ ante, antes, depois } = { ante: 10, antes: 500, depois: 490 },
+): Promise<void> {
+	for (const pagina of paginas) {
+		const modal = pagina.getByRole("dialog", { name: "Começou a partida" });
+		await expect(modal).toContainText("Rodada 1: distribuam as cartas");
+		await expect(modal).toContainText(`cada um pôs ${ante} no pote.`);
+		await expect(modal).toContainText(
+			`Seu saldo foi de ${antes} para ${depois}.`,
+		);
+		await modal.getByRole("button", { name: "Continuar" }).click();
+		await expect(modal).toHaveCount(0);
+	}
+}
+
+/** O líder começa o jogo pelo modal, e todos leem o aviso do começo. */
+export async function comecar(
+	lider: Page,
+	paginas: readonly Page[],
+): Promise<void> {
+	await confirmar(
+		await abrirAcao(
+			lider,
+			"Começar jogo",
+			`Começar com ${paginas.length} jogadores?`,
+		),
+		"Começar",
+	);
+	await lerComeco(paginas);
+}
+
+/** Confirma uma ação de aposta, e espera a vez sair de quem agiu. */
+export async function jogar(
+	pagina: Page,
+	modal: Locator,
+	rotulo: string,
+): Promise<void> {
+	await confirmar(modal, rotulo);
+	await expect(
+		seuLugar(pagina).getByText("sua vez", { exact: true }),
+	).toHaveCount(0);
+}
+
+/** O líder inicia a rodada real, marca quem venceu e confirma. */
+export async function declarar(
+	lider: Page,
+	vencedores: readonly string[],
+	conferir: (modal: Locator) => Promise<void>,
+): Promise<void> {
+	await confirmar(
+		await abrirAcao(lider, "Iniciar rodada real", "Iniciar a rodada real?"),
+		"Iniciar",
+	);
+	const modal = await abrirAcao(lider, "Declarar vencedor", "Quem venceu?");
+	await expect(modal.getByRole("button", { name: "Declarar" })).toBeDisabled();
+	for (const vencedor of vencedores) {
+		await candidato(modal, vencedor).click();
+	}
+	await conferir(modal);
+	await confirmar(modal, "Declarar");
+}
+
+/** O botão de um jogador que pode ter vencido, com o saldo dele depois. */
+export function candidato(modal: Locator, apelido: string): Locator {
+	return modal.getByRole("button", { name: apelido });
 }

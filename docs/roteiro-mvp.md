@@ -690,7 +690,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Pronto quando:**
   - o teste do Marco 3 nasce aqui (`e2e/marco-3.spec.ts`): a partir da segunda rodada, com saldos diferentes, uma votação em que todos votam, com os modais abertos ao mesmo tempo, tira o alvo da rodada; outra falha e devolve o turno;
   - no deploy, com três celulares, a partir da segunda rodada: uma votação aberta pausa o turno, passa com a maioria e tira o alvo da rodada com as apostas de volta; uma votação que falha devolve o turno com o tempo que restava.
-- **Status:** em andamento
+- **Status:** concluída ([PR #26](https://github.com/enzomurayama/pixel-pot/pull/26); conferência do dono pendente: no deploy, com três celulares, a partir da segunda rodada, uma votação que passa, tira o alvo e devolve as apostas, e outra que falha e devolve o turno com o tempo que restava; e o visual da votação)
 
 ### E-25 · Presença e liderança no `engine`
 

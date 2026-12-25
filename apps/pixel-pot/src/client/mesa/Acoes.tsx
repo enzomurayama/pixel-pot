@@ -1,6 +1,7 @@
 import {
 	type AcoesDeAposta,
 	acoesDeAposta,
+	previaAbrirVotacao,
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
@@ -17,6 +18,7 @@ import {
 	pedidoDeSair,
 	pedidoDoMaximo,
 } from "./pedidos.tsx";
+import { BotaoDaVotacao } from "./Votacao.tsx";
 
 /** O modal aberto: uma confirmação pronta, ou a escolha do aumento. */
 type Aberto =
@@ -35,7 +37,8 @@ type Acao = {
 /**
  * As ações da fase de apostas (APO-03), cada uma com o seu modal (CONF-02).
  * Fora da vez os botões ficam apagados, mas já dizem quanto falta para cobrir
- * e qual é o teto da rodada (APO-07).
+ * e qual é o teto da rodada (APO-07), e no lugar do "Sair" fica a votação
+ * contra o jogador da vez (INA-02).
  */
 export function Acoes({
 	visao,
@@ -48,7 +51,7 @@ export function Acoes({
 }) {
 	const [aberto, setAberto] = useState<Aberto | null>(null);
 	const fechar = () => setAberto(null);
-	const esgotado = useTempoEsgotado();
+	const esgotado = useTempoEsgotado("turno");
 	// INA-03: se o tempo acaba com um modal aberto, vale a saída automática.
 	useEffect(() => {
 		if (esgotado) {
@@ -56,27 +59,41 @@ export function Acoes({
 		}
 	}, [esgotado]);
 
+	const votacao = previaAbrirVotacao(visao);
+	const acoes = acoesDaMesa(visao, mesa);
 	return (
 		<>
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-4 deitado:grid-cols-2">
-				{acoesDaMesa(visao, mesa).map(({ rotulo, cor, abrir }) => (
-					<Botao
-						key={rotulo}
-						cor={cor}
-						disabled={abrir === null || esgotado}
-						onClick={() => setAberto(abrir)}
-						// Um valor longo não pode alargar a coluna.
-						className={cn("px-1", rotulo.length > 11 && "text-legenda")}
-					>
-						{rotulo}
-					</Botao>
-				))}
+				{(votacao ? acoes.slice(0, -1) : acoes).map(
+					({ rotulo, cor, abrir }) => (
+						<Botao
+							key={rotulo}
+							cor={cor}
+							disabled={abrir === null || esgotado}
+							onClick={() => setAberto(abrir)}
+							// Um valor longo não pode alargar a coluna.
+							className={cn("px-1", rotulo.length > 11 && "text-legenda")}
+						>
+							{rotulo}
+						</Botao>
+					),
+				)}
+				{votacao && (
+					// A vez passou: o modal contra o jogador anterior não vale mais.
+					<BotaoDaVotacao
+						key={votacao.alvo}
+						visao={visao}
+						mesa={mesa}
+						previa={votacao}
+						bloqueado={bloqueado}
+					/>
+				)}
 			</div>
 			{aberto?.tipo === "pedido" && (
 				<Confirmacao
 					pedido={aberto.pedido}
 					bloqueado={bloqueado}
-					noTurno
+					contador="turno"
 					aoFechar={fechar}
 				/>
 			)}

@@ -12,8 +12,7 @@ import { dinheiro, inteiroDigitado } from "../dinheiro.ts";
  * o líder digitou, e a validação é a do engine (SALA-15).
  */
 
-/** O custo da votação entra no formulário na E-24. */
-export type Campo = Exclude<keyof Configuracao, "custoVotacao">;
+export type Campo = keyof Configuracao;
 export type Campos = Record<Campo, string>;
 
 export type Formulario = {
@@ -23,12 +22,13 @@ export type Formulario = {
 };
 
 export function formularioDe(configuracao: Configuracao): Formulario {
-	const { valorMinimo, saldoInicial, tempoTurno } = configuracao;
+	const { valorMinimo, saldoInicial, tempoTurno, custoVotacao } = configuracao;
 	return {
 		campos: {
 			valorMinimo: String(valorMinimo),
 			saldoInicial: String(saldoInicial),
 			tempoTurno: String(tempoTurno),
+			custoVotacao: String(custoVotacao),
 		},
 		saldoEscolhido: saldoInicial !== saldoInicialPadrao(valorMinimo),
 	};
@@ -54,7 +54,8 @@ export function mudarCampo(
 	};
 }
 
-const { valorMinimo, saldoInicial, tempoTurno } = FAIXAS_CONFIGURACAO;
+const { valorMinimo, saldoInicial, tempoTurno, custoVotacao } =
+	FAIXAS_CONFIGURACAO;
 
 /** A faixa de cada campo, em palavras: a ajuda, e o erro de quem sai dela. */
 export function faixaDo(campo: Campo, campos: Campos): string {
@@ -65,7 +66,18 @@ export function faixaDo(campo: Campo, campos: Campos): string {
 			return `De ${dinheiro((inteiroDigitado(campos.valorMinimo) ?? 0) + 1)} a ${dinheiro(saldoInicial.maximo)}`;
 		case "tempoTurno":
 			return `De ${tempoTurno.minimo} a ${tempoTurno.maximo} segundos`;
+		case "custoVotacao":
+			return `De ${custoVotacao.minimo} a ${custoVotacao.maximo} vezes o valor mínimo${emDinheiro(campos)}`;
 	}
+}
+
+/** O múltiplo e o valor, como em todo preço (PERS-12): " (5x = 50)". */
+function emDinheiro(campos: Campos): string {
+	const vezes = inteiroDigitado(campos.custoVotacao);
+	const minimo = inteiroDigitado(campos.valorMinimo);
+	return vezes === null || minimo === null
+		? ""
+		: ` (${vezes}x = ${dinheiro(vezes * minimo)})`;
 }
 
 export function mesmaConfiguracao(a: Configuracao, b: Configuracao): boolean {
@@ -85,16 +97,12 @@ export type Leitura = {
 	saldoCurto: boolean;
 };
 
-/** O que o formulário não mostra continua como está na sala. */
-export function lerCampos(
-	campos: Campos,
-	{ custoVotacao }: Pick<Configuracao, "custoVotacao">,
-): Leitura {
+export function lerCampos(campos: Campos): Leitura {
 	const lida = esquemaConfiguracao.safeParse({
 		valorMinimo: inteiroDigitado(campos.valorMinimo),
 		saldoInicial: inteiroDigitado(campos.saldoInicial),
 		tempoTurno: inteiroDigitado(campos.tempoTurno),
-		custoVotacao,
+		custoVotacao: inteiroDigitado(campos.custoVotacao),
 	});
 	return lida.success
 		? {

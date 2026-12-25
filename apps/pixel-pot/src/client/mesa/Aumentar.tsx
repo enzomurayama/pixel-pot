@@ -58,7 +58,7 @@ export function Aumentar({
 				versao: visao.versao,
 			}}
 			bloqueado={bloqueado || novoTotal === null}
-			noTurno
+			contador="turno"
 			aoFechar={aoFechar}
 		>
 			<div className="flex flex-col gap-1">
