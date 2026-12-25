@@ -801,7 +801,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - os itens comuns das PRs do `engine`, com a propriedade do sigilo passando;
   - testes com nome próprio: várias compras feitas sobre a mesma `versao` valem todas; uma compra de uma fase anterior é recusada; a queda de quem faltava escolher fecha a fase; sem ninguém conectado, ela espera o prazo;
   - um teste do Durable Object em que o alarme da presença fecha a fase de compras e o do prazo também.
-- **Status:** em andamento
+- **Status:** concluída ([PR #33](https://github.com/enzomurayama/pixel-pot/pull/33))
 
 ### E-31 · Fase de compras na tela
 
