@@ -174,7 +174,7 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 ### Votação
 
-Proposta da E-24, com a conferência do dono pendente (VIS-06).
+Proposta da E-24, conferida pelo dono em 25/12/2026.
 
 - **Abrir:** fora da sua vez, o botão "Votação" fica no lugar do "Sair", vermelho se dá para abrir e cinza se não dá. O toque no cinza diz o motivo.
 - **Aberta:** no lugar das ações, uma placa vermelha com "Tirar Ana?" e a ampulheta dos 20 s, e o botão "Votar" embaixo (ao lado, no tablet e no notebook). Quem já votou, ou não vota, lê uma linha no lugar do botão.
@@ -183,7 +183,7 @@ Proposta da E-24, com a conferência do dono pendente (VIS-06).
 
 ### Offline e liderança
 
-Proposta da E-26, com a conferência do dono pendente (VIS-06).
+Proposta da E-26, conferida pelo dono em 25/12/2026.
 
 - **Offline:** as barras de sinal em cinza, com um "x" vermelho. Na mesa, só o ícone, antes do nome; no lobby e nos controles do líder, o ícone com a palavra "offline".
 - **Assumir a liderança:** com o líder offline há 2 minutos, a porta do canto da tela dá lugar à chave, num botão azul, e um recado explica. Ela abre "Assumir a liderança" e "Sair da sala".
@@ -191,7 +191,7 @@ Proposta da E-26, com a conferência do dono pendente (VIS-06).
 
 ### Link do assento
 
-Proposta da E-27, com a conferência do dono pendente (VIS-06).
+Proposta da E-27, conferida pelo dono em 25/12/2026.
 
 - **Gerar:** o botão azul "Reatribuir assento", nos controles do líder, em cada jogador e nele mesmo. Por isso a chave aparece também para o líder sozinho na sala.
 - **Link:** depois do modal, o mesmo campo do convite do lobby, com "Compartilhar" no lugar de "Copiar link" onde o aparelho compartilha.

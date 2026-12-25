@@ -690,7 +690,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Pronto quando:**
   - o teste do Marco 3 nasce aqui (`e2e/marco-3.spec.ts`): a partir da segunda rodada, com saldos diferentes, uma votação em que todos votam, com os modais abertos ao mesmo tempo, tira o alvo da rodada; outra falha e devolve o turno;
   - no deploy, com três celulares, a partir da segunda rodada: uma votação aberta pausa o turno, passa com a maioria e tira o alvo da rodada com as apostas de volta; uma votação que falha devolve o turno com o tempo que restava.
-- **Status:** concluída ([PR #26](https://github.com/enzomurayama/pixel-pot/pull/26); conferência do dono pendente: no deploy, com três celulares, a partir da segunda rodada, uma votação que passa, tira o alvo e devolve as apostas, e outra que falha e devolve o turno com o tempo que restava; e o visual da votação)
+- **Status:** concluída ([PR #26](https://github.com/enzomurayama/pixel-pot/pull/26); conferida pelo dono em 25/12/2026)
 
 ### E-25 · Presença e liderança no `engine`
 
@@ -723,7 +723,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
   - testes do Durable Object: o jogador sem ping há mais de 30 s fica offline; a verificação de 30 s dispara pelo alarme; o `LIDER_OFFLINE` sai depois de 2 min, também no lobby e no `FIM`;
   - o teste do Marco 3 confere que um aparelho que fecha a página não derruba o modal aberto em outro;
   - no deploy, com o tempo de turno em 180 s, porque a queda pode levar até 60 s para ser notada: bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança.
-- **Status:** concluída ([PR #28](https://github.com/enzomurayama/pixel-pot/pull/28); conferência do dono pendente: no deploy, com o turno em 180 s, bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança; e o visual do indicador e da chave)
+- **Status:** concluída ([PR #28](https://github.com/enzomurayama/pixel-pot/pull/28); conferida pelo dono em 25/12/2026)
 
 ### E-27 · Reatribuir assento
 
@@ -740,7 +740,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Pronto quando:**
   - testes do Durable Object: o código vale uma vez só e invalida o token antigo só ao ser usado; um código novo anula o anterior; só o líder gera; o código não aparece em `eventos`;
   - o teste do Marco 3 passa no CI: recarregar mantém o assento, e a reatribuição por link de uso único funciona.
-- **Status:** concluída ([PR #29](https://github.com/enzomurayama/pixel-pot/pull/29); conferência do dono pendente: no deploy, a troca entre dois celulares, com o menu de compartilhar, e o visual do link do assento)
+- **Status:** concluída ([PR #29](https://github.com/enzomurayama/pixel-pot/pull/29); conferida pelo dono em 25/12/2026)
 
 ---
 
