@@ -1,5 +1,6 @@
 import { AlertDialog, Dialog } from "radix-ui";
 import { type ReactNode, useEffect, useState } from "react";
+import { cn } from "@/lib/utils.ts";
 import { abrirCaminho } from "../avisar.tsx";
 import { Painel } from "./Painel.tsx";
 
@@ -12,7 +13,9 @@ import { Painel } from "./Painel.tsx";
 const FUNDO =
 	"fixed inset-0 z-50 grid place-items-center overflow-y-auto overscroll-contain bg-contorno/70 p-3";
 const CAIXA =
-	"w-full max-w-md deitado:max-w-2xl font-sans text-corpo text-marfim leading-tight outline-none [--sombra:var(--color-contorno)]";
+	"w-full font-sans text-corpo text-marfim leading-tight outline-none [--sombra:var(--color-contorno)]";
+const LARGURA = "max-w-md deitado:max-w-2xl";
+const LARGURA_DE_LISTA = "max-w-md md:max-w-4xl deitado:max-w-3xl";
 
 /** Quem abriu o modal, ou o primeiro de uma sequência deles. */
 let quemAbriuOPrimeiro: Element | null = null;
@@ -43,10 +46,13 @@ function useAberturaDoModal() {
 /** Um formulário, ou outra coisa que se fecha sem consequência. */
 export function Dialogo({
 	titulo,
+	largo = false,
 	aoFechar,
 	children,
 }: {
 	titulo: string;
+	/** Para uma lista, que em telas largas tem duas colunas. */
+	largo?: boolean;
 	aoFechar: () => void;
 	children: ReactNode;
 }) {
@@ -56,7 +62,7 @@ export function Dialogo({
 			<Dialog.Portal>
 				<Dialog.Overlay className={FUNDO}>
 					<Dialog.Content
-						className={CAIXA}
+						className={cn(CAIXA, largo ? LARGURA_DE_LISTA : LARGURA)}
 						aria-describedby={undefined}
 						onCloseAutoFocus={devolverFoco}
 					>
@@ -92,7 +98,7 @@ export function Alerta({
 			<AlertDialog.Portal>
 				<AlertDialog.Overlay className={FUNDO}>
 					<AlertDialog.Content
-						className={CAIXA}
+						className={cn(CAIXA, LARGURA)}
 						onCloseAutoFocus={devolverFoco}
 					>
 						<Painel titulo={placa}>{children}</Painel>

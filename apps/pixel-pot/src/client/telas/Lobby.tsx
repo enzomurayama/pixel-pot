@@ -1,5 +1,7 @@
 import {
 	apelidoValido,
+	aprimoramentosAtivos,
+	CATALOGO,
 	MAXIMO_JOGADORES,
 	MINIMO_CONECTADOS,
 	previaComecarJogo,
@@ -8,6 +10,7 @@ import {
 } from "@pixel-pot/engine";
 import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
 import { dinheiro } from "../dinheiro.ts";
+import { ListaDeAprimoramentos } from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
@@ -19,6 +22,7 @@ import { caminhoDaSala } from "../rotas.ts";
 import { enviarComando } from "../sala/conexao.ts";
 import { CampoDeLink } from "./CampoDeLink.tsx";
 import { Canto } from "./Canto.tsx";
+import { Catalogo } from "./Catalogo.tsx";
 import { Configurar } from "./Configurar.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
 import { Fundo } from "./Fundo.tsx";
@@ -41,7 +45,9 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	const eu = jogadores.find((jogador) => jogador.id === visao.eu);
 	const lider = jogadores.find((jogador) => jogador.id === idLider);
 	const conectados = jogadores.filter(({ conectado }) => conectado).length;
-	const [aberto, setAberto] = useState<"apelido" | "configurar" | null>(null);
+	const [aberto, setAberto] = useState<
+		"apelido" | "configurar" | "catalogo" | null
+	>(null);
 	const [pedido, setPedido] = useState<Pedido | null>(null);
 	const fechar = useCallback(() => setAberto(null), []);
 
@@ -93,6 +99,11 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 								link={`${location.origin}${caminhoDaSala(visao.idSala)}`}
 							/>
 							<Regras configuracao={configuracao} />
+							{/* PERS-01: o líder liga e desliga; os outros só leem. */}
+							<Botao cor="cinza" onClick={() => setAberto("catalogo")}>
+								Aprimoramentos: {configuracao.aprimoramentos.length} de{" "}
+								{CATALOGO.length}
+							</Botao>
 						</Painel>
 					</div>
 
@@ -193,6 +204,14 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 					aoFechar={fechar}
 				/>
 			)}
+			{aberto === "catalogo" && (
+				<Catalogo
+					configuracao={configuracao}
+					lider={eu !== undefined && eu.id === idLider}
+					bloqueado={bloqueado}
+					aoFechar={fechar}
+				/>
+			)}
 			{pedido !== null && (
 				<Confirmacao
 					pedido={pedido}
@@ -204,10 +223,14 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	);
 }
 
-/** CONF-03: as regras da partida, e quanto cada um tem depois do ante. */
+/**
+ * CONF-03: as regras da partida, com os aprimoramentos ativos, que não mudam
+ * mais (PERS-06), e quanto cada um tem depois do ante.
+ */
 function comecarJogo(visao: VisaoJogador): Pedido {
 	const { configuracao, jogadores } = visao;
 	const saldo = previaComecarJogo(visao, configuracao)[0]?.saldo ?? 0;
+	const ativos = aprimoramentosAtivos(configuracao);
 	return {
 		titulo: `Começar com ${jogadores.length} jogadores?`,
 		resumo: (
@@ -221,6 +244,19 @@ function comecarJogo(visao: VisaoJogador): Pedido {
 					</strong>
 					.
 				</p>
+				{ativos.length === 0 ? (
+					<p>Nenhum aprimoramento ligado: a partida não tem compras.</p>
+				) : (
+					<>
+						<p>
+							{ativos.length === 1
+								? "1 aprimoramento ligado"
+								: `${ativos.length} aprimoramentos ligados`}
+							, até o fim da partida:
+						</p>
+						<ListaDeAprimoramentos aprimoramentos={ativos} />
+					</>
+				)}
 			</>
 		),
 		rotulo: "Começar",

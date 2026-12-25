@@ -780,7 +780,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Fora:** ícones e molduras finais (E-41); personalizados (E-38).
 - **Pronto quando:**
   - no deploy: o líder liga e desliga aprimoramentos, os preços acompanham a mudança do valor mínimo, e o modal de começar mostra os ativos.
-- **Status:** em andamento
+- **Status:** concluída ([PR #32](https://github.com/enzomurayama/pixel-pot/pull/32); conferência do dono pendente: a proposta visual do catálogo e dos ícones, no deploy)
 
 ### E-30 · Fase de compras no `engine`
 

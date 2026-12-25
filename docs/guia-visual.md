@@ -213,6 +213,18 @@ Proposta da E-27, conferida pelo dono em 25/12/2026.
 - **Painéis:** as mesmas peças da mesa (mogno, filete de ouro e feltro), com o título numa placa de ouro pequena.
 - **Cartas de aprimoramento:** papel claro e neutro (`papel`), com o ícone do aprimoramento ao lado do nome e o preço como "2,5x = 25" (PERS-12). Cada item do catálogo ganha um ícone próprio no Acabamento (E-41 a E-43); os personalizados usam os ícones genéricos da PERS-11, que nunca repetem um ícone com significado no jogo: a chave e a moeda deram lugar ao trevo e ao dado (decisão do dono).
 
+### Catálogo da sala
+
+Proposta da E-29, a conferir pelo dono.
+
+- **Onde fica:** um botão cinza no painel da sala, "Aprimoramentos: 5 de 13", para todos. O líder muda a lista; os outros só leem.
+- **Lista:** uma coluna de cartas no celular em pé e duas nas outras telas. Só ela rola, com os botões do modal sempre à vista.
+- **Carta:** o ícone e o nome em cima, a descrição no meio e o preço embaixo, à esquerda. À direita dele fica o que dá para fazer com a carta.
+- **Ligado e desligado:** um botão com a palavra, verde ou cinza, nunca só a cor. Para quem não é líder, uma placa de ouro ou cinza. O ícone de um desligado fica a 50%, e o texto continua legível.
+- **Todos de uma vez:** o botão azul no alto da lista. Nada vale até o "Salvar".
+- **Ícones provisórios:** um por aprimoramento, até a E-41. O espelho e o giro vêm do protótipo; os outros são desta etapa: a taça (Pote gordo), o guarda-chuva (Seguro), o cadeado, o cadeado vermelho com corrente (Cadeado geral), o escudo, a bomba (Sabotagem), os dois balões (Voz dupla), as duas cartas (Rodada de compra), a carta virada (Carta aberta), a carta com a seta (Passa uma) e a troca (Descarte e compra).
+- **Começar o jogo:** o modal lista o ícone e o nome dos ligados, sem o preço.
+
 ### Em aberto
 
 - Se o "Modo escuro forçado" do Samsung Internet continuar mudando as cores, avisar o jogador na tela.
