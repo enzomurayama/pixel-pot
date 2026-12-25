@@ -1,31 +1,21 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
-import { useState } from "react";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
-import { guardarNoAparelho, lerDoAparelho } from "../sala/aparelho.ts";
+import { useLidoNoAparelho } from "./lido.ts";
 import { Valor } from "./pedidos.tsx";
 import { Resultado } from "./Resultado.tsx";
 import { lembreteDasCartas, saldoComOAnte } from "./resultado.ts";
 
-/**
- * Se o começo desta rodada ainda não foi lido neste aparelho, e como fechá-lo.
- * O aparelho guarda a última lida: quem recarrega a página não a vê de novo, e
- * quem ficou fora no começo da rodada a vê ao voltar.
- */
+/** Se o começo desta rodada ainda não foi lido neste aparelho, e como fechá-lo. */
 export function useComecoDaRodada(
 	{ idSala }: VisaoJogador,
 	{ partida, rodada }: VisaoMesa,
 ): { aberto: boolean; fechar: () => void } {
-	const chave = `pixel-pot:rodada-lida:${idSala}`;
-	const atual = `${partida}.${rodada}`;
-	const [lida, setLida] = useState(() => lerDoAparelho(chave));
-	return {
-		aberto: lida !== atual,
-		fechar: () => {
-			guardarNoAparelho(chave, atual);
-			setLida(atual);
-		},
-	};
+	const { lido, marcar } = useLidoNoAparelho(
+		`pixel-pot:rodada-lida:${idSala}`,
+		`${partida}.${rodada}`,
+	);
+	return { aberto: !lido, fechar: marcar };
 }
 
 /**

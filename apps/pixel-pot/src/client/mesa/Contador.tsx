@@ -19,7 +19,10 @@ export function Contador({
 	}, []);
 	return (
 		prazo !== null && (
-			<span role="timer" className="flex items-center gap-1 tabular-nums">
+			<span
+				role="timer"
+				className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums"
+			>
 				{comIcone && <Sprite nome="ampulheta" caixa={10} className="sombra" />}
 				<span className="sr-only">Faltam </span>
 				{segundosAte(prazo, agora)} s

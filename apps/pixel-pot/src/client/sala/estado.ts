@@ -119,16 +119,30 @@ function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
 	};
 }
 
-/** O voto espera a vez dele: vale também depois dos votos dos outros (CONF-04). */
+/**
+ * O voto e a compra esperam a vez deles: valem também depois dos votos e das
+ * escolhas dos outros (CONF-04).
+ */
 function resolveu(
 	{ comando, versao }: ComandoPendente,
 	visao: VisaoJogador,
 ): boolean {
-	if (comando.tipo !== "VOTAR") {
-		return visao.versao > versao;
+	switch (comando.tipo) {
+		case "VOTAR": {
+			const votacao = visao.mesa?.votacao;
+			return votacao?.id !== comando.votacao || votacao.votou;
+		}
+		case "COMPRAR":
+		case "NAO_COMPRAR": {
+			const compras = visao.mesa?.compras;
+			return (
+				compras?.id !== comando.compras ||
+				compras.escolheram.some((id) => id === visao.eu)
+			);
+		}
+		default:
+			return visao.versao > versao;
 	}
-	const votacao = visao.mesa?.votacao;
-	return votacao?.id !== comando.votacao || votacao.votou;
 }
 
 /** Aplica uma mensagem do servidor ao estado do cliente. */

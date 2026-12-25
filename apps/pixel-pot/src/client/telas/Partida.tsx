@@ -6,6 +6,7 @@ import {
 import type { ReactNode } from "react";
 import { Acoes } from "../mesa/Acoes.tsx";
 import { ComecoDaRodada, useComecoDaRodada } from "../mesa/ComecoDaRodada.tsx";
+import { Compras } from "../mesa/Compras.tsx";
 import { Espera } from "../mesa/Espera.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
 import { RodadaReal } from "../mesa/RodadaReal.tsx";
@@ -70,11 +71,15 @@ function OQueFazer({
 	mesa,
 	bloqueado,
 }: Omit<Props, "reconectando">): ReactNode {
-	if (visao.fase === "COMPRAS") {
+	if (mesa.compras !== null) {
 		return (
-			<Espera titulo="Fase de compras">
-				As apostas começam quando ela fechar
-			</Espera>
+			<Compras
+				key={mesa.compras.id}
+				visao={visao}
+				mesa={mesa}
+				compras={mesa.compras}
+				bloqueado={bloqueado}
+			/>
 		);
 	}
 	if (visao.fase !== "APOSTAS") {

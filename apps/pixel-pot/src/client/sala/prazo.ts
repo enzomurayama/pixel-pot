@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { useSala } from "./loja.ts";
 
-/** O tempo que corre: o do turno, ou o da votação que o pausou (INA-02). */
-export type QualPrazo = "turno" | "votacao";
+/**
+ * O tempo que corre: o das compras, o do turno, ou o da votação que o pausou
+ * (INA-01, INA-02).
+ */
+export type QualPrazo = "compras" | "turno" | "votacao";
 
 /** O horário em que ele acaba no relógio deste aparelho; null se não corre. */
 export function usePrazo(qual: QualPrazo): number | null {
 	return useSala(({ visao, desvio }) => {
 		const mesa = visao?.mesa;
 		const prazo =
-			(qual === "turno" ? mesa?.prazo : mesa?.votacao?.prazo) ?? null;
+			(qual === "turno" ? mesa?.prazo : mesa?.[qual]?.prazo) ?? null;
 		return prazo === null ? null : prazo - desvio;
 	});
 }
@@ -37,4 +40,16 @@ export function useTempoEsgotado(qual: QualPrazo): boolean {
 		return () => clearTimeout(espera);
 	}, [prazo]);
 	return prazo !== null && esgotado === prazo;
+}
+
+/** Um modal que se fecha quando o tempo acaba (INA-03). */
+export function useModalComPrazo<T>(qual: QualPrazo) {
+	const [aberto, setAberto] = useState<T | null>(null);
+	const esgotado = useTempoEsgotado(qual);
+	useEffect(() => {
+		if (esgotado) {
+			setAberto(null);
+		}
+	}, [esgotado]);
+	return { aberto, setAberto, esgotado, fechar: () => setAberto(null) };
 }

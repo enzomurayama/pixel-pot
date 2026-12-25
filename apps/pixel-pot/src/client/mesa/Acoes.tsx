@@ -5,11 +5,10 @@ import {
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
-import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
 import { Botao, type CorBotao } from "../pecas/Botao.tsx";
-import { useTempoEsgotado } from "../sala/prazo.ts";
+import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { Aumentar } from "./Aumentar.tsx";
 import {
@@ -49,15 +48,8 @@ export function Acoes({
 	mesa: VisaoMesa;
 	bloqueado: boolean;
 }) {
-	const [aberto, setAberto] = useState<Aberto | null>(null);
-	const fechar = () => setAberto(null);
-	const esgotado = useTempoEsgotado("turno");
-	// INA-03: se o tempo acaba com um modal aberto, vale a saída automática.
-	useEffect(() => {
-		if (esgotado) {
-			setAberto(null);
-		}
-	}, [esgotado]);
+	const { aberto, setAberto, esgotado, fechar } =
+		useModalComPrazo<Aberto>("turno");
 
 	const votacao = previaAbrirVotacao(visao);
 	const acoes = acoesDaMesa(visao, mesa);

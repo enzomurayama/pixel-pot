@@ -225,6 +225,17 @@ Proposta da E-29, a conferir pelo dono.
 - **Ícones provisórios:** um por aprimoramento, até a E-41. O espelho e o giro vêm do protótipo; os outros são desta etapa: a taça (Pote gordo), o guarda-chuva (Seguro), o cadeado, o cadeado vermelho com corrente (Cadeado geral), o escudo, a bomba (Sabotagem), os dois balões (Voz dupla), as duas cartas (Rodada de compra), a carta virada (Carta aberta), a carta com a seta (Passa uma) e a troca (Descarte e compra).
 - **Começar o jogo:** o modal lista o ícone e o nome dos ligados, sem o preço.
 
+### Fase de compras e revelação
+
+Proposta da E-31, a conferir pelo dono.
+
+- **Rodapé da fase:** a placa cinza "Compras" com a ampulheta, o "Comprar" de ouro e o "Não comprar" cinza. Quem já escolheu lê no lugar deles o que comprou e quem falta: os nomes até dois, e depois só quantos.
+- **Loja:** a mesma lista de cartas do catálogo, só com os ligados, e um "Comprar" de ouro em cada carta. A que não cabe no saldo fica apagada, com a placa cinza "Saldo curto".
+- **Alvo:** um segundo modal, "Contra quem?", com um botão por jogador. O custo e o saldo depois vêm na confirmação.
+- **Revelação:** o modal "Compras da rodada" abre sozinho, uma vez por rodada em cada aparelho, e volta pelo botão azul "Ver compras". Cada efeito físico é uma carta de papel com o ícone, quem comprou, contra quem e o que fazer, na ordem de cumprir; as outras compras vêm embaixo, numa linha cada. Só o meio rola, com o "Continuar" sempre à vista.
+- **Rodapé do líder:** com o "Ver compras", a placa "Apostas fechadas" some, para a mesa não apertar no celular.
+- **Iniciar a rodada real:** o modal do líder repete os efeitos a cumprir, uma linha para cada um.
+
 ### Em aberto
 
 - Se o "Modo escuro forçado" do Samsung Internet continuar mudando as cores, avisar o jogador na tela.

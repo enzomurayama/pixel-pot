@@ -147,6 +147,33 @@ describe("estado da sala no cliente", () => {
 		expect(chega(votando(8, 7))).toBeNull();
 	});
 
+	it("CONF-04: a escolha dos outros não resolve a minha compra, que ainda está a caminho", () => {
+		const comprando = (versao: number, id: number | null, quem: string[]) =>
+			visao({
+				versao,
+				fase: id === null ? "APOSTAS" : "COMPRAS",
+				eu: "j1",
+				mesa: {
+					...mesaVazia,
+					compras: id === null ? null : { id, prazo: 9, escolheram: quem },
+				},
+			});
+		const estado = comVisao(comprando(5, 4, []));
+		for (const comando of [
+			{ tipo: "NAO_COMPRAR", compras: 4 },
+			{ tipo: "COMPRAR", compras: 4, aprimoramento: "seguro", alvo: null },
+		] as const) {
+			const meu = { ...estado, pendente: montarComando(estado, comando, "c1") };
+			const chega = (nova: VisaoJogador) =>
+				receber(meu, { tipo: "VISAO", agora: 0, visao: nova }).pendente;
+
+			expect(chega(comprando(6, 4, ["j2"]))?.idComando).toBe("c1");
+			expect(chega(comprando(7, 4, ["j2", "j1"]))).toBeNull();
+			expect(chega(comprando(7, null, []))).toBeNull();
+			expect(chega(comprando(8, 7, []))).toBeNull();
+		}
+	});
+
 	it("uma visão mais nova resolve o pendente; a mesma versão não", () => {
 		const estado = comVisao({ versao: 2 });
 		const pendente = {
