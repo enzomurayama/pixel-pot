@@ -875,7 +875,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - os itens comuns das PRs do `engine`;
   - o teste do Marco 4 passa no CI: rodada com compra secreta, e o outro contexto só a vê na revelação e, depois dela, no histórico;
   - um teste do `engine` em que a 21ª rodada tira a mais antiga do histórico.
-- **Status:** em andamento
+- **Status:** concluída ([PR #38](https://github.com/enzomurayama/pixel-pot/pull/38); conferência do dono pendente: a proposta visual do histórico, no deploy)
 
 ### E-36 · Partida de teste 2
 
