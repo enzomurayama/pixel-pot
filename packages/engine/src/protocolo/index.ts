@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATALOGO } from "../aprimoramentos.ts";
 import { esquemaConfiguracao } from "../configuracao.ts";
 import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
@@ -16,7 +17,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 13;
+export const VERSAO_PROTOCOLO = 14;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -60,6 +61,7 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 			saldoInicial: z.number(),
 			tempoTurno: z.number(),
 			custoVotacao: z.number(),
+			aprimoramentos: z.array(z.string()).max(CATALOGO.length),
 		}),
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),

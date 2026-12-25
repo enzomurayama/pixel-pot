@@ -40,6 +40,7 @@ describe("SALA-04, SALA-05 e SALA-06 o líder configura a sala", () => {
 			saldoInicial: 2_000,
 			tempoTurno: 90,
 			custoVotacao: 3,
+			aprimoramentos: [],
 		};
 
 		const resultado = configurar(nova);
@@ -81,6 +82,7 @@ describe("SALA-15 faixas e padrões da configuração", () => {
 			saldoInicial: 500,
 			tempoTurno: 60,
 			custoVotacao: 5,
+			aprimoramentos: [],
 		});
 		expect(saldoInicialPadrao(30)).toBe(1_500);
 	});

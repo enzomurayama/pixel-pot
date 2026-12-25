@@ -1,6 +1,14 @@
 export { proximoPrazo } from "./alarme.ts";
 export { aplicar, type Resultado } from "./aplicar.ts";
 export type { LimitesDoAumento } from "./apostas.ts";
+export {
+	type AlvoDoEfeito,
+	type Aprimoramento,
+	aprimoramentosAtivos,
+	CATALOGO,
+	type Efeito,
+	precoDe,
+} from "./aprimoramentos.ts";
 export type {
 	Comando,
 	ComandoJogador,

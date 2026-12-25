@@ -9,10 +9,13 @@ import { dinheiro, inteiroDigitado } from "../dinheiro.ts";
 
 /*
  * O formulário da configuração da sala, sem a tela: os campos são o texto que
- * o líder digitou, e a validação é a do engine (SALA-15).
+ * o líder digitou, e a validação é a do engine (SALA-15). Os aprimoramentos
+ * ligados não são deste formulário, que os mantém como estão na sala.
  */
 
-export type Campo = keyof Configuracao;
+type Aprimoramentos = Configuracao["aprimoramentos"];
+
+export type Campo = Exclude<keyof Configuracao, "aprimoramentos">;
 export type Campos = Record<Campo, string>;
 
 export type Formulario = {
@@ -85,7 +88,9 @@ export function mesmaConfiguracao(a: Configuracao, b: Configuracao): boolean {
 		a.valorMinimo === b.valorMinimo &&
 		a.saldoInicial === b.saldoInicial &&
 		a.tempoTurno === b.tempoTurno &&
-		a.custoVotacao === b.custoVotacao
+		a.custoVotacao === b.custoVotacao &&
+		a.aprimoramentos.length === b.aprimoramentos.length &&
+		a.aprimoramentos.every((id) => b.aprimoramentos.includes(id))
 	);
 }
 
@@ -97,12 +102,16 @@ export type Leitura = {
 	saldoCurto: boolean;
 };
 
-export function lerCampos(campos: Campos): Leitura {
+export function lerCampos(
+	campos: Campos,
+	aprimoramentos: Aprimoramentos,
+): Leitura {
 	const lida = esquemaConfiguracao.safeParse({
 		valorMinimo: inteiroDigitado(campos.valorMinimo),
 		saldoInicial: inteiroDigitado(campos.saldoInicial),
 		tempoTurno: inteiroDigitado(campos.tempoTurno),
 		custoVotacao: inteiroDigitado(campos.custoVotacao),
+		aprimoramentos,
 	});
 	return lida.success
 		? {

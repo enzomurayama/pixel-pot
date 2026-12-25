@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aprimoramentosValidos } from "./aprimoramentos.ts";
 
 /** As faixas da configuração (SALA-15). */
 export const FAIXAS_CONFIGURACAO = {
@@ -15,8 +16,9 @@ const { valorMinimo, saldoInicial, tempoTurno, custoVotacao } =
 	FAIXAS_CONFIGURACAO;
 
 /**
- * A configuração da sala (SALA-04 a SALA-06 e SALA-10), com as faixas da SALA-15. É a
- * mesma validação no formulário do líder e no engine.
+ * A configuração da sala (SALA-04 a SALA-06 e SALA-10), com as faixas da
+ * SALA-15 e os aprimoramentos que valem nela (PERS-01). É a mesma validação no
+ * formulário do líder e no engine.
  */
 export const esquemaConfiguracao = z
 	.object({
@@ -35,6 +37,11 @@ export const esquemaConfiguracao = z
 			.int()
 			.min(custoVotacao.minimo)
 			.max(custoVotacao.maximo),
+		/**
+		 * Os ids dos ligados. Só muda no lobby, como o resto: durante a partida, a
+		 * lista está congelada (PERS-06).
+		 */
+		aprimoramentos: z.array(z.string()).refine(aprimoramentosValidos),
 	})
 	// SALA-05: quem começa precisa poder pagar o ante e continuar com saldo.
 	.refine((dados) => dados.saldoInicial > dados.valorMinimo, {
@@ -54,6 +61,9 @@ export const CONFIGURACAO_PADRAO: Configuracao = {
 	saldoInicial: saldoInicialPadrao(10),
 	tempoTurno: 60,
 	custoVotacao: 5,
+	// Tudo desligado até as telas do Marco 4 ficarem prontas; depois, o catálogo
+	// inteiro (PERS-01, E-34 do roteiro).
+	aprimoramentos: [],
 };
 
 /**
