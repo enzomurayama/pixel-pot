@@ -3,12 +3,15 @@ import {
 	aprimoramentosAtivos,
 	CATALOGO,
 	type CompraRevelada,
+	type EfeitoACumprir,
 	type IdJogador,
 	impedimentoDaCompra,
+	type Pagamentos,
 	type VisaoCompras,
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
+import { dinheiro } from "../dinheiro.ts";
 import { frase, nomes } from "./resultado.ts";
 
 /*
@@ -34,12 +37,120 @@ export function quemContraQuem(
 	compradores: readonly IdJogador[],
 	alvo: IdJogador | null,
 ): string {
-	// EFE-06: um efeito refletido volta para quem o comprou.
+	// EFE-06: um efeito refletido volta para quem o comprou. Se outros também
+	// miraram a mesma pessoa, "contra" é só deles.
+	const diretos = compradores.filter((id) => id !== alvo);
+	if (alvo === null || diretos.length === 0) {
+		return frase(nomes(visao, mesa, compradores));
+	}
+	return `${frase(nomes(visao, mesa, diretos))} contra ${nomes(visao, mesa, [alvo])}`;
+}
+
+/** O que houve com uma compra que não valeu; null se valeu (EFE-05, APR-15). */
+const NAO_VALEU: Record<CompraRevelada["situacao"], string | null> = {
+	VALE: null,
+	ANULADA: "anulada",
+	REFLETIDA: "refletida",
+	SABOTADA: "sabotada",
+	SEM_EFEITO: "sem efeito",
+};
+
+export function naoValeu(situacao: CompraRevelada["situacao"]): string | null {
+	return NAO_VALEU[situacao];
+}
+
+/**
+ * O que quem lê pode saber da própria compra: antes da revelação, só que a fez,
+ * e não que ela está valendo (EFE-09).
+ */
+export function situacaoDaMinhaCompra(
+	{ eu }: Pick<VisaoJogador, "eu">,
+	{ comprasReveladas }: Pick<VisaoMesa, "comprasReveladas">,
+): string {
+	if (comprasReveladas === null) {
+		return "Ninguém sabe o que você comprou até as apostas fecharem.";
+	}
+	const minha = comprasReveladas.find(({ comprador }) => comprador === eu);
+	const problema = minha ? naoValeu(minha.situacao) : null;
+	if (problema === null) {
+		return "Valeu nesta rodada.";
+	}
+	return `Ela ${minha?.situacao === "SEM_EFEITO" ? "ficou" : "foi"} ${problema}.`;
+}
+
+/**
+ * Quem cumpre um efeito físico, já sem quem tem escudo ou espelho (APR-15):
+ * "" quando "quem comprou contra quem" já diz.
+ */
+export function quemCumpre(
+	visao: Quem,
+	{ lugares, removidos }: Pick<VisaoMesa, "lugares" | "removidos">,
+	{ aprimoramento, compradores, alvo, participantes }: EfeitoACumprir,
+): string {
+	if (aprimoramentoDe(aprimoramento)?.alvo === "TODOS") {
+		const fora = lugares
+			.filter(
+				({ id, situacao }) =>
+					situacao !== "ELIMINADO" && !participantes.includes(id),
+			)
+			.map(({ id }) => id);
+		return fora.length === 0
+			? "Todos participam."
+			: `Todos participam, menos ${nomes(visao, { removidos }, fora)}.`;
+	}
+	if (alvo === null || !compradores.includes(alvo)) {
+		return "";
+	}
+	// EFE-06: o efeito refletido, sozinho ou junto com o de quem mirou a pessoa.
+	const quem = nomes(visao, { removidos }, [alvo]);
+	return compradores.length === 1
+		? `Refletida: quem cumpre é ${quem}.`
+		: `${frase(quem)} também comprou, e o efeito voltou refletido.`;
+}
+
+/** Se quem lê comprou um aprimoramento deste tipo nesta rodada. */
+export function compreiUm(
+	{ minhaCompra }: Pick<VisaoMesa, "minhaCompra">,
+	tipo: Aprimoramento["efeito"]["tipo"],
+): boolean {
+	return (
+		aprimoramentoDe(minhaCompra?.aprimoramento ?? "")?.efeito.tipo === tipo
+	);
+}
+
+/** Os seguros e os bônus de uma rodada (EFE-01, EFE-02), uma frase cada um. */
+export function pagosPelosEfeitos(
+	visao: Quem,
+	mesa: Pick<VisaoMesa, "removidos">,
+	{ seguros, bonus }: Pick<Pagamentos, "seguros" | "bonus">,
+	/** Num modal que ainda não foi confirmado. */
+	previsto = false,
+): string[] {
+	const quem = (id: IdJogador) => nomes(visao, mesa, [id]);
+	return [
+		...seguros.map(
+			({ id, valor }) =>
+				`Seguro: ${quem(id)} ${previsto ? "recupera" : "recuperou"} ${dinheiro(valor)} do pote.`,
+		),
+		...bonus.map(
+			({ id, valor }) =>
+				`Bônus de vitória: ${quem(id)} ${previsto ? "recebe" : "recebeu"} mais ${dinheiro(valor)} do banco.`,
+		),
+	];
+}
+
+/** "Você comprou Carta aberta contra Ana."; "" se nada. */
+export function oQueComprei(
+	visao: Quem,
+	{ minhaCompra, removidos }: Pick<VisaoMesa, "minhaCompra" | "removidos">,
+): string {
+	if (minhaCompra === null) {
+		return "";
+	}
+	const { aprimoramento, alvo } = minhaCompra;
 	const contra =
-		alvo === null || compradores.includes(alvo)
-			? ""
-			: ` contra ${nomes(visao, mesa, [alvo])}`;
-	return `${frase(nomes(visao, mesa, compradores))}${contra}`;
+		alvo === null ? "" : ` contra ${nomes(visao, { removidos }, [alvo])}`;
+	return `Você comprou ${nomeDoAprimoramento(aprimoramento)}${contra}.`;
 }
 
 /** O que quem lê escolheu nesta fase; "" para quem não está na rodada. */
@@ -56,12 +167,7 @@ export function minhaEscolha(
 		return "";
 	}
 	if (minhaCompra !== null) {
-		const { aprimoramento, alvo } = minhaCompra;
-		const contra =
-			alvo === null
-				? ""
-				: ` contra ${nomes({ eu, jogadores }, { removidos }, [alvo])}`;
-		return `Você comprou ${nomeDoAprimoramento(aprimoramento)}${contra}.`;
+		return oQueComprei({ eu, jogadores }, { minhaCompra, removidos });
 	}
 	const saldo = lugares.find(({ id }) => id === eu)?.saldo ?? 0;
 	const semSaldo = aprimoramentosAtivos(configuracao).every(

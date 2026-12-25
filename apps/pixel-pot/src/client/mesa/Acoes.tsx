@@ -7,10 +7,12 @@ import {
 } from "@pixel-pot/engine";
 import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
+import { IconeDoAprimoramento } from "../pecas/Aprimoramento.tsx";
 import { Botao, type CorBotao } from "../pecas/Botao.tsx";
 import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { Aumentar } from "./Aumentar.tsx";
+import { AumentoBloqueado } from "./MinhaCompra.tsx";
 import {
 	pedidoDeCobrir,
 	pedidoDePassar,
@@ -22,7 +24,9 @@ import { BotaoDaVotacao } from "./Votacao.tsx";
 /** O modal aberto: uma confirmação pronta, ou a escolha do aumento. */
 type Aberto =
 	| { tipo: "pedido"; pedido: Pedido }
-	| { tipo: "aumentar"; visao: VisaoJogador; limites: Limites };
+	| { tipo: "aumentar"; visao: VisaoJogador; limites: Limites }
+	/** Por que os botões de aumentar estão travados (EFE-03). */
+	| { tipo: "bloqueio" };
 
 type Limites = NonNullable<AcoesDeAposta["aumentar"]>;
 
@@ -31,6 +35,8 @@ type Acao = {
 	cor: CorBotao;
 	/** O que o toque abre; null é uma ação que não dá para fazer agora. */
 	abrir: Aberto | null;
+	/** Travada nesta rodada: fica cinza, com o cadeado, e o toque diz por quê. */
+	travada?: boolean;
 };
 
 /**
@@ -57,16 +63,22 @@ export function Acoes({
 		<>
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-4 deitado:grid-cols-2">
 				{(votacao ? acoes.slice(0, -1) : acoes).map(
-					({ rotulo, cor, abrir }) => (
+					({ rotulo, cor, abrir, travada }) => (
 						<Botao
 							key={rotulo}
 							cor={cor}
 							disabled={abrir === null || esgotado}
 							onClick={() => setAberto(abrir)}
 							// Um valor longo não pode alargar a coluna.
-							className={cn("px-1", rotulo.length > 11 && "text-legenda")}
+							className={cn(
+								"px-1",
+								(travada || rotulo.length > 11) && "text-legenda",
+								travada && "flex items-center justify-center gap-1",
+							)}
 						>
+							{travada && <IconeDoAprimoramento id="cadeado" />}
 							{rotulo}
+							{travada && <span className="sr-only"> (bloqueado)</span>}
 						</Botao>
 					),
 				)}
@@ -89,6 +101,7 @@ export function Acoes({
 					aoFechar={fechar}
 				/>
 			)}
+			{aberto?.tipo === "bloqueio" && <AumentoBloqueado aoFechar={fechar} />}
 			{aberto?.tipo === "aumentar" && (
 				<Aumentar
 					visao={aberto.visao}
@@ -108,6 +121,9 @@ function acoesDaMesa(visao: VisaoJogador, mesa: VisaoMesa): Acao[] {
 	const falta = Math.max(0, mesa.maiorAposta - (meu?.aposta ?? 0));
 	// O teto é o saldo inteiro de quem olha? Só aí o máximo é all-in (APO-03).
 	const allIn = meu !== undefined && mesa.teto === meu.aposta + meu.saldo;
+	const travada = mesa.aumentoBloqueado
+		? ({ cor: "cinza", abrir: { tipo: "bloqueio" }, travada: true } as const)
+		: {};
 	return [
 		mesa.maiorAposta === 0
 			? {
@@ -131,11 +147,13 @@ function acoesDaMesa(visao: VisaoJogador, mesa: VisaoMesa): Acao[] {
 			abrir: acoes?.aumentar
 				? { tipo: "aumentar", visao, limites: acoes.aumentar }
 				: null,
+			...travada,
 		},
 		{
 			rotulo: `${allIn ? "All-in" : "Máximo"} ${dinheiro(mesa.teto)}`,
 			cor: "ouro",
 			abrir: acoes?.maximo ? pedir(pedidoDoMaximo(visao, acoes.maximo)) : null,
+			...travada,
 		},
 		{
 			rotulo: "Sair",

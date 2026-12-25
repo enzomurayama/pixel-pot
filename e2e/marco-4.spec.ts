@@ -4,6 +4,7 @@ import {
 	comecar,
 	confirmar,
 	daVez,
+	declarar,
 	jogar,
 	salaCom,
 	semRolagem,
@@ -15,18 +16,22 @@ import {
 test("PERS-01: o líder liga e desliga aprimoramentos, os preços seguem o valor mínimo, e o modal de começar mostra os ativos", async ({
 	browser,
 }) => {
-	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"], {
+		catalogo: true,
+	});
 	const [enzo, ana] = paginas as [(typeof paginas)[0], (typeof paginas)[0]];
 
 	await enzo.getByRole("button", { name: /^Aprimoramentos:/ }).click();
 	const catalogo = enzo.getByRole("dialog", { name: "Aprimoramentos" });
 	const chaves = catalogo.getByRole("switch");
 	await expect(chaves).toHaveCount(13);
-	// Um botão para todos: liga o que falta e, com tudo ligado, desliga.
-	await catalogo.getByRole("button", { name: "Ligar todos" }).click();
+	// Uma sala nova vem com todos ligados. Um botão desliga ou liga todos.
 	await expect(catalogo.getByRole("switch", { checked: true })).toHaveCount(13);
 	await catalogo.getByRole("button", { name: "Desligar todos" }).click();
 	await expect(catalogo.getByRole("switch", { checked: true })).toHaveCount(0);
+	await catalogo.getByRole("button", { name: "Ligar todos" }).click();
+	await expect(catalogo.getByRole("switch", { checked: true })).toHaveCount(13);
+	await catalogo.getByRole("button", { name: "Desligar todos" }).click();
 
 	await catalogo.getByRole("switch", { name: "Seguro" }).click();
 	await catalogo.getByRole("switch", { name: "Descarte e compra" }).click();
@@ -76,7 +81,9 @@ async function escolher(
 	await pagina.getByRole("button", { name: "Comprar", exact: true }).click();
 	const loja = pagina.getByRole("dialog", { name: "Aprimoramentos" });
 	await semRolagemLateral(pagina);
-	await loja.getByRole("button", { name: `Comprar ${nome}` }).click();
+	await loja
+		.getByRole("button", { name: `Comprar ${nome}`, exact: true })
+		.click();
 	if (alvo !== undefined) {
 		const contra = pagina.getByRole("dialog", { name: nome });
 		await contra.getByRole("button", { name: alvo }).click();
@@ -89,14 +96,10 @@ async function escolher(
 test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê as compras na revelação, e o líder confere os efeitos físicos", async ({
 	browser,
 }) => {
-	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"], {
+		catalogo: true,
+	});
 	const [enzo, ana, beto] = paginas as [Page, Page, Page];
-	await enzo.getByRole("button", { name: /^Aprimoramentos:/ }).click();
-	await enzo.getByRole("button", { name: "Ligar todos" }).click();
-	await enzo.getByRole("button", { name: "Salvar" }).click();
-	await expect(
-		enzo.getByRole("button", { name: "Aprimoramentos: 13 de 13" }),
-	).toBeVisible();
 	await comecar(enzo, paginas);
 	await semRolagem(enzo);
 
@@ -185,4 +188,100 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 		enzo.getByRole("button", { name: "Declarar vencedor" }),
 	).toBeVisible();
 	await semRolagem(enzo);
+});
+
+test("EFE-01 a EFE-03: o cadeado avisa só o alvo e trava o aumento dele, e o seguro e o bônus entram na liquidação", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"], {
+		catalogo: true,
+	});
+	const [enzo, ana, beto] = paginas as [Page, Page, Page];
+	await comecar(enzo, paginas);
+	await confirmar(await escolher(enzo, "Cadeado", "Ana"), "Comprar");
+	await confirmar(await escolher(ana, "Seguro"), "Comprar");
+	await confirmar(await escolher(beto, "Pote gordo"), "Comprar");
+
+	// APR-10: só a Ana é avisada, sem saber de quem veio.
+	const aviso = ana.getByRole("dialog", { name: "Aumento bloqueado" });
+	await expect(aviso).toContainText("você só pode passar, cobrir ou sair");
+	await expect(aviso).not.toContainText("Enzo");
+	for (const pagina of [enzo, beto]) {
+		await expect(
+			pagina.getByRole("button", { name: "Aumentar" }),
+		).toBeVisible();
+		await expect(pagina.getByRole("dialog")).toHaveCount(0);
+		await expect(
+			pagina.getByRole("button", { name: "(bloqueado)" }),
+		).toHaveCount(0);
+	}
+	await aviso.getByRole("button", { name: "Entendi" }).click();
+	await semRolagem(ana);
+
+	// Os botões travados dizem por quê, também fora da vez.
+	const travados = ana.getByRole("button", { name: "(bloqueado)" });
+	await expect(travados).toHaveCount(2);
+	await travados.first().click();
+	await aviso.getByRole("button", { name: "Entendi" }).click();
+
+	// EFE-09: a própria compra, sem dizer que ela está valendo.
+	await ana.getByRole("button", { name: "Sua compra" }).click();
+	const compra = ana.getByRole("dialog", { name: "Sua compra" });
+	await expect(compra).toContainText("Você comprou Seguro.");
+	await expect(compra).toContainText("Ninguém sabe o que você comprou");
+	await compra.getByRole("button", { name: "Fechar" }).click();
+
+	// Quem não é a Ana aumenta para 40, e os outros cobrem.
+	let aumentou = false;
+	for (let vezes = 0; vezes < 4; vezes++) {
+		const pagina = await daVez(paginas);
+		const passar = pagina.getByRole("button", { name: "Passar", exact: true });
+		if (!aumentou && pagina !== ana) {
+			await pagina
+				.getByRole("button", { name: "Aumentar", exact: true })
+				.click();
+			const modal = pagina.getByRole("alertdialog");
+			await modal.getByRole("textbox").fill("40");
+			await jogar(pagina, modal, "Aumentar para 40");
+			aumentou = true;
+		} else if (await passar.isVisible()) {
+			await jogar(
+				pagina,
+				await abrirAcao(pagina, "Passar", "Passar a vez?"),
+				"Passar",
+			);
+		} else {
+			await jogar(
+				pagina,
+				await abrirAcao(pagina, "Cobrir 40", "Cobrir 40?"),
+				"Cobrir 40",
+			);
+		}
+		if (await enzo.getByRole("dialog").isVisible()) {
+			break;
+		}
+	}
+	for (const pagina of paginas) {
+		const revelacao = pagina.getByRole("dialog", { name: "Compras da rodada" });
+		await expect(revelacao).toContainText("Cadeado:");
+		await revelacao.getByRole("button", { name: "Continuar" }).click();
+	}
+
+	// Cada um pôs 50: o pote de 150 paga 10 de seguro, e o bônus é 20% de 140.
+	await declarar(enzo, ["Beto"], async (modal) => {
+		await expect(modal).toContainText("Seguro: Ana recupera 10 do pote.");
+		await expect(modal).toContainText("O resto do pote, 140, vai para Beto.");
+		await expect(modal).toContainText(
+			"Bônus de vitória: Beto recebe mais 28 do banco.",
+		);
+	});
+	const fim = ana.getByRole("dialog", { name: "Fim da rodada 1" });
+	await expect(fim).toContainText("Beto venceu e levou 140.");
+	await expect(fim).toContainText("Seguro: você recuperou 10 do pote.");
+	await expect(fim).toContainText(
+		"Bônus de vitória: Beto recebeu mais 28 do banco.",
+	);
+	await fim.getByRole("button", { name: "Continuar" }).click();
+	// 500, menos 50 do pote e 20 da compra, mais 10, menos o ante da rodada 2.
+	await expect(seuLugar(ana)).toContainText("430");
 });

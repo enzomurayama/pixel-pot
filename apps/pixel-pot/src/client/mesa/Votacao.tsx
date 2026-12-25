@@ -10,6 +10,7 @@ import { Dialogo } from "../pecas/Dialogo.tsx";
 import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { Contador } from "./Contador.tsx";
+import { compreiUm, nomeDoAprimoramento } from "./compras.ts";
 import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { nomes } from "./resultado.ts";
@@ -83,9 +84,10 @@ function pedidoDeAbrir(
 					falhar, e você fica com <Valor>{saldo}</Valor>.
 				</p>
 				<p>
-					O turno de {alvo} para, e todos têm {DURACAO_VOTACAO / 1_000} s para
-					votar. Você já conta como “sim”.
+					O turno de {alvo} para, e todos têm {DURACAO_VOTACAO / 1_000}&nbsp;s
+					para votar. Você já conta como “sim”.
 				</p>
+				<VotoDuplo visao={visao} mesa={mesa} />
 			</>
 		),
 		rotulo: "Abrir votação",
@@ -183,7 +185,7 @@ export function VotacaoAberta({
 			</Espera>
 			{aberto && votacao.eleitor && !votacao.votou && (
 				<Confirmacao
-					pedido={pedidoDeVotar(visao, votacao, alvo)}
+					pedido={pedidoDeVotar(visao, mesa, votacao, alvo)}
 					bloqueado={bloqueado}
 					contador="votacao"
 					aoFechar={fechar}
@@ -193,8 +195,27 @@ export function VotacaoAberta({
 	);
 }
 
+/**
+ * EFE-07: o voto de quem comprou o voto duplo, sem dizer que ele está valendo,
+ * porque a compra pode ter sido sabotada (EFE-09).
+ */
+function VotoDuplo({ visao, mesa }: { visao: VisaoJogador; mesa: VisaoMesa }) {
+	const meu = mesa.lugares.find(({ id }) => id === visao.eu);
+	return (
+		compreiUm(mesa, "VOTO_DUPLO") &&
+		meu?.situacao === "ATIVO" && (
+			<p className="text-ouro-claro">
+				Você comprou{" "}
+				{nomeDoAprimoramento(mesa.minhaCompra?.aprimoramento ?? "")}: se ninguém
+				a sabotou, seu voto vale 2.
+			</p>
+		)
+	);
+}
+
 function pedidoDeVotar(
-	{ versao }: VisaoJogador,
+	visao: VisaoJogador,
+	mesa: VisaoMesa,
 	{ id: votacao }: VisaoVotacao,
 	alvo: string,
 ): Pedido {
@@ -207,6 +228,7 @@ function pedidoDeVotar(
 					volta. O ante fica no pote.
 				</p>
 				<p>Seu voto é secreto, e o seu saldo não muda.</p>
+				<VotoDuplo visao={visao} mesa={mesa} />
 			</>
 		),
 		rotulo: "Sim",
@@ -217,6 +239,6 @@ function pedidoDeVotar(
 			cor: "azul",
 			comando: { tipo: "VOTAR", votacao, sim: false },
 		},
-		versao,
+		versao: visao.versao,
 	};
 }

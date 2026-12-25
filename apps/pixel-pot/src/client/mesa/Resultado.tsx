@@ -3,7 +3,7 @@ import type {
 	VisaoJogador,
 	VisaoMesa,
 } from "@pixel-pot/engine";
-import { ListaDeCompras } from "./Efeitos.tsx";
+import { ListaDeCompras, PagosPelosEfeitos } from "./Efeitos.tsx";
 import { ListaDeSaldos } from "./ListaDeSaldos.tsx";
 import { comoAcabou, frase, nomes } from "./resultado.ts";
 
@@ -34,6 +34,7 @@ export function Resultado({
 					}))}
 				/>
 			)}
+			<PagosPelosEfeitos visao={visao} mesa={mesa} pagamentos={resultado} />
 			{/* APR-11: também se a rodada acabou antes da revelação. */}
 			{compras.length > 0 && (
 				<ListaDeCompras

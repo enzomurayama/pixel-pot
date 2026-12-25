@@ -7,6 +7,7 @@ import {
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
+import { compreiUm } from "../mesa/compras.ts";
 import { Depois } from "../mesa/Depois.tsx";
 import { SemContarAsCompras } from "../mesa/Efeitos.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
@@ -335,6 +336,12 @@ function DepoisDaSaida({
 				{quemVence} fica só na rodada e leva o pote de{" "}
 				<Valor>{mesa.pote}</Valor>.
 			</p>
+			{/* CONF-03: só quem comprou sabe, e uma sabotagem é segredo. */}
+			{vencedor === visao.eu &&
+				mesa.comprasReveladas === null &&
+				compreiUm(mesa, "BONUS_VITORIA") && (
+					<p>O seu bônus de vitória já está na conta, se ninguém o sabotou.</p>
+				)}
 			<Depois visao={visao} mesa={mesa} saldos={saldos} menos={[id]} />
 		</>
 	);
