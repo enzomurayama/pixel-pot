@@ -12,7 +12,7 @@ const visao = {
 const mesa = {
 	removidos: [{ id: "duda", apelido: "Duda", cor: "azul" as const }],
 };
-const rodada = { numero: 3, eliminados: [] };
+const rodada = { numero: 3, eliminados: [], compras: [] };
 
 describe("o ante de quem lê", () => {
 	const saldo = (campos: { saldo?: number; aposta?: number; fora?: boolean }) =>

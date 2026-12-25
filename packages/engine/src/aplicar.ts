@@ -1,12 +1,19 @@
 import { agir, esgotarTempo } from "./apostas.ts";
 import type { Comando, Contexto } from "./comandos.ts";
+import {
+	escolherCompra,
+	esgotarCompras,
+	fecharComprasSePronto,
+} from "./compras.ts";
 import { controlarPartida, sairDaSala } from "./controles.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
 import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
+import { emRodada } from "./mesa.ts";
 import { comecarJogo, novaPartida } from "./partida.ts";
 import {
 	assumirLideranca,
+	comPrazoDaPresenca,
 	comPresenca,
 	devolverTurno,
 	liberarLideranca,
@@ -31,25 +38,29 @@ export type Resultado =
 /**
  * Aplica um comando ao estado, sem efeitos colaterais (ARQ-02): o mesmo
  * estado, comando e contexto dão sempre o mesmo resultado, e o estado
- * recebido não muda. Cada comando aceito sobe a versao em 1, menos os que só
- * mexem na presença, e todos a atualizam (ARQ-09).
+ * recebido não muda. Todos atualizam a presença (ARQ-09), que pode fechar a
+ * fase de compras (INA-05). Cada comando aceito sobe a versao em 1, menos os
+ * que só mexem na presença.
  */
 export function aplicar(
 	estado: Estado,
 	comando: Comando,
 	contexto: Contexto,
 ): Resultado {
-	// CONF-04: recusa o comando feito sobre um estado que já mudou. O voto diz de
-	// qual votação é, e quem o confere é ela.
-	if (comando.tipo !== "VOTAR" && comando.versao !== estado.versao) {
+	// CONF-04: recusa o comando feito sobre um estado que já mudou. O voto e a
+	// compra dizem de qual votação ou fase são, e quem os confere é ela.
+	if (!TEM_ID.has(comando.tipo) && comando.versao !== estado.versao) {
 		return { ok: false, erro: "VERSAO_ANTIGA" };
 	}
 	const novo = executar(estado, comando, contexto);
 	if (typeof novo === "string") {
 		return { ok: false, erro: novo };
 	}
-	const depois = comPresenca(estado, novo, contexto);
-	if (soPresenca(estado, comando, contexto)) {
+	const { agora } = contexto;
+	const presente = comPresenca(estado, novo, contexto);
+	const pronto = fecharComprasSePronto(presente, agora);
+	const depois = comPrazoDaPresenca(pronto, agora);
+	if (pronto === presente && soPresenca(estado, comando, contexto)) {
 		return { ok: true, estado: depois, mudou: presencaMudou(estado, depois) };
 	}
 	return {
@@ -58,6 +69,13 @@ export function aplicar(
 		mudou: true,
 	};
 }
+
+/** Os comandos que valem com uma versao antiga, pelo id que levam (CONF-04). */
+const TEM_ID: ReadonlySet<Comando["tipo"]> = new Set([
+	"VOTAR",
+	"COMPRAR",
+	"NAO_COMPRAR",
+]);
 
 /** A regra de cada comando: o novo estado, ou o código do erro. */
 function executar(
@@ -76,6 +94,9 @@ function executar(
 			return comecarJogo(estado, comando, contexto);
 		case "SAIR_DA_SALA":
 			return sairDaSala(estado, comando, contexto);
+		case "COMPRAR":
+		case "NAO_COMPRAR":
+			return escolherCompra(estado, comando, contexto);
 		case "PASSAR":
 		case "COBRIR":
 		case "AUMENTAR":
@@ -100,7 +121,9 @@ function executar(
 		case "ASSUMIR_LIDERANCA":
 			return assumirLideranca(estado, comando, contexto);
 		case "TEMPO_ESGOTADO":
-			return devolverTurno(estado, contexto) ?? esgotarTempo(estado, contexto);
+			return estado.fase === "COMPRAS" && emRodada(estado)
+				? esgotarCompras(estado, contexto.agora)
+				: (devolverTurno(estado, contexto) ?? esgotarTempo(estado, contexto));
 		case "LIDER_OFFLINE":
 			return liberarLideranca(estado, contexto);
 		case "VERIFICAR_PRESENCA":

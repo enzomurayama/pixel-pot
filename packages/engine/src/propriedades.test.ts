@@ -1,5 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { prazoDoJogo } from "./alarme.ts";
+import { CATALOGO, precoDe } from "./aprimoramentos.ts";
+import { gastoEmCompras } from "./compras.ts";
 import {
 	type Estado,
 	esquemaEstado,
@@ -9,11 +12,11 @@ import {
 import { ativosDa, poteDa } from "./mesa.ts";
 import {
 	acoesDeAposta,
-	type PreviaDeAposta,
 	previaAbrirVotacao,
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
+	previaDasCompras,
 	previaDeclararVencedorDaPartida,
 	previaDeclararVencedores,
 	previaEliminar,
@@ -22,7 +25,13 @@ import {
 } from "./previas.ts";
 import { esquemaVisao } from "./protocolo/index.ts";
 import { jogar, roteiros } from "./teste-gerador.ts";
-import { aceito, type SemVersao } from "./teste-util.ts";
+import {
+	aceito,
+	comSaldos,
+	ordemDe,
+	partidaDe,
+	type SemVersao,
+} from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
 import { custoDaVotacao } from "./votacao.ts";
 
@@ -37,7 +46,8 @@ function dinheiroTotal({ lugares, rodada }: Mesa): number {
 /**
  * O que sai do jogo com o comando: o saldo de quem o líder elimina ou remove
  * (ELI-06, INA-04), ou de quem sai da sala (SALA-16), o custo da votação
- * (INA-02) e, se a rodada é anulada, o que quem já saiu dela pôs no pote.
+ * (INA-02), o preço da compra (APR-05) e, se a rodada é anulada, o que quem já
+ * saiu dela pôs no pote.
  */
 function tiradoDoJogo(
 	{ mesa, configuracao }: Estado,
@@ -53,6 +63,10 @@ function tiradoDoJogo(
 			return saldoDe(comando.idJogador);
 		case "ABRIR_VOTACAO":
 			return custoDaVotacao(configuracao);
+		case "COMPRAR": {
+			const comprado = CATALOGO.find(({ id }) => id === comando.aprimoramento);
+			return comprado ? precoDe(comprado, configuracao.valorMinimo) : 0;
+		}
 		case "ANULAR_RODADA":
 		case "DECLARAR_VENCEDOR_PARTIDA":
 			return (mesa?.rodada?.participantes ?? [])
@@ -72,7 +86,7 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 		return null;
 	}
 	const visao = visaoDoJogador(antes, comando.idJogador);
-	const soMinha = (previa: PreviaDeAposta | null | undefined) =>
+	const soMinha = (previa: { saldo: number } | null | undefined) =>
 		previa ? [{ id: comando.idJogador, saldo: previa.saldo }] : [];
 	switch (comando.tipo) {
 		case "COMECAR_JOGO":
@@ -85,6 +99,14 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 			return soMinha(acoesDeAposta(visao)?.maximo);
 		case "AUMENTAR":
 			return soMinha(previaAumentar(visao, comando.novoTotal));
+		case "COMPRAR":
+			return previaDasCompras(visao)
+				? soMinha(
+						previaDasCompras(visao)?.opcoes.find(
+							({ aprimoramento }) => aprimoramento.id === comando.aprimoramento,
+						),
+					)
+				: [];
 		case "ABRIR_VOTACAO":
 			return [
 				{
@@ -109,9 +131,117 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 	}
 }
 
+/** A escolha sorteada de um jogador: uma compra que cabe no saldo, ou nada. */
+function escolhaDe(
+	estado: Estado,
+	idJogador: string,
+	{ opcao, alvo }: { opcao: number; alvo: number },
+): SemVersao | null {
+	const visao = visaoDoJogador(estado, idJogador);
+	const previa = previaDasCompras(visao);
+	const compras = visao.mesa?.compras?.id ?? -1;
+	if (previa === null) {
+		return null;
+	}
+	const podem = previa.opcoes.filter(({ impedimento }) => impedimento === null);
+	const aprimoramento = podem[opcao % (podem.length + 1)]?.aprimoramento;
+	return aprimoramento === undefined
+		? { tipo: "NAO_COMPRAR", idJogador, compras }
+		: {
+				tipo: "COMPRAR",
+				idJogador,
+				compras,
+				aprimoramento: aprimoramento.id,
+				alvo:
+					aprimoramento.alvo === "UM_JOGADOR"
+						? (previa.alvos[alvo % previa.alvos.length] ?? null)
+						: null,
+			};
+}
+
+/** O que dá para fazer nas apostas das duas partidas, com o mesmo comando. */
+function comandosComuns(par: readonly [Estado, Estado]): SemVersao[] {
+	const possiveis = (estado: Estado): SemVersao[] => {
+		const { vez, votacao, participantes } = estado.mesa?.rodada ?? {};
+		if (votacao) {
+			const falta = votacao.eleitores.find(({ voto }) => voto === null);
+			const voto = { idJogador: falta?.id ?? "", votacao: votacao.id };
+			return [
+				{ tipo: "VOTAR", ...voto, sim: true },
+				{ tipo: "VOTAR", ...voto, sim: false },
+			];
+		}
+		const idJogador = vez ?? "";
+		const acoes = acoesDeAposta(visaoDoJogador(estado, idJogador));
+		const abre = (participantes ?? []).filter(
+			({ id }) =>
+				previaAbrirVotacao(visaoDoJogador(estado, id))?.impedimento === null,
+		);
+		return [
+			...(acoes?.passar ? [{ tipo: "PASSAR", idJogador } as const] : []),
+			...(acoes?.cobrir ? [{ tipo: "COBRIR", idJogador } as const] : []),
+			...(acoes?.aumentar
+				? [
+						{
+							tipo: "AUMENTAR",
+							idJogador,
+							novoTotal: acoes.aumentar.minimo,
+						} as const,
+					]
+				: []),
+			{ tipo: "SAIR", idJogador },
+			...abre.map(
+				({ id }) => ({ tipo: "ABRIR_VOTACAO", idJogador: id }) as const,
+			),
+			{ tipo: "ELIMINAR_JOGADOR", idJogador: "j1", jogador: idJogador },
+		];
+	};
+	const daOutra = possiveis(par[1]).map((comando) => JSON.stringify(comando));
+	return possiveis(par[0]).filter((comando) =>
+		daOutra.includes(JSON.stringify(comando)),
+	);
+}
+
+/** As apostas fecharam, ou a rodada acabou: as compras já não são segredo. */
+function revelou(fase: Estado["fase"], mesa: Estado["mesa"]): boolean {
+	return fase !== "APOSTAS" || mesa?.ultimaRodada != null;
+}
+
+/**
+ * O que o jogador gastou em compras sem quem manda o comando saber (APR-09): a
+ * prévia mostra o saldo dele de antes delas (CONF-03).
+ */
+function gastoSecreto(antes: Estado, comando: SemVersao, id: string): number {
+	const revelado = antes.fase !== "COMPRAS" && antes.fase !== "APOSTAS";
+	const doProprio = "idJogador" in comando && comando.idJogador === id;
+	// O saldo de quem o líder elimina vai a 0 de qualquer jeito.
+	const eliminado =
+		(comando.tipo === "ELIMINAR_JOGADOR" && comando.jogador === id) ||
+		antes.mesa?.lugares.some((lugar) => lugar.id === id && lugar.eliminado);
+	return revelado || doProprio || eliminado ? 0 : gastoEmCompras(antes, id);
+}
+
+/**
+ * Alguém com uma compra secreta foi eliminado, ou deixou de vencer pelo maior
+ * saldo: isso a prévia não prevê (CONF-03).
+ */
+function surpresaDasCompras(
+	antes: Estado,
+	comando: SemVersao,
+	depois: Estado,
+): boolean {
+	const { ultimaRodada } = depois.mesa ?? {};
+	const acabou = ultimaRodada?.numero === antes.mesa?.rodada?.numero;
+	return (
+		acabou &&
+		(ultimaRodada?.eliminados.some((id) => gastoSecreto(antes, comando, id)) ??
+			false)
+	);
+}
+
 describe("propriedades de uma partida qualquer", () => {
-	it("o dinheiro total de cada partida é constante, com o que sai do jogo e o custo das votações", () => {
-		fc.assert(
+	it("o dinheiro total de cada partida é constante, com o que sai do jogo e o custo das votações e das compras", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				let saiu = 0;
@@ -132,8 +262,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("APO-09: enquanto há rodada, há dois ativos ou mais, e a vez é de um deles", () => {
-		fc.assert(
+	it("APO-09: enquanto há rodada, há dois ativos ou mais, e a vez é de um deles", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				for (const { mesa, fase, jogadores } of jogar(roteiro).estados) {
 					if (mesa?.rodada) {
@@ -154,8 +284,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("ELI-03: só se elimina alguém pelo saldo abaixo do mínimo ou pelo líder", () => {
-		fc.assert(
+	it("ELI-03: só se elimina alguém pelo saldo abaixo do mínimo ou pelo líder", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ comando }, i) => {
@@ -175,8 +305,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("APR-07: nenhum saldo fica negativo", () => {
-		fc.assert(
+	it("APR-07: nenhum saldo fica negativo", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				for (const { mesa } of jogar(roteiro).estados) {
 					for (const { saldo } of mesa?.lugares ?? []) {
@@ -187,8 +317,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("ARQ-02: a mesma semente com os mesmos comandos dá o mesmo estado", () => {
-		fc.assert(
+	it("ARQ-02: a mesma semente com os mesmos comandos dá o mesmo estado", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				const repetido = aplicados.reduce(
@@ -200,15 +330,14 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("INA-01: há um prazo aberto nas apostas, e só nelas", () => {
-		fc.assert(
+	it("INA-01: há um prazo aberto nas compras e nas apostas, e só nelas", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ contexto }, i) => {
 					const estado = estados[i + 1] as Estado;
-					const { votacao, prazo } = estado.mesa?.rodada ?? {};
-					const doJogo = votacao?.prazo ?? prazo ?? null;
-					if (estado.fase === "APOSTAS") {
+					const doJogo = prazoDoJogo(estado.mesa?.rodada);
+					if (estado.fase === "COMPRAS" || estado.fase === "APOSTAS") {
 						expect(doJogo).toBeGreaterThan(contexto.agora);
 					} else {
 						expect(doJogo).toBeNull();
@@ -218,8 +347,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("INA-05: o turno de quem está desconectado tem no máximo 10 s, e o de quem está conectado, o prazo original", () => {
-		fc.assert(
+	it("INA-05: o turno de quem está desconectado tem no máximo 10 s, e o de quem está conectado, o prazo original", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ contexto: { agora, conectados } }, i) => {
@@ -239,8 +368,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("CONF-04: só os comandos de presença não sobem a versao, e eles não mexem no jogo", () => {
-		fc.assert(
+	it("CONF-04: só os comandos de presença não sobem a versao, e eles não mexem no jogo", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				const semPresenca = ({ mesa, fase, idLider }: Estado) => ({
@@ -269,8 +398,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("LID-02: a liderança só fica livre 2 min depois de o líder cair, e só com ele fora", () => {
-		fc.assert(
+	it("LID-02: a liderança só fica livre 2 min depois de o líder cair, e só com ele fora", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ contexto }, i) => {
@@ -288,8 +417,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("SALA-16: o líder é sempre alguém da sala", () => {
-		fc.assert(
+	it("SALA-16: o líder é sempre alguém da sala", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				for (const { idLider, jogadores } of jogar(roteiro).estados.slice(1)) {
 					expect(jogadores.map(({ id }) => id)).toContain(idLider);
@@ -298,8 +427,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("INA-04: todo id da mesa tem apelido, também depois de uma remoção", () => {
-		fc.assert(
+	it("INA-04: todo id da mesa tem apelido, também depois de uma remoção", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				for (const { mesa, jogadores } of jogar(roteiro).estados) {
 					const nomes = [...jogadores, ...(mesa?.removidos ?? [])].map(
@@ -310,6 +439,10 @@ describe("propriedades de uma partida qualquer", () => {
 							...(mesa?.lugares ?? []).map(({ id }) => id),
 							...(mesa?.ultimaRodada?.recebidos ?? []).map(({ id }) => id),
 							...(mesa?.ultimaRodada?.eliminados ?? []),
+							...(mesa?.ultimaRodada?.compras ?? []).flatMap(
+								({ comprador, alvo }) =>
+									alvo === null ? [comprador] : [comprador, alvo],
+							),
 							...(mesa?.vencedores ?? []),
 						]),
 					);
@@ -318,8 +451,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("CONF-03: cada prévia bate com o saldo depois do comando", () => {
-		fc.assert(
+	it("CONF-03: cada prévia bate com o saldo depois do comando, sem contar as compras secretas dos outros", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ comando }, i) => {
@@ -332,10 +465,18 @@ describe("propriedades de uma partida qualquer", () => {
 					const acabouVotacao =
 						ultimaVotacao?.resultado === "PASSOU" &&
 						ultimaVotacao.id !== antes?.mesa?.ultimaVotacao?.id;
-					if (depois && previa && !acabouVotacao) {
+					if (
+						depois &&
+						previa &&
+						!acabouVotacao &&
+						!surpresaDasCompras(antes, comando, depois)
+					) {
 						expect(previa).not.toEqual([]);
 						for (const { id, saldo } of previa) {
-							expect(saldosDaMesa(depois)).toContainEqual({ id, saldo });
+							expect(saldosDaMesa(depois)).toContainEqual({
+								id,
+								saldo: saldo - gastoSecreto(antes, comando, id),
+							});
 						}
 					}
 				});
@@ -361,6 +502,7 @@ describe("propriedades de uma partida qualquer", () => {
 			"AUMENTAR",
 			"COBRIR",
 			"COMECAR_JOGO",
+			"COMPRAR",
 			"CONFIGURAR_SALA",
 			"DECLARAR_VENCEDORES",
 			"DECLARAR_VENCEDOR_PARTIDA",
@@ -369,6 +511,7 @@ describe("propriedades de uma partida qualquer", () => {
 			"INICIAR_RODADA_REAL",
 			"LIDER_OFFLINE",
 			"MAXIMO",
+			"NAO_COMPRAR",
 			"NOVA_PARTIDA",
 			"PASSAR",
 			"PASSAR_LIDERANCA",
@@ -382,8 +525,75 @@ describe("propriedades de uma partida qualquer", () => {
 		]);
 	});
 
-	it("INA-02: com uma votação aberta, o turno do alvo está pausado, e só passa a maioria", () => {
-		fc.assert(
+	it("APR-09: duas partidas que só diferem nas compras alheias dão a mesma visão até a revelação, menos o teto", async () => {
+		const TODOS = CATALOGO.map(({ id }) => id);
+		const escolha = fc.record({ opcao: fc.nat(), alvo: fc.nat() });
+		await fc.assert(
+			fc.property(
+				fc.record({
+					saldos: fc.array(fc.integer({ min: 12, max: 90 }), {
+						minLength: 2,
+						maxLength: 6,
+					}),
+					quemVe: fc.nat(),
+					// Uma compra para cada partida; a de quem vê é a primeira nas duas.
+					escolhas: fc.array(fc.tuple(escolha, escolha), {
+						minLength: 6,
+						maxLength: 6,
+					}),
+					acoes: fc.array(fc.nat(), { maxLength: 15 }),
+				}),
+				({ saldos, quemVe, escolhas, acoes }) => {
+					// Se ninguém tem saldo para nada, a fase já fecha aqui.
+					const inicio = aceito(
+						comSaldos(
+							partidaDe(saldos.length, { aprimoramentos: TODOS }),
+							...saldos,
+						),
+						{ tipo: "VERIFICAR_PRESENCA" },
+					);
+					const ordem = ordemDe(inicio);
+					const eu = ordem[quemVe % ordem.length] ?? "";
+					let par: [Estado, Estado] = [inicio, inicio];
+					const conferir = () => {
+						const [uma, outra] = par.map((estado) => {
+							const { mesa, ...visao } = visaoDoJogador(estado, eu);
+							return { ...visao, mesa: { ...mesa, teto: 0 } };
+						});
+						expect(uma).toEqual(outra);
+					};
+					ordem.forEach((id, i) => {
+						const daVez = escolhas[i] ?? escolhas[0];
+						const mandar = (estado: Estado, qual: 0 | 1) => {
+							const comando = escolhaDe(
+								estado,
+								id,
+								daVez?.[id === eu ? 0 : qual] ?? { opcao: 0, alvo: 0 },
+							);
+							return comando === null ? estado : aceito(estado, comando);
+						};
+						par = [mandar(par[0], 0), mandar(par[1], 1)];
+						conferir();
+					});
+					for (const acao of acoes) {
+						const comuns = comandosComuns(par);
+						const comando = comuns[acao % comuns.length];
+						if (comando === undefined) {
+							return;
+						}
+						par = [aceito(par[0], comando), aceito(par[1], comando)];
+						if (par.some(({ fase, mesa }) => revelou(fase, mesa))) {
+							return;
+						}
+						conferir();
+					}
+				},
+			),
+		);
+	});
+
+	it("INA-02: com uma votação aberta, o turno do alvo está pausado, e só passa a maioria", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				aplicados.forEach(({ comando }, i) => {
@@ -412,8 +622,8 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("ARQ-12: todo estado e toda visão passam nos esquemas", () => {
-		fc.assert(
+	it("ARQ-12: todo estado e toda visão passam nos esquemas", async () => {
+		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados } = jogar(roteiro);
 				for (const estado of estados) {

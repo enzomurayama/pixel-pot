@@ -4,6 +4,8 @@ import { esquemaConfiguracao } from "../configuracao.ts";
 import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
 import {
+	esquemaCompra,
+	esquemaCompraRevelada,
 	esquemaResultadoRodada,
 	esquemaResultadoVotacao,
 	FASES,
@@ -17,7 +19,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 14;
+export const VERSAO_PROTOCOLO = 15;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -66,6 +68,16 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),
 	z.object({ tipo: z.literal("SAIR_DA_SALA") }),
+	z.object({
+		tipo: z.literal("COMPRAR"),
+		compras: z.number().int().nonnegative(),
+		aprimoramento: z.string(),
+		alvo: z.string().nullable(),
+	}),
+	z.object({
+		tipo: z.literal("NAO_COMPRAR"),
+		compras: z.number().int().nonnegative(),
+	}),
 	z.object({ tipo: z.literal("PASSAR") }),
 	z.object({ tipo: z.literal("COBRIR") }),
 	z.object({ tipo: z.literal("AUMENTAR"), novoTotal: z.number() }),
@@ -154,6 +166,11 @@ const codigosErro = [
 	"VOTACAO_ENCERRADA",
 	"NAO_E_ELEITOR",
 	"VOTO_JA_DADO",
+	"COMPRAS_ENCERRADAS",
+	"JA_ESCOLHEU",
+	"APRIMORAMENTO_INDISPONIVEL",
+	"SALDO_NAO_COBRE_COMPRA",
+	"ALVO_INVALIDO",
 	"JOGADOR_FORA_DA_PARTIDA",
 	"JOGADOR_FORA_DA_SALA",
 	"LIDER_NAO_SE_REMOVE",
@@ -191,6 +208,22 @@ const esquemaVisaoMesa = z.object({
 	),
 	ordem: z.array(z.string()),
 	pote: z.number(),
+	compras: z
+		.object({
+			id: z.number().int().nonnegative(),
+			prazo: z.number(),
+			escolheram: z.array(z.string()),
+		})
+		.nullable(),
+	minhaCompra: esquemaCompra.nullable(),
+	comprasReveladas: z.array(esquemaCompraRevelada).nullable(),
+	efeitosACumprir: z.array(
+		z.object({
+			aprimoramento: z.string(),
+			compradores: z.array(z.string()),
+			alvo: z.string().nullable(),
+		}),
+	),
 	vez: z.string().nullable(),
 	prazo: z.number().nullable(),
 	votacao: z

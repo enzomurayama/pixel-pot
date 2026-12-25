@@ -1,3 +1,4 @@
+import { aprimoramentosAtivos } from "./aprimoramentos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type {
 	Estado,
@@ -36,48 +37,84 @@ export function ativosDa({ participantes }: Rodada): Participante[] {
 }
 
 /**
- * O começo de toda rodada: cobra o ante de cada um da ordem (APO-11), zera
- * as apostas, calcula o teto (APO-07) e dá a vez ao primeiro (ORD-03), com o
- * tempo do turno contando (INA-01). Quem
- * está na ordem sempre consegue pagar: o saldo inicial é maior que o valor
- * mínimo (SALA-05). Sem aprimoramentos ativos, a rodada começa direto nas
- * apostas (PERS-08).
+ * O começo de toda rodada: cobra o ante de cada um da ordem (APO-11), zera as
+ * apostas e abre a fase de compras (APR-04) ou, sem aprimoramentos ativos, a
+ * de apostas (PERS-08). Quem está na ordem sempre consegue pagar: o saldo
+ * inicial é maior que o valor mínimo (SALA-05).
  */
 export function comecarRodada(
+	{ configuracao, versao }: Pick<Estado, "configuracao" | "versao">,
 	lugares: readonly Lugar[],
 	ordem: readonly IdJogador[],
 	numero: number,
-	configuracao: Configuracao,
 	agora: number,
-): { lugares: Lugar[]; rodada: Rodada } {
+): { fase: "COMPRAS" | "APOSTAS"; lugares: Lugar[]; rodada: Rodada } {
 	const { valorMinimo } = configuracao;
-	const prazo = prazoDoTurno(configuracao, agora);
 	const pagos = lugares.map((lugar) =>
 		ordem.includes(lugar.id)
 			? { ...lugar, saldo: lugar.saldo - valorMinimo }
 			: lugar,
 	);
+	const rodada: Rodada = {
+		numero,
+		participantes: ordem.map((id) => ({
+			id,
+			ante: valorMinimo,
+			aposta: 0,
+			saiu: false,
+			agiu: false,
+		})),
+		compras: null,
+		teto: 0,
+		vez: null,
+		prazo: null,
+		prazoOriginal: null,
+		votacao: null,
+		votacaoFeita: false,
+	};
+	if (aprimoramentosAtivos(configuracao).length === 0) {
+		return {
+			fase: "APOSTAS",
+			lugares: pagos,
+			rodada: comApostasAbertas(rodada, pagos, configuracao, agora),
+		};
+	}
 	return {
+		fase: "COMPRAS",
 		lugares: pagos,
 		rodada: {
-			numero,
-			participantes: ordem.map((id) => ({
-				id,
-				ante: valorMinimo,
-				aposta: 0,
-				saiu: false,
-				agiu: false,
-			})),
-			// APO-07: a menor pilha entre os ativos, fixa durante a fase.
-			teto: Math.min(
-				...pagos.filter(({ id }) => ordem.includes(id)).map((l) => l.saldo),
-			),
-			vez: ordem[0] ?? null,
-			prazo,
-			prazoOriginal: prazo,
-			votacao: null,
-			votacaoFeita: false,
+			...rodada,
+			compras: {
+				// Começar uma rodada sempre sobe a versão: o número não se repete.
+				id: versao,
+				prazo: prazoDoTurno(configuracao, agora),
+				escolhas: [],
+			},
 		},
+	};
+}
+
+/**
+ * O começo das apostas: calcula o teto (APO-07) e dá a vez ao primeiro que
+ * continua na rodada (ORD-03), com o tempo do turno contando (INA-01).
+ */
+export function comApostasAbertas(
+	rodada: Rodada,
+	lugares: readonly Lugar[],
+	configuracao: Configuracao,
+	agora: number,
+): Rodada {
+	const ativos = ativosDa(rodada).map(({ id }) => id);
+	const prazo = prazoDoTurno(configuracao, agora);
+	return {
+		...rodada,
+		// APO-07: a menor pilha entre os ativos, fixa durante a fase.
+		teto: Math.min(
+			...lugares.filter(({ id }) => ativos.includes(id)).map((l) => l.saldo),
+		),
+		vez: ativos[0] ?? null,
+		prazo,
+		prazoOriginal: prazo,
 	};
 }
 

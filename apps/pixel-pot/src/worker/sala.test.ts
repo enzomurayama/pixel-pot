@@ -357,7 +357,11 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 });
 
 /** Dois jogadores sentados, com o líder primeiro, e o jogo começado. */
-async function partidaComDois(idSala: string) {
+async function partidaComDois(
+	idSala: string,
+	/** Os ligados na sala: com algum, a rodada começa pelas compras. */
+	aprimoramentos: string[] = [],
+) {
 	const enzo = await conectar(idSala);
 	await visaoDe(enzo);
 	enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
@@ -369,7 +373,15 @@ async function partidaComDois(idSala: string) {
 	const deAna = await sessaoDe(ana);
 	await visaoDe(ana);
 	await visaoDe(enzo);
-	enzo.comando(2, { tipo: "COMECAR_JOGO" });
+	if (aprimoramentos.length > 0) {
+		const configuracao = { ...CONFIGURACAO_PADRAO, aprimoramentos };
+		enzo.comando(2, { tipo: "CONFIGURAR_SALA", configuracao });
+		await visaoDe(enzo);
+		const { versao } = await visaoDe(ana);
+		enzo.comando(versao, { tipo: "COMECAR_JOGO" });
+	} else {
+		enzo.comando(2, { tipo: "COMECAR_JOGO" });
+	}
 	return { enzo, ana, tokens: { enzo: deEnzo, ana: deAna } };
 }
 
@@ -1437,6 +1449,68 @@ describe("ARQ-08 o alarme único da sala", () => {
 
 		expect(await dispararAlarme(idSala)).toBe(agora + 10_000);
 		expect((await visaoDe(outro)).mesa).toMatchObject({ rodada: 2 });
+	});
+
+	it("INA-05 e CONF-04: a verificação do alarme nota a queda de quem faltava escolher e fecha a fase de compras", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala, ["seguro"]);
+		const { mesa, versao } = await visaoDe(enzo);
+		const { eu: idAna } = await visaoDe(ana);
+		const compras = mesa?.compras?.id ?? -1;
+		enzo.comando(versao, { tipo: "NAO_COMPRAR", compras });
+		expect((await visaoDe(enzo)).fase).toBe("COMPRAS");
+		await visaoDe(ana);
+
+		// O celular de Ana parou de dar sinal, sem fechar a conexão (ARQ-09).
+		await runInDurableObject(await stubDa(idSala), (sala: Sala) => {
+			vi.spyOn(sala, "ultimoSinal").mockImplementation((conexao) =>
+				conexao.state?.idJogador === idAna ? 0 : Date.now(),
+			);
+		});
+		expect(await tipoDoAlarme(idSala)).toBe("VERIFICAR_PRESENCA");
+		const agora = await dispararAlarme(idSala);
+
+		for (const cliente of [enzo, ana]) {
+			const depois = await visaoDe(cliente);
+			expect(depois).toMatchObject({
+				fase: "APOSTAS",
+				versao: versao + 2,
+				mesa: { compras: null },
+			});
+			expect(depois.mesa?.prazo).toBeGreaterThanOrEqual(agora + 10_000);
+		}
+		// Ao contrário das outras mudanças de presença, conta como um comando.
+		expect((await logDa(idSala)).at(-1)).toBe("VERIFICAR_PRESENCA");
+	});
+
+	it("INA-01: o alarme do prazo fecha a fase de compras, e quem não escolheu não compra", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await partidaComDois(idSala, ["seguro"]);
+		const { mesa, versao } = await visaoDe(enzo);
+		await visaoDe(ana);
+		await comPingEmDia(idSala);
+		const compras = mesa?.compras?.id ?? -1;
+		enzo.comando(versao, {
+			tipo: "COMPRAR",
+			compras,
+			aprimoramento: "seguro",
+			alvo: null,
+		});
+		await visaoDe(enzo);
+		await visaoDe(ana);
+
+		const agora = await dispararAte(idSala, "TEMPO_ESGOTADO");
+
+		expect(agora).toBe(mesa?.compras?.prazo);
+		const minhaCompra = { aprimoramento: "seguro", alvo: null };
+		expect(await visaoDe(enzo)).toMatchObject({
+			fase: "APOSTAS",
+			mesa: { prazo: agora + 60_000, minhaCompra },
+		});
+		expect(await visaoDe(ana)).toMatchObject({
+			fase: "APOSTAS",
+			mesa: { prazo: agora + 60_000, minhaCompra: null },
+		});
 	});
 
 	it("INA-05 e CONF-04: quem volta a tempo recupera o turno, e a versao de antes da queda ainda vale", async () => {

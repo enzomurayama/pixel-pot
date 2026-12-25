@@ -19,7 +19,10 @@ export const AUSENCIA_DO_LIDER = 120_000;
 /** ARQ-09: de quanto em quanto tempo a presença é verificada, em ms. */
 const INTERVALO_VERIFICACAO = 30_000;
 
-/** Atualiza a presença depois de um comando; `antes` é o estado de antes dele. */
+/**
+ * Atualiza a presença depois de um comando; `antes` é o estado de antes dele. O
+ * prazo do turno vem depois, no `comPrazoDaPresenca`.
+ */
 export function comPresenca(
 	antes: Estado,
 	estado: Estado,
@@ -29,13 +32,12 @@ export function comPresenca(
 	const conectados = estado.jogadores
 		.map(({ id }) => id)
 		.filter((id) => comConexao.includes(id));
-	const depois: Estado = {
+	return {
 		...estado,
 		conectados,
 		ausenciaDoLider: ausenciaDoLider(antes, estado, conectados, agora),
 		verificacao: conectados.length > 0 ? agora + INTERVALO_VERIFICACAO : null,
 	};
-	return emRodada(depois) ? comPrazoDaPresenca(depois, agora) : depois;
 }
 
 function ausenciaDoLider(
@@ -56,7 +58,10 @@ function ausenciaDoLider(
  * INA-05: quem está desconectado tem no máximo mais 10 s, e quem volta antes
  * de eles acabarem recupera o prazo original.
  */
-function comPrazoDaPresenca(estado: EstadoEmRodada, agora: number): Estado {
+export function comPrazoDaPresenca(estado: Estado, agora: number): Estado {
+	if (!emRodada(estado)) {
+		return estado;
+	}
 	const { vez, prazo, prazoOriginal } = estado.mesa.rodada;
 	// Com uma votação aberta, o turno está pausado; ela o devolve ao acabar.
 	if (vez === null || prazo === null || agora >= prazo) {
