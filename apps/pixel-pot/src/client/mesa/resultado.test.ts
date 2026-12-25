@@ -19,7 +19,12 @@ describe("o ante de quem lê", () => {
 		saldoComOAnte(
 			{
 				eu: "beto",
-				configuracao: { valorMinimo: 10, saldoInicial: 500, tempoTurno: 60 },
+				configuracao: {
+					valorMinimo: 10,
+					saldoInicial: 500,
+					tempoTurno: 60,
+					custoVotacao: 5,
+				},
 			},
 			{
 				lugares: [

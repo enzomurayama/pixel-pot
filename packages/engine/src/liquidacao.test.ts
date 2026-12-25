@@ -483,6 +483,9 @@ describe("ARQ-07 a visão no FIM", () => {
 			pote: 0,
 			vez: null,
 			prazo: null,
+			votacao: null,
+			votacaoFeita: false,
+			ultimaVotacao: null,
 			teto: 0,
 			maiorAposta: 0,
 			ultimaRodada: {

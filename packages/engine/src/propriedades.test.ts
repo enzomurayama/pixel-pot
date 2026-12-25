@@ -11,6 +11,7 @@ import { proximoPrazo } from "./prazos.ts";
 import {
 	acoesDeAposta,
 	type PreviaDeAposta,
+	previaAbrirVotacao,
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
@@ -24,6 +25,7 @@ import { esquemaVisao } from "./protocolo/index.ts";
 import { jogar, roteiros } from "./teste-gerador.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
+import { custoDaVotacao } from "./votacao.ts";
 
 /** Todo o dinheiro da partida: os saldos e o pote. */
 function dinheiroTotal({ lugares, rodada }: Mesa): number {
@@ -35,10 +37,13 @@ function dinheiroTotal({ lugares, rodada }: Mesa): number {
 
 /**
  * O que sai do jogo com o comando: o saldo de quem o líder elimina ou remove
- * (ELI-06, INA-04), ou de quem sai da sala (SALA-16), e, se a rodada é anulada,
- * o que quem já saiu dela pôs no pote.
+ * (ELI-06, INA-04), ou de quem sai da sala (SALA-16), o custo da votação
+ * (INA-02) e, se a rodada é anulada, o que quem já saiu dela pôs no pote.
  */
-function tiradoDoJogo({ mesa }: Estado, comando: SemVersao): number {
+function tiradoDoJogo(
+	{ mesa, configuracao }: Estado,
+	comando: SemVersao,
+): number {
 	const saldoDe = (jogador: string) =>
 		mesa?.lugares.find(({ id }) => id === jogador)?.saldo ?? 0;
 	switch (comando.tipo) {
@@ -47,6 +52,8 @@ function tiradoDoJogo({ mesa }: Estado, comando: SemVersao): number {
 			return saldoDe(comando.jogador);
 		case "SAIR_DA_SALA":
 			return saldoDe(comando.idJogador);
+		case "ABRIR_VOTACAO":
+			return custoDaVotacao(configuracao);
 		case "ANULAR_RODADA":
 		case "DECLARAR_VENCEDOR_PARTIDA":
 			return (mesa?.rodada?.participantes ?? [])
@@ -79,6 +86,13 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 			return soMinha(acoesDeAposta(visao)?.maximo);
 		case "AUMENTAR":
 			return soMinha(previaAumentar(visao, comando.novoTotal));
+		case "ABRIR_VOTACAO":
+			return [
+				{
+					id: comando.idJogador,
+					saldo: previaAbrirVotacao(visao)?.saldo ?? Number.NaN,
+				},
+			];
 		case "DECLARAR_VENCEDORES":
 			return previaDeclararVencedores(visao, comando.vencedores);
 		case "ANULAR_RODADA":
@@ -97,7 +111,7 @@ function previaDe(antes: Estado, comando: SemVersao): SaldoPrevisto[] | null {
 }
 
 describe("propriedades de uma partida qualquer", () => {
-	it("o dinheiro total de cada partida é constante, com o que o líder tira do jogo", () => {
+	it("o dinheiro total de cada partida é constante, com o que sai do jogo e o custo das votações", () => {
 		fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
@@ -242,7 +256,13 @@ describe("propriedades de uma partida qualquer", () => {
 					const antes = estados[i];
 					const depois = estados[i + 1];
 					const previa = antes && previaDe(antes, comando);
-					if (depois && previa) {
+					// Os votos são secretos: a prévia não sabe se o comando acaba a
+					// votação, por abri-la com um só eleitor ou por tirar o último.
+					const { ultimaVotacao } = depois?.mesa ?? {};
+					const acabouVotacao =
+						ultimaVotacao?.resultado === "PASSOU" &&
+						ultimaVotacao.id !== antes?.mesa?.ultimaVotacao?.id;
+					if (depois && previa && !acabouVotacao) {
 						expect(previa).not.toEqual([]);
 						for (const { id, saldo } of previa) {
 							expect(saldosDaMesa(depois)).toContainEqual({ id, saldo });
@@ -265,6 +285,7 @@ describe("propriedades de uma partida qualquer", () => {
 		}
 
 		expect([...vistos].sort()).toEqual([
+			"ABRIR_VOTACAO",
 			"ANULAR_RODADA",
 			"AUMENTAR",
 			"COBRIR",
@@ -284,7 +305,38 @@ describe("propriedades de uma partida qualquer", () => {
 			"SAIR_DA_SALA",
 			"TEMPO_ESGOTADO",
 			"TROCAR_APELIDO",
+			"VOTAR",
 		]);
+	});
+
+	it("INA-02: com uma votação aberta, o turno do alvo está pausado, e só passa a maioria", () => {
+		fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach(({ comando }, i) => {
+					const antes = estados[i]?.mesa?.rodada?.votacao;
+					const { mesa } = estados[i + 1] as Estado;
+					const aberta = mesa?.rodada?.votacao;
+					if (aberta) {
+						expect(mesa.rodada).toMatchObject({
+							vez: aberta.alvo,
+							prazo: null,
+							votacaoFeita: true,
+						});
+					}
+					if (antes && comando.tipo === "VOTAR" && !aberta) {
+						const sims = antes.eleitores.filter(({ voto }) => voto).length;
+						const total = sims + (comando.sim ? 1 : 0);
+						expect(mesa?.ultimaVotacao).toEqual({
+							id: antes.id,
+							alvo: antes.alvo,
+							resultado:
+								total > antes.eleitores.length / 2 ? "PASSOU" : "FALHOU",
+						});
+					}
+				});
+			}),
+		);
 	});
 
 	it("ARQ-12: todo estado e toda visão passam nos esquemas", () => {

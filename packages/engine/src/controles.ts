@@ -4,6 +4,7 @@ import type { Estado, IdJogador, Jogador } from "./estado.ts";
 import { devolucoesDa, liquidar } from "./liquidacao.ts";
 import { emRodada } from "./mesa.ts";
 import { sairDaRodada } from "./rodada.ts";
+import { tirarEleitor } from "./votacao.ts";
 
 type ComandoDeControle = Extract<
 	Comando,
@@ -56,11 +57,12 @@ function eliminar(
 	const lugares = estado.mesa.lugares.map((lugar) =>
 		lugar.id === jogador ? { ...lugar, saldo: 0, eliminado: true } : lugar,
 	);
-	return sairDaRodada(
+	const depois = sairDaRodada(
 		{ ...estado, mesa: { ...estado.mesa, lugares } },
 		jogador,
 		agora,
 	);
+	return tirarEleitor(depois, jogador, agora);
 }
 
 /** ELI-07: a rodada em andamento é anulada antes, e a partida acaba. */
@@ -144,7 +146,9 @@ function tirarDaSala(estado: Estado, quem: Jogador, agora: number): Estado {
 			removidos: [...mesa.removidos, quem],
 		},
 	};
-	return emRodada(semEle) ? sairDaRodada(semEle, quem.id, agora) : semEle;
+	return emRodada(semEle)
+		? tirarEleitor(sairDaRodada(semEle, quem.id, agora), quem.id, agora)
+		: semEle;
 }
 
 /** LID-03: só para quem está na sala e conectado, ativo ou eliminado. */

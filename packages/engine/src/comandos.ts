@@ -19,6 +19,13 @@ export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "AUMENTAR"; novoTotal: number }
 	| { tipo: "MAXIMO" }
 	| { tipo: "SAIR" }
+	/** Contra o jogador da vez (INA-02). */
+	| { tipo: "ABRIR_VOTACAO" }
+	/**
+	 * Diz de qual votação é, e vale enquanto ela estiver aberta, mesmo com uma
+	 * versao antiga (CONF-04).
+	 */
+	| { tipo: "VOTAR"; votacao: number; sim: boolean }
 	| { tipo: "INICIAR_RODADA_REAL" }
 	/** Mais de um é um empate (VEN-04). */
 	| { tipo: "DECLARAR_VENCEDORES"; vencedores: readonly IdJogador[] }

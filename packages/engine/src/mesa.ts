@@ -5,6 +5,7 @@ import type {
 	Lugar,
 	Mesa,
 	Participante,
+	ResultadoVotacao,
 	Rodada,
 } from "./estado.ts";
 import { prazoDoTurno } from "./prazos.ts";
@@ -72,8 +73,25 @@ export function comecarRodada(
 			),
 			vez: ordem[0] ?? null,
 			prazo: prazoDoTurno(configuracao, agora),
+			votacao: null,
+			votacaoFeita: false,
 		},
 	};
+}
+
+/** Fecha a votação aberta, se houver, e guarda o resultado (INA-02). */
+export function comVotacaoEncerrada<M extends EstadoEmRodada["mesa"]>(
+	mesa: M,
+	resultado: ResultadoVotacao["resultado"],
+): M {
+	const { votacao } = mesa.rodada;
+	return votacao === null
+		? mesa
+		: {
+				...mesa,
+				rodada: { ...mesa.rodada, votacao: null },
+				ultimaVotacao: { id: votacao.id, alvo: votacao.alvo, resultado },
+			};
 }
 
 /** Muda um participante da rodada. */

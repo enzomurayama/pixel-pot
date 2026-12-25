@@ -26,6 +26,7 @@ export {
 	MAXIMO_JOGADORES,
 	MINIMO_CONECTADOS,
 	type ResultadoRodada,
+	type ResultadoVotacao,
 	TAMANHO_MAXIMO_APELIDO,
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
@@ -35,8 +36,10 @@ export {
 	type AcoesDeAposta,
 	acoesDeAposta,
 	type PreviaDaSaida,
+	type PreviaDaVotacao,
 	type PreviaDeAposta,
 	type PreviaDeSair,
+	previaAbrirVotacao,
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
@@ -64,5 +67,7 @@ export {
 	type VisaoJogador,
 	type VisaoLugar,
 	type VisaoMesa,
+	type VisaoVotacao,
 	visaoDoJogador,
 } from "./visao.ts";
+export type { ImpedimentoDaVotacao } from "./votacao.ts";

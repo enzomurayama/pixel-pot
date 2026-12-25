@@ -1,14 +1,16 @@
 import { CONFIGURACAO_PADRAO } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
+	type Campos,
 	faixaDo,
 	formularioDe,
-	lerCampos,
+	lerCampos as lerCom,
 	mudarCampo,
 } from "./configuracao.ts";
 
 const inicial = formularioDe(CONFIGURACAO_PADRAO);
 const padrao = inicial.campos;
+const lerCampos = (campos: Campos) => lerCom(campos, CONFIGURACAO_PADRAO);
 
 describe("SALA-15 formulário da configuração", () => {
 	it("começa com a configuração da sala, e a lê de volta", () => {
@@ -16,6 +18,13 @@ describe("SALA-15 formulário da configuração", () => {
 			configuracao: CONFIGURACAO_PADRAO,
 			comErro: new Set(),
 			saldoCurto: false,
+		});
+	});
+
+	it("SALA-10: mantém o custo da votação que já está na sala", () => {
+		expect(lerCom(padrao, { custoVotacao: 7 }).configuracao).toEqual({
+			...CONFIGURACAO_PADRAO,
+			custoVotacao: 7,
 		});
 	});
 

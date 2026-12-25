@@ -118,6 +118,15 @@ Apostar até o **Teto**. Quando o teto é o **Saldo** inteiro do **Jogador**, o 
 **Votação para tirar da rodada**:
 Votação paga, aberta por qualquer **Jogador** contra o jogador da vez, que pode tirá-lo da **Rodada** (INA-02).
 
+**Alvo da votação**:
+O jogador da vez, contra quem a **Votação para tirar da rodada** foi aberta. O turno dele fica pausado até ela acabar.
+
+**Eleitor**:
+Quem pode votar numa **Votação para tirar da rodada**: os **Jogadores** não eliminados e conectados quando ela abriu, com o alvo (INA-02).
+
+**Custo da votação**:
+Quanto paga quem abre uma **Votação para tirar da rodada**, em múltiplos do **Valor mínimo** (SALA-10). Sai do jogo.
+
 ### Aprimoramentos
 
 **Aprimoramento**:

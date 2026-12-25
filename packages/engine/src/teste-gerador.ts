@@ -4,11 +4,13 @@ import type { Configuracao } from "./configuracao.ts";
 import {
 	type Estado,
 	estadoInicial,
+	type IdJogador,
 	MAXIMO_JOGADORES,
 	MINIMO_CONECTADOS,
+	type Votacao,
 } from "./estado.ts";
 import { proximoPrazo } from "./prazos.ts";
-import { acoesDeAposta } from "./previas.ts";
+import { acoesDeAposta, previaAbrirVotacao } from "./previas.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
 
@@ -37,11 +39,14 @@ const configuracoes: fc.Arbitrary<Configuracao> = fc
 		vezes: fc.integer({ min: 1, max: 12 }),
 		resto: fc.nat({ max: 49 }),
 		tempoTurno: fc.integer({ min: 15, max: 180 }),
+		// Barata, para caber nos saldos pequenos.
+		custoVotacao: fc.integer({ min: 1, max: 4 }),
 	})
-	.map(({ valorMinimo, vezes, resto, tempoTurno }) => ({
+	.map(({ valorMinimo, vezes, resto, tempoTurno, custoVotacao }) => ({
 		valorMinimo,
 		saldoInicial: valorMinimo * vezes + 1 + (resto % valorMinimo),
 		tempoTurno,
+		custoVotacao,
 	}));
 
 export const roteiros: fc.Arbitrary<Roteiro> = fc.record({
@@ -86,6 +91,7 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 						valorMinimo: 5,
 						saldoInicial: 6 + (valor % 60),
 						tempoTurno: 30,
+						custoVotacao: 1 + (valor % 3),
 					},
 				},
 				{
@@ -96,7 +102,12 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 			];
 		}
 		case "APOSTAS":
-			return apostasPossiveis(estado, valor);
+			return estado.mesa?.rodada?.votacao
+				? votosPossiveis(estado.mesa.rodada.votacao, valor)
+				: [
+						...apostasPossiveis(estado, valor),
+						...aberturasPossiveis(estado, valor),
+					];
 		case "AGUARDANDO_RODADA_REAL":
 			return [{ tipo: "INICIAR_RODADA_REAL", idJogador: lider }];
 		case "RODADA_REAL": {
@@ -191,6 +202,51 @@ function apostasPossiveis(estado: Estado, valor: number): SemVersao[] {
 	return possiveis;
 }
 
+/** Quem a pré-visualização diz que pode abrir uma votação (INA-02). */
+function aberturasPossiveis(estado: Estado, valor: number): SemVersao[] {
+	const podem = estado.jogadores.filter(
+		({ id }) =>
+			previaAbrirVotacao(visaoDoJogador(estado, id))?.impedimento === null,
+	);
+	const quemAbre = podem[valor % podem.length];
+	return quemAbre ? [{ tipo: "ABRIR_VOTACAO", idJogador: quemAbre.id }] : [];
+}
+
+/** Um eleitor que falta vota, ou o tempo da votação acaba. */
+function votosPossiveis(
+	{ id: votacao, eleitores }: Votacao,
+	valor: number,
+): SemVersao[] {
+	const faltam = eleitores.filter(({ voto }) => voto === null);
+	const idJogador = faltam[valor % faltam.length]?.id ?? "";
+	const voto = { tipo: "VOTAR", idJogador, votacao } as const;
+	return [
+		{ ...voto, sim: true },
+		{ ...voto, sim: true },
+		{ ...voto, sim: false },
+		{ tipo: "TEMPO_ESGOTADO" },
+	];
+}
+
+/**
+ * Quem está conectado: todos, menos na abertura de uma votação, em que o
+ * sorteio tira alguns dos eleitores (INA-02).
+ */
+function conectadosPara(
+	{ jogadores }: Estado,
+	comando: SemVersao,
+	semente: number,
+): IdJogador[] {
+	return jogadores
+		.filter(
+			({ id }, i) =>
+				comando.tipo !== "ABRIR_VOTACAO" ||
+				id === comando.idJogador ||
+				(semente >> i) % 2 === 0,
+		)
+		.map(({ id }) => id);
+}
+
 /** Um comando aplicado, com o contexto, para repetir a partida igual. */
 export type Aplicado = { comando: SemVersao; contexto: Contexto };
 
@@ -211,7 +267,7 @@ export function jogar({ jogadores, configuracao, passos }: Roteiro) {
 				: agora + 1;
 		const contexto: Contexto = {
 			agora,
-			conectados: atual().jogadores.map(({ id }) => id),
+			conectados: conectadosPara(atual(), comando, semente),
 			semente,
 		};
 		estados.push(aceito(atual(), comando, contexto));
