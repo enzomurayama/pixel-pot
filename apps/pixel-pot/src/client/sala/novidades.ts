@@ -42,6 +42,11 @@ export function novidade(
 		: null;
 }
 
+/** Se o servidor dá quem olha como offline (ARQ-09). */
+export function estaOffline({ eu, jogadores }: VisaoJogador): boolean {
+	return jogadores.some(({ id, conectado }) => id === eu && !conectado);
+}
+
 /** Um recado, e se ele não pode se perder atrás de um modal. */
 export type Recado = { texto: string; semFalta: boolean };
 
@@ -64,7 +69,9 @@ export function novidadeDaLideranca(
 			semFalta: false,
 		};
 	}
-	return !seguidas && eu !== null && antes?.idLider === eu && idLider !== eu
+	// Uma página escondida recebe as visões com o jogador já offline (ARQ-09).
+	const ausente = !seguidas || (antes !== null && estaOffline(antes));
+	return ausente && eu !== null && antes?.idLider === eu && idLider !== eu
 		? {
 				texto: `Enquanto você estava offline, a liderança passou para ${lider}.`,
 				semFalta: true,

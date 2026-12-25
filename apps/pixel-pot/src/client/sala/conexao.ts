@@ -23,6 +23,7 @@ import {
 } from "./estado.ts";
 import { useSala } from "./loja.ts";
 import {
+	estaOffline,
 	novidade,
 	novidadeDaLideranca,
 	novidadeDaVotacao,
@@ -58,14 +59,24 @@ export function conectarSala(idSala: string): () => void {
 	const enviar = (mensagem: MensagemCliente) =>
 		socket.send(JSON.stringify(mensagem));
 
-	let ultimaResposta = 0;
+	let ultimoSinal = 0;
+	let pingEnviado = 0;
 	const bater = () => {
 		// Fechado, o PartySocket guardaria o ping para depois.
 		if (socket.readyState !== socket.OPEN) {
 			return;
 		}
-		switch (batida(Date.now(), ultimaResposta, document.hidden)) {
+		const agora = Date.now();
+		const { visao } = useSala.getState();
+		const proxima = batida({
+			agora,
+			ultimoSinal,
+			offline: visao !== null && estaOffline(visao),
+			escondida: document.hidden,
+		});
+		switch (proxima) {
 			case "ping":
+				pingEnviado = agora;
 				socket.send(PING);
 				return;
 			case "reconectar":
@@ -80,7 +91,7 @@ export function conectarSala(idSala: string): () => void {
 	document.addEventListener("visibilitychange", bater);
 
 	socket.addEventListener("open", () => {
-		ultimaResposta = Date.now();
+		ultimoSinal = Date.now();
 		const token = lerToken(idSala);
 		useSala.setState((estado) => abriu(estado, token !== null));
 		if (token !== null) {
@@ -105,7 +116,8 @@ export function conectarSala(idSala: string): () => void {
 	});
 	socket.addEventListener("message", (evento: MessageEvent) => {
 		if (evento.data === PONG) {
-			ultimaResposta = Date.now();
+			// O PONG pode esperar a página acordar, e o servidor conta do ping.
+			ultimoSinal = pingEnviado;
 			return;
 		}
 		const lida = esquemaMensagemServidor.safeParse(lerJson(evento.data));

@@ -200,6 +200,15 @@ describe("LID-02 a liderança de quem está offline", () => {
 		expect(novidadeDaLideranca(antes, depois, false)?.texto).toBe(
 			"Enquanto você estava offline, a liderança passou para Beto.",
 		);
+		// A página estava escondida, com a conexão ainda aberta.
+		const escondida = {
+			...antes,
+			jogadores: [{ ...ana, conectado: false }, beto],
+		};
+		expect(novidadeDaLideranca(escondida, depois, true)).toEqual({
+			texto: "Enquanto você estava offline, a liderança passou para Beto.",
+			semFalta: true,
+		});
 		// Foi ele quem passou: não é novidade.
 		expect(novidadeDaLideranca(antes, depois, true)).toBeNull();
 		expect(novidadeDaLideranca(antes, antes, false)).toBeNull();
