@@ -144,7 +144,10 @@ test("Marco 3: uma votação em que todos votam tira o alvo da rodada, e outra f
 		await expect(seguinte.getByText("Seu voto já conta.")).toBeVisible();
 		await confirmar(doAlvo, "Não");
 
-		await expect(alvo.getByText("Você saiu da rodada")).toBeVisible();
+		// O recado do alto da tela também diz "você saiu da rodada".
+		await expect(
+			alvo.getByText("Você saiu da rodada", { exact: true }),
+		).toBeVisible();
 		await emTelasPequenas(alvo);
 		await expect(
 			recado(seguinte, `A votação passou: ${nome} saiu da rodada`),
