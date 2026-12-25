@@ -9,6 +9,7 @@ import {
 	pagosPelosEfeitos,
 	quemContraQuem,
 	quemCumpre,
+	quemEstaNaPartida,
 	quemFalta,
 	situacaoDaMinhaCompra,
 } from "./compras.ts";
@@ -133,12 +134,17 @@ describe("APR-15 quem cumpre um efeito físico", () => {
 		participantes: string[],
 		alvo: string | null = null,
 	) =>
-		quemCumpre(visao, mesa, {
-			aprimoramento,
-			compradores: ["ana"],
-			alvo,
-			participantes,
-		});
+		quemCumpre(
+			visao,
+			mesa,
+			{
+				aprimoramento,
+				compradores: ["ana"],
+				alvo,
+				participantes,
+			},
+			quemEstaNaPartida(mesa),
+		);
 
 	it("no de todos, diz quem fica de fora por ter escudo ou espelho", () => {
 		expect(cumpre("gira-a-mesa", ["ana", "beto", "caio", "duda"])).toBe(
@@ -151,12 +157,17 @@ describe("APR-15 quem cumpre um efeito físico", () => {
 
 	it("EFE-06: o refletido junto com o de quem mirou a mesma pessoa", () => {
 		const junto = (alvo: string) =>
-			quemCumpre(visao, mesa, {
-				aprimoramento: "carta-aberta",
-				compradores: [alvo, "caio"],
-				alvo,
-				participantes: [alvo],
-			});
+			quemCumpre(
+				visao,
+				mesa,
+				{
+					aprimoramento: "carta-aberta",
+					compradores: [alvo, "caio"],
+					alvo,
+					participantes: [alvo],
+				},
+				[],
+			);
 		expect(junto("ana")).toBe(
 			"Ana também comprou, e o efeito voltou refletido.",
 		);

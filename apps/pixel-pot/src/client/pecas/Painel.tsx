@@ -10,21 +10,33 @@ import { Placa } from "./Placa.tsx";
 export function Painel({
 	titulo,
 	idTitulo,
+	alto = false,
 	className,
 	children,
 }: {
 	titulo: ReactNode;
 	/** O id do título, para quem é nomeado por ele. */
 	idTitulo?: string;
+	/** Ocupa a altura toda de quem o contém, e o conteúdo se vira para caber. */
+	alto?: boolean;
 	className?: string;
 	children: ReactNode;
 }) {
 	return (
-		<div className={cn("relative pt-3.5", className)}>
+		<div
+			className={cn(
+				"relative pt-3.5",
+				alto && "flex min-h-0 flex-col",
+				className,
+			)}
+		>
 			<Moldura
 				nome="painel"
 				espaco={null}
-				className="sombra-grande flex flex-col gap-3 px-4 pt-5 pb-4"
+				className={cn(
+					"sombra-grande flex flex-col gap-3 px-4 pt-5 pb-4",
+					alto && "min-h-0 flex-1",
+				)}
 			>
 				<div className="contents [--sombra:var(--color-feltro-sombra)]">
 					{children}

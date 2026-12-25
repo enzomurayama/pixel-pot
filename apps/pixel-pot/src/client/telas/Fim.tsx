@@ -2,6 +2,7 @@ import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
 import { useState } from "react";
 import { ListaDeCompras, PagosPelosEfeitos } from "../mesa/Efeitos.tsx";
 import { Espera } from "../mesa/Espera.tsx";
+import { BotaoDoHistorico } from "../mesa/Historico.tsx";
 import { ListaDeSaldos } from "../mesa/ListaDeSaldos.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
 import { comoAcabou, frase, jogadorDe, nomes } from "../mesa/resultado.ts";
@@ -52,6 +53,11 @@ export function Fim({
 							</Placa>
 						)}
 					</span>
+					<BotaoDoHistorico
+						visao={visao}
+						mesa={mesa}
+						className="absolute top-0 left-0"
+					/>
 					<Canto
 						visao={visao}
 						bloqueado={bloqueado}

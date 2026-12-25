@@ -84,16 +84,13 @@ export function situacaoDaMinhaCompra(
  */
 export function quemCumpre(
 	visao: Quem,
-	{ lugares, removidos }: Pick<VisaoMesa, "lugares" | "removidos">,
+	{ removidos }: Pick<VisaoMesa, "removidos">,
 	{ aprimoramento, compradores, alvo, participantes }: EfeitoACumprir,
+	/** Quem estava na partida quando o efeito foi cumprido. */
+	naPartida: readonly IdJogador[],
 ): string {
 	if (aprimoramentoDe(aprimoramento)?.alvo === "TODOS") {
-		const fora = lugares
-			.filter(
-				({ id, situacao }) =>
-					situacao !== "ELIMINADO" && !participantes.includes(id),
-			)
-			.map(({ id }) => id);
+		const fora = naPartida.filter((id) => !participantes.includes(id));
 		return fora.length === 0
 			? "Todos participam."
 			: `Todos participam, menos ${nomes(visao, { removidos }, fora)}.`;
@@ -106,6 +103,15 @@ export function quemCumpre(
 	return compradores.length === 1
 		? `Refletida: quem cumpre é ${quem}.`
 		: `${frase(quem)} também comprou, e o efeito voltou refletido.`;
+}
+
+/** Quem ainda está na partida. */
+export function quemEstaNaPartida({
+	lugares,
+}: Pick<VisaoMesa, "lugares">): IdJogador[] {
+	return lugares
+		.filter(({ situacao }) => situacao !== "ELIMINADO")
+		.map(({ id }) => id);
 }
 
 /** Se quem lê comprou um aprimoramento deste tipo nesta rodada. */
