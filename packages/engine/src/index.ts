@@ -39,6 +39,7 @@ export {
 	MINIMO_CONECTADOS,
 	type ResultadoRodada,
 	type ResultadoVotacao,
+	type RodadaDoHistorico,
 	TAMANHO_MAXIMO_APELIDO,
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
@@ -82,7 +83,7 @@ export {
 	PONG,
 	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
-export type { EfeitoACumprir } from "./resolucao.ts";
+export { type EfeitoACumprir, efeitosACumprir } from "./resolucao.ts";
 export {
 	type VisaoCompras,
 	type VisaoJogador,

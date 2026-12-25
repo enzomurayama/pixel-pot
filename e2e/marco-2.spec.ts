@@ -481,9 +481,13 @@ async function controle(
 	return modal;
 }
 
-/** ELI-05: o espectador não tem nenhuma ação, só a saída da sala (SALA-16). */
+/**
+ * ELI-05: o espectador não tem nenhuma ação, só a saída da sala (SALA-16) e o
+ * histórico, que não muda nada (ARQ-04).
+ */
 async function soPodeSair(pagina: Page): Promise<void> {
-	await expect(pagina.getByRole("button")).toHaveCount(1);
+	await expect(pagina.getByRole("button")).toHaveCount(2);
+	await expect(pagina.getByRole("button", { name: "Histórico" })).toBeVisible();
 	await expect(
 		pagina.getByRole("button", { name: "Sair da sala" }),
 	).toBeVisible();

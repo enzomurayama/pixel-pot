@@ -12,6 +12,7 @@ import type {
 	ResultadoRodada,
 	ResultadoVotacao,
 	Rodada,
+	RodadaDoHistorico,
 } from "./estado.ts";
 import { ativosDa, emRodada, maiorApostaDa, poteDa } from "./mesa.ts";
 import {
@@ -101,11 +102,17 @@ export type VisaoMesa = {
 	maiorAposta: number;
 	/** Como acabou a rodada anterior; null na primeira. */
 	ultimaRodada: ResultadoRodada | null;
+	/**
+	 * As últimas rodadas da partida, da mais antiga à mais recente (ARQ-04). A
+	 * que está em andamento não está aqui: as compras dela são secretas.
+	 */
+	historico: RodadaDoHistorico[];
 	/** Os vencedores da partida; vazio até o FIM (ELI-01, ELI-08). */
 	vencedores: IdJogador[];
 	/**
 	 * Quem saiu da sala nesta partida (INA-04, SALA-16). Não está em `jogadores` nem em
-	 * `lugares`, mas `ultimaRodada` e `vencedores` ainda podem citá-lo.
+	 * `lugares`, mas os resultados, o histórico e `vencedores` ainda podem
+	 * citá-lo.
 	 */
 	removidos: Jogador[];
 };
@@ -173,7 +180,15 @@ export function visaoDoJogador(
 
 function visaoDaMesa(
 	estado: Estado,
-	{ lugares, rodada, ultimaRodada, ultimaVotacao, vencedores, removidos }: Mesa,
+	{
+		lugares,
+		rodada,
+		ultimaRodada,
+		historico,
+		ultimaVotacao,
+		vencedores,
+		removidos,
+	}: Mesa,
 	idJogador: IdJogador | null,
 ): VisaoMesa {
 	const { partida, fase } = estado;
@@ -225,6 +240,7 @@ function visaoDaMesa(
 		teto: rodada?.teto ?? 0,
 		maiorAposta: rodada === null ? 0 : maiorApostaDa(rodada),
 		ultimaRodada,
+		historico,
 		vencedores,
 		removidos,
 	};

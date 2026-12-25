@@ -241,11 +241,19 @@ Proposta da E-31, a conferir pelo dono.
 Proposta da E-34, a conferir pelo dono.
 
 - **Aumento bloqueado:** o aviso ao alvo é um modal com o cadeado, que abre sozinho uma vez por rodada em cada aparelho. "Aumentar" e "Máximo" ficam cinza, com o cadeado e a letra de legenda, e o toque reabre o aviso.
-- **Sua compra:** um botão cinza com um recibo, no canto de cima à esquerda, simétrico ao de sair da sala, abre o que você comprou. Ele não tem o ícone do aprimoramento, porque quem se senta ao lado pode ver a tela.
+- **Sua compra:** o botão azul "Ver sua compra", na gaveta do histórico, abre o que você comprou nesta rodada. Ela não aparece direto na gaveta, porque quem se senta ao lado pode ver a tela.
 - **Voto duplo:** uma frase em ouro claro na confirmação do voto e na de abrir a votação, com a ressalva da sabotagem.
 - **Resultado das compras:** a que não valeu leva "(anulada)", "(refletida)", "(sabotada)" ou "(sem efeito)" no fim da linha, em marfim sombreado.
 - **Quem cumpre:** o efeito de todos diz "Todos participam" ou quem fica de fora, e o refletido diz quem cumpre, na carta e no modal do líder.
 - **Seguro e bônus:** uma linha para cada pagamento, em ouro claro e na letra de legenda, no modal de declarar, no fim da rodada e no fim da partida.
+
+### Histórico
+
+Proposta da E-35, a conferir pelo dono.
+
+- **Botão:** um recibo num botão cinza, no canto de cima à esquerda, simétrico ao de sair da sala, na mesa e no fim da partida. Com ele, a bandeja do pote tem menos espaço no celular em pé: as pilhas se juntam até 3 pixels da arte cada uma e, se ainda não couberem, somem.
+- **Gaveta:** um painel com a altura da tela, encostado à esquerda, com até 28rem de largura. No celular em pé, ocupa a tela toda. Só o meio rola, e os botões ficam sempre à vista.
+- **Rodadas:** da mais recente à mais antiga, separadas por uma linha no feltro escuro, na letra de legenda: como acabou, os seguros e os bônus, as apostas, os efeitos cumpridos com as cartas, as outras compras e quem deixou a partida. São as últimas 20 (ARQ-04).
 
 ### Em aberto
 

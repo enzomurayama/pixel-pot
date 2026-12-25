@@ -4,8 +4,9 @@ import type {
 	VisaoMesa,
 } from "@pixel-pot/engine";
 import { ListaDeCompras, PagosPelosEfeitos } from "./Efeitos.tsx";
+import { quemFicouSemSaldo } from "./historico.ts";
 import { ListaDeSaldos } from "./ListaDeSaldos.tsx";
-import { comoAcabou, frase, nomes } from "./resultado.ts";
+import { comoAcabou } from "./resultado.ts";
 
 /** Como a rodada acabou, quanto cada um recebeu e quem saiu da partida. */
 export function Resultado({
@@ -45,11 +46,7 @@ export function Resultado({
 				/>
 			)}
 			{eliminados.length > 0 && (
-				<p>
-					{frase(nomes(visao, mesa, eliminados))}{" "}
-					{eliminados.length > 1 ? "ficaram" : "ficou"} com menos que o valor
-					mínimo: fora da partida.
-				</p>
+				<p>{quemFicouSemSaldo(visao, mesa, resultado)}</p>
 			)}
 		</>
 	);

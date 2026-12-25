@@ -82,6 +82,58 @@ export function Dialogo({
 	);
 }
 
+/**
+ * Uma gaveta: ocupa a altura da tela, encostada no lado do botão que a abre, e
+ * só o meio dela rola, com o rodapé sempre à vista.
+ */
+export function Gaveta({
+	titulo,
+	rodape,
+	aoFechar,
+	children,
+}: {
+	titulo: string;
+	/** Os botões. */
+	rodape: ReactNode;
+	aoFechar: () => void;
+	children: ReactNode;
+}) {
+	const devolverFoco = useAberturaDoModal();
+	return (
+		<Dialog.Root open onOpenChange={(aberto) => !aberto && aoFechar()}>
+			<Dialog.Portal>
+				<Dialog.Overlay className="fixed inset-0 z-50 flex bg-contorno/70 p-3">
+					<Dialog.Content
+						className={cn(CAIXA, "flex min-h-0 max-w-md")}
+						aria-describedby={undefined}
+						onCloseAutoFocus={devolverFoco}
+					>
+						<Painel
+							alto
+							className="w-full"
+							titulo={
+								<Dialog.Title asChild>
+									<span>{titulo}</span>
+								</Dialog.Title>
+							}
+						>
+							<section
+								aria-label={titulo}
+								// biome-ignore lint/a11y/noNoninteractiveTabindex: rola pelo teclado
+								tabIndex={0}
+								className="contorno-de-foco flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain"
+							>
+								{children}
+							</section>
+							<div className="flex gap-3 *:flex-1">{rodape}</div>
+						</Painel>
+					</Dialog.Content>
+				</Dialog.Overlay>
+			</Dialog.Portal>
+		</Dialog.Root>
+	);
+}
+
 /** Um alerta: só fecha por um dos botões ou pelo Esc. */
 export function Alerta({
 	placa,

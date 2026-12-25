@@ -1,6 +1,7 @@
 import type {
 	CompraRevelada,
 	EfeitoACumprir,
+	IdJogador,
 	Pagamentos,
 	VisaoJogador,
 	VisaoMesa,
@@ -20,6 +21,7 @@ import {
 	pagosPelosEfeitos,
 	quemContraQuem,
 	quemCumpre,
+	quemEstaNaPartida,
 } from "./compras.ts";
 import { useLidoNoAparelho } from "./lido.ts";
 
@@ -98,7 +100,7 @@ export function BotaoDasCompras({
 /** Um efeito físico: o que ele faz, quem o comprou e contra quem. */
 function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
 	const { aprimoramento: id, compradores, alvo } = efeito;
-	const cumpre = quemCumpre(visao, mesa, efeito);
+	const cumpre = quemCumpre(visao, mesa, efeito, quemEstaNaPartida(mesa));
 	return (
 		<Moldura
 			nome="carta"
@@ -134,10 +136,13 @@ export function ListaDeCompras({
 	mesa,
 	rotulo,
 	compras,
+	naPartida = quemEstaNaPartida(mesa),
 	className,
 }: DaMesa & {
 	rotulo: string;
 	compras: readonly (CompraRevelada | EfeitoACumprir)[];
+	/** Numa rodada que já acabou, quem estava na partida nela. */
+	naPartida?: readonly IdJogador[];
 	className?: string;
 }) {
 	return (
@@ -153,7 +158,9 @@ export function ListaDeCompras({
 				const revelada = "comprador" in compra;
 				const compradores = revelada ? [compra.comprador] : compra.compradores;
 				const problema = revelada ? naoValeu(compra.situacao) : null;
-				const cumpre = revelada ? "" : quemCumpre(visao, mesa, compra);
+				const cumpre = revelada
+					? ""
+					: quemCumpre(visao, mesa, compra, naPartida);
 				return (
 					<li
 						key={`${aprimoramento} ${alvo} ${compradores}`}

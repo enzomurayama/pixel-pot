@@ -30,6 +30,7 @@ const mesa: VisaoMesa = {
 	teto: 440,
 	maiorAposta: 50,
 	ultimaRodada: null,
+	historico: [],
 	vencedores: [],
 	removidos: [],
 };

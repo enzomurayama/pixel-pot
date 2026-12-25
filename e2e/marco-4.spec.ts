@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
 	abrirAcao,
+	candidato,
 	comecar,
 	confirmar,
 	daVez,
@@ -131,6 +132,13 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 		"Não comprar",
 	);
 
+	// ARQ-07: nem no histórico, que só tem as rodadas que acabaram.
+	await enzo.getByRole("button", { name: "Histórico" }).click();
+	const historico = enzo.getByRole("dialog", { name: "Histórico" });
+	await expect(historico).toContainText("Nenhuma rodada acabou ainda.");
+	await expect(historico).not.toContainText("Carta aberta");
+	await historico.getByRole("button", { name: "Fechar" }).click();
+
 	for (let i = 0; i < paginas.length; i++) {
 		const pagina = await daVez(paginas);
 		await expect(
@@ -188,6 +196,35 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 		enzo.getByRole("button", { name: "Declarar vencedor" }),
 	).toBeVisible();
 	await semRolagem(enzo);
+
+	// ARQ-04: a rodada que acabou entra no histórico de todos.
+	const vencedor = await abrirAcao(enzo, "Declarar vencedor", "Quem venceu?");
+	await candidato(vencedor, "Ana").click();
+	await confirmar(vencedor, "Declarar");
+	for (const [pagina, carta, seguro] of [
+		[enzo, "Ana contra Beto", "Seguro: Beto"],
+		[ana, "Você contra Beto", "Seguro: Beto"],
+		[beto, "Ana contra você", "Seguro: Você"],
+	] as const) {
+		await pagina
+			.getByRole("dialog", { name: "Fim da rodada 1" })
+			.getByRole("button", { name: "Continuar" })
+			.click();
+		await pagina.getByRole("button", { name: "Histórico" }).click();
+		const rodada = pagina
+			.getByRole("dialog", { name: "Histórico" })
+			.getByRole("region", { name: "Rodada 1" });
+		await expect(
+			rodada.getByRole("list", { name: "Efeitos com as cartas" }),
+		).toHaveText(`Carta aberta: ${carta}`);
+		await expect(rodada.getByRole("list", { name: "Compras" })).toHaveText(
+			seguro,
+		);
+		await expect(rodada).toContainText("Ninguém apostou além do ante de 10.");
+		await semRolagemLateral(pagina);
+		await pagina.getByRole("button", { name: "Fechar" }).click();
+		await semRolagem(pagina);
+	}
 });
 
 test("EFE-01 a EFE-03: o cadeado avisa só o alvo e trava o aumento dele, e o seguro e o bônus entram na liquidação", async ({
@@ -225,7 +262,8 @@ test("EFE-01 a EFE-03: o cadeado avisa só o alvo e trava o aumento dele, e o se
 	await aviso.getByRole("button", { name: "Entendi" }).click();
 
 	// EFE-09: a própria compra, sem dizer que ela está valendo.
-	await ana.getByRole("button", { name: "Sua compra" }).click();
+	await ana.getByRole("button", { name: "Histórico" }).click();
+	await ana.getByRole("button", { name: "Ver sua compra" }).click();
 	const compra = ana.getByRole("dialog", { name: "Sua compra" });
 	await expect(compra).toContainText("Você comprou Seguro.");
 	await expect(compra).toContainText("Ninguém sabe o que você comprou");

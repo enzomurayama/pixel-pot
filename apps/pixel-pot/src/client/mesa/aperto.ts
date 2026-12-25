@@ -24,6 +24,9 @@ const DEGRAUS = [
 	"mesa-transborda",
 ];
 
+/** Com mais que isto, uma pilha esconderia a cor da vizinha de fileira. */
+const MAIOR_JUNTA = 3;
+
 /** Quanto o conteúdo pode passar da caixa por arredondamento, em px. */
 const TOLERANCIA = 1;
 
@@ -120,9 +123,16 @@ function apertar(raiz: HTMLElement): void {
 	if (valores !== null && !mesa.contains(valores)) {
 		caberNoCartao(valores, true);
 	}
-	// Fichas nunca encolhem: as pilhas que não cabem na largura somem.
+	// Fichas nunca encolhem: as pilhas que não cabem na largura se juntam, um
+	// pixel da arte de cada vez, e, se ainda não couberem, somem.
 	for (const pilhas of raiz.querySelectorAll<HTMLElement>("[data-pilhas]")) {
 		pilhas.hidden = false;
+		for (let junta = 0; junta <= MAIOR_JUNTA; junta++) {
+			pilhas.style.setProperty("--junta", `calc(var(--u) * ${junta})`);
+			if (!passaNaLargura(pilhas)) {
+				break;
+			}
+		}
 		pilhas.hidden = passaNaLargura(pilhas);
 	}
 }

@@ -75,6 +75,7 @@ const mesaVazia: VisaoMesa = {
 	teto: 0,
 	maiorAposta: 0,
 	ultimaRodada: null,
+	historico: [],
 	vencedores: [],
 	removidos: [],
 };

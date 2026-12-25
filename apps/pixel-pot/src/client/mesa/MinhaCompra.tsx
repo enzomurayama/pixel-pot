@@ -1,12 +1,10 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
-import { useState } from "react";
 import {
 	CartaDeAprimoramento,
 	IconeDoAprimoramento,
 } from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
-import { Sprite } from "../pecas/Sprite.tsx";
 import {
 	aprimoramentoDe,
 	oQueComprei,
@@ -16,44 +14,29 @@ import { useLidoNoAparelho } from "./lido.ts";
 
 type DaMesa = { visao: VisaoJogador; mesa: VisaoMesa };
 
-/**
- * O que você comprou nesta rodada (APR-09), num botão do canto de cima, à
- * esquerda. Ele não diz o quê: quem se senta ao lado pode ver a tela.
- */
-export function MinhaCompra({ visao, mesa }: DaMesa) {
-	const [aberto, setAberto] = useState(false);
-	const { minhaCompra } = mesa;
-	const fechar = () => setAberto(false);
-	const comprado = aprimoramentoDe(minhaCompra?.aprimoramento ?? "");
-	if (minhaCompra === null || comprado === undefined) {
-		return null;
-	}
+/** O que você comprou nesta rodada, sem dizer que está valendo (EFE-09). */
+export function SuaCompra({
+	visao,
+	mesa,
+	aoFechar,
+}: DaMesa & { aoFechar: () => void }) {
+	const comprado = aprimoramentoDe(mesa.minhaCompra?.aprimoramento ?? "");
 	return (
-		<>
-			<Botao
-				cor="cinza"
-				aria-label="Sua compra"
-				className="flex min-w-11 items-center justify-center"
-				onClick={() => setAberto(true)}
-			>
-				<Sprite nome="recibo" caixa={10} className="sombra" />
-			</Botao>
-			{aberto && (
-				<Dialogo titulo="Sua compra" aoFechar={fechar}>
-					<p className="text-balance text-center">{oQueComprei(visao, mesa)}</p>
-					<CartaDeAprimoramento
-						aprimoramento={comprado}
-						valorMinimo={visao.configuracao.valorMinimo}
-					/>
-					<p className="text-balance text-center text-legenda text-marfim-sombra">
-						{situacaoDaMinhaCompra(visao, mesa)}
-					</p>
-					<Botao cor="cinza" onClick={fechar}>
-						Fechar
-					</Botao>
-				</Dialogo>
-			)}
-		</>
+		comprado && (
+			<Dialogo titulo="Sua compra" aoFechar={aoFechar}>
+				<p className="text-balance text-center">{oQueComprei(visao, mesa)}</p>
+				<CartaDeAprimoramento
+					aprimoramento={comprado}
+					valorMinimo={visao.configuracao.valorMinimo}
+				/>
+				<p className="text-balance text-center text-legenda text-marfim-sombra">
+					{situacaoDaMinhaCompra(visao, mesa)}
+				</p>
+				<Botao cor="cinza" onClick={aoFechar}>
+					Fechar
+				</Botao>
+			</Dialogo>
+		)
 	);
 }
 

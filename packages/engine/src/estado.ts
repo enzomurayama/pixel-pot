@@ -3,7 +3,10 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado, ou nas tabelas da sala (ARQ-12). */
-export const VERSAO_ESQUEMA = 14;
+export const VERSAO_ESQUEMA = 15;
+
+/** O estado inteiro é regravado a cada comando: o histórico tem um limite (ARQ-04). */
+export const RODADAS_NO_HISTORICO = 20;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -178,6 +181,19 @@ export const esquemaResultadoRodada = z.object({
 	compras: z.array(esquemaCompraRevelada),
 });
 
+/**
+ * Uma rodada que acabou, para o histórico da partida (ARQ-04). Tudo aqui é
+ * público: as compras já foram reveladas (APR-11).
+ */
+export const esquemaRodadaDoHistorico = esquemaResultadoRodada.extend({
+	/** O que cada um pôs no pote e quem saiu da rodada, na ordem de ação. */
+	apostas: z.array(esquemaParticipante.omit({ agiu: true })),
+	/** Quem o líder eliminou durante a rodada (ELI-06). */
+	eliminadosPeloLider: z.array(z.string().min(1)),
+	/** Quem saiu da sala durante a rodada (INA-04, SALA-16). */
+	removidos: z.array(z.string().min(1)),
+});
+
 /** Como acabou uma votação, sem os votos nem quem a abriu (INA-02). */
 export const esquemaResultadoVotacao = z.object({
 	id: z.number().int().nonnegative(),
@@ -192,6 +208,8 @@ export const esquemaMesa = z.object({
 	rodada: esquemaRodada.nullable(),
 	/** Null até a primeira rodada acabar. */
 	ultimaRodada: esquemaResultadoRodada.nullable(),
+	/** As últimas rodadas que acabaram, da mais antiga à mais recente. */
+	historico: z.array(esquemaRodadaDoHistorico).max(RODADAS_NO_HISTORICO),
 	/** Null até a primeira votação da partida acabar. */
 	ultimaVotacao: esquemaResultadoVotacao.nullable(),
 	/** Os vencedores da partida; vazio até o FIM. */
@@ -241,6 +259,7 @@ export type Votacao = z.infer<typeof esquemaVotacao>;
 export type ResultadoVotacao = z.infer<typeof esquemaResultadoVotacao>;
 export type Rodada = z.infer<typeof esquemaRodada>;
 export type ResultadoRodada = z.infer<typeof esquemaResultadoRodada>;
+export type RodadaDoHistorico = z.infer<typeof esquemaRodadaDoHistorico>;
 export type Mesa = z.infer<typeof esquemaMesa>;
 export type Estado = z.infer<typeof esquemaEstado>;
 

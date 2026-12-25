@@ -70,6 +70,7 @@ function mesa(
 			eliminados,
 			compras: [],
 		},
+		historico: [],
 		vencedores: [],
 		removidos: [],
 	};

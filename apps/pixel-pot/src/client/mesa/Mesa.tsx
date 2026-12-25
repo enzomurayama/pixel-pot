@@ -5,7 +5,7 @@ import { Moldura } from "../pecas/Moldura.tsx";
 import { useAperto } from "./aperto.ts";
 import { assentosDe } from "./assentos.ts";
 import { useConsulta } from "./consulta.ts";
-import { MinhaCompra } from "./MinhaCompra.tsx";
+import { BotaoDoHistorico } from "./Historico.tsx";
 import { Outros } from "./Outros.tsx";
 import { Bandeja, PoteNoMeio } from "./Pote.tsx";
 import { SeuLugar } from "./SeuLugar.tsx";
@@ -41,9 +41,8 @@ export function Mesa({
 	const { eu, outros } = assentosDe(visao, mesa);
 	const assentos = eu === null ? outros : [eu, ...outros];
 	const pote = { valor: mesa.pote, assentos };
-	// Um modal aberto não passa de uma rodada para a outra: mostraria a nova.
-	const minhaCompra = (
-		<MinhaCompra key={mesa.rodada} visao={visao} mesa={mesa} />
+	const historico = eu !== null && (
+		<BotaoDoHistorico visao={visao} mesa={mesa} />
 	);
 	// No trilho, um pouco para fora, para não descer até os assentos.
 	const noTopo = emPe || deitado ? "top-0" : "-top-2";
@@ -83,7 +82,7 @@ export function Mesa({
 				{emPe && (
 					<div className="absolute inset-x-0 top-0 flex">
 						{/* A bandeja só sai do centro se um canto precisar do espaço. */}
-						<div className={cn("flex-1", mesa.minhaCompra && "min-w-13")} />
+						<div className={cn("flex-1", historico && "min-w-13")} />
 						<Bandeja {...pote} />
 						<div className={cn("flex-1", canto && "min-w-13")} />
 					</div>
@@ -91,7 +90,7 @@ export function Mesa({
 			</div>
 
 			<div className="relative flex min-h-0 flex-col justify-end gap-4">
-				{deitado && <div className="absolute top-0 left-0">{minhaCompra}</div>}
+				{deitado && <div className="absolute top-0 left-0">{historico}</div>}
 				{/* A coluna é estreita e baixa: o cartão já vem numa linha. */}
 				{deitado && (
 					<div className="mesa-apertada mesa-compacta">{seuLugar}</div>
@@ -99,7 +98,7 @@ export function Mesa({
 				<div className="mx-auto w-full max-w-3xl">{children}</div>
 			</div>
 			{!deitado && (
-				<div className={cn("absolute left-0", noTopo)}>{minhaCompra}</div>
+				<div className={cn("absolute left-0", noTopo)}>{historico}</div>
 			)}
 			{canto && <div className={cn("absolute right-0", noTopo)}>{canto}</div>}
 		</div>

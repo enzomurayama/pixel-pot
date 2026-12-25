@@ -1,10 +1,11 @@
 import { arredondar } from "./arredondamento.ts";
-import type {
-	CompraRevelada,
-	Estado,
-	IdJogador,
-	ResultadoRodada,
-	Valor,
+import {
+	type CompraRevelada,
+	type Estado,
+	type IdJogador,
+	type ResultadoRodada,
+	RODADAS_NO_HISTORICO,
+	type Valor,
 } from "./estado.ts";
 import {
 	ativosDa,
@@ -219,6 +220,8 @@ export function liquidar(
 	// INA-02: a rodada acaba com o turno do alvo, e a votação contra ele também.
 	const mesa = comVotacaoEncerrada(estado.mesa, "CANCELADA");
 	const { numero, participantes } = mesa.rodada;
+	const lugarDe = (id: IdJogador) =>
+		mesa.lugares.find((lugar) => lugar.id === id);
 	const { saldos, eliminados, vencedores, proximaOrdem } = fecharRodada(
 		{
 			lugares: mesa.lugares,
@@ -240,11 +243,26 @@ export function liquidar(
 		eliminados,
 		compras: comprasNoResultado(estado, tipo === "ANULADA"),
 	};
+	// Quem começou a rodada na partida, e já não está nela.
+	const historico = [
+		...mesa.historico,
+		{
+			...ultimaRodada,
+			apostas: participantes.map(({ agiu: _, ...resto }) => resto),
+			eliminadosPeloLider: participantes
+				.map(({ id }) => id)
+				.filter((id) => lugarDe(id)?.eliminado),
+			removidos: participantes
+				.map(({ id }) => id)
+				.filter((id) => lugarDe(id) === undefined),
+		},
+	].slice(-RODADAS_NO_HISTORICO);
+	const acabada = { ...mesa, ultimaRodada, historico, vencedores };
 	if (vencedores.length > 0) {
 		return {
 			...estado,
 			fase: "FIM",
-			mesa: { ...mesa, lugares, rodada: null, ultimaRodada, vencedores },
+			mesa: { ...acabada, lugares, rodada: null },
 		};
 	}
 	const { fase, ...comeco } = comecarRodada(
@@ -257,12 +275,7 @@ export function liquidar(
 	return {
 		...estado,
 		fase,
-		mesa: {
-			...mesa,
-			...comeco,
-			ultimaRodada,
-			vencedores,
-		},
+		mesa: { ...acabada, ...comeco },
 	};
 }
 
