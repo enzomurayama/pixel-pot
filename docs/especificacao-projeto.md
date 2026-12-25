@@ -111,7 +111,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | **Sala e lobby** | | | | |
 | `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07, VIS-07 |
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
-| `RECONECTAR(token)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer | Não | SALA-08, SALA-09 |
+| `RECONECTAR(token \| codigo)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer | Não | SALA-08, SALA-09 |
 | `SAIR_DA_SALA` | Jogador sentado, também o líder ou um eliminado | Qualquer | Sim | SALA-16 |
 | `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
 | `COMECAR_JOGO` | Líder | `LOBBY` | Sim, com o resumo dos aprimoramentos ativos | SALA-11, CONF-02 |

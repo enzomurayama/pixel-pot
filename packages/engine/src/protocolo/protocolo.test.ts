@@ -71,10 +71,15 @@ describe("protocolo", () => {
 		).toBe(false);
 	});
 
-	it("SALA-08: o RECONECTAR leva só o token", () => {
-		const mensagem = { tipo: "RECONECTAR", token: "abc" };
-
-		expect(esquemaMensagemCliente.parse(mensagem)).toEqual(mensagem);
+	it("SALA-08 e SALA-09: o RECONECTAR leva o token, o código do link, ou os dois", () => {
+		for (const credencial of [
+			{ token: "abc" },
+			{ codigo: "def" },
+			{ token: "abc", codigo: "def" },
+		]) {
+			const mensagem = { tipo: "RECONECTAR", ...credencial };
+			expect(esquemaMensagemCliente.parse(mensagem)).toEqual(mensagem);
+		}
 		expect(
 			esquemaMensagemCliente.safeParse({ tipo: "RECONECTAR", token: "" })
 				.success,

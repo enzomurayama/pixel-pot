@@ -19,6 +19,12 @@ export function guardarToken(idSala: string, token: string): void {
 	guardarNoAparelho(chave(idSala), token);
 }
 
-export function apagarToken(idSala: string): void {
-	apagarDoAparelho(chave(idSala));
+/**
+ * Só apaga o token que esta aba usa: outra aba do mesmo aparelho pode já ter
+ * guardado um novo, de um link de reatribuição (SALA-09).
+ */
+export function apagarToken(idSala: string, desta: string | null): void {
+	if (lerToken(idSala) === desta) {
+		apagarDoAparelho(chave(idSala));
+	}
 }

@@ -855,10 +855,189 @@ describe("SALA-08 token da sessão", () => {
 				estado: estado.storage.sql.exec("SELECT * FROM estado").toArray(),
 			}),
 		);
-		expect(tabelas.sessoes).toEqual([{ token, id_jogador: eu }]);
+		expect(tabelas.sessoes).toEqual([
+			{ token, id_jogador: eu, tipo: "ENTRADA" },
+		]);
 		expect(tabelas.eventos).toHaveLength(2);
 		expect(JSON.stringify(tabelas.eventos)).not.toContain(token);
 		expect(JSON.stringify(tabelas.estado)).not.toContain(token);
+	});
+});
+
+describe("SALA-09 reatribuir um assento", () => {
+	/** Uma partida de dois, com quem lidera, o outro e o id dele. */
+	async function preparar() {
+		const idSala = await criarSala();
+		const { enzo, ana, tokens } = await partidaComDois(idSala);
+		const { jogadores, eu } = await visaoDe(enzo);
+		await visaoDe(ana);
+		const deAna = jogadores.find(({ id }) => id !== eu)?.id ?? "";
+		return { idSala, enzo, ana, tokens, deEnzo: eu ?? "", deAna };
+	}
+
+	async function pedirCodigo(lider: Cliente, jogador: string) {
+		lider.enviar({ tipo: "REATRIBUIR_ASSENTO", jogador });
+		const mensagem = await lider.proxima();
+		if (mensagem.tipo !== "CODIGO_ASSENTO") {
+			throw new Error(`esperava o código, veio ${JSON.stringify(mensagem)}`);
+		}
+		expect(mensagem.jogador).toBe(jogador);
+		return mensagem.codigo;
+	}
+
+	/** Uma conexão nova que abre o link, já depois da visão de visitante. */
+	async function abrirLink(idSala: string, codigo: string, token?: string) {
+		const cliente = await conectar(idSala);
+		await visaoDe(cliente);
+		cliente.enviar({ tipo: "RECONECTAR", codigo, token });
+		return cliente;
+	}
+
+	const erro = (codigo: string) => ({
+		tipo: "ERRO",
+		idComando: null,
+		erro: codigo,
+	});
+
+	it("o link liga outro aparelho ao assento, e o antigo o perde na hora", async () => {
+		const { idSala, enzo, ana, tokens, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+
+		// Gerar o link não tira ninguém: o token antigo ainda vale.
+		const ainda = await conectar(idSala);
+		await visaoDe(ainda);
+		ainda.enviar({ tipo: "RECONECTAR", token: tokens.ana });
+		expect((await visaoDe(ainda)).eu).toBe(deAna);
+
+		const novo = await abrirLink(idSala, codigo);
+
+		const token = await sessaoDe(novo);
+		const visao = await visaoDe(novo);
+		expect(visao.eu).toBe(deAna);
+		expect(visao.mesa?.lugares).toHaveLength(2);
+		for (const antigo of [ana, ainda]) {
+			expect(await visaoDe(antigo)).toMatchObject({ eu: null, mesa: null });
+		}
+		// O token antigo não vale mais, e o novo, sim.
+		ana.enviar({ tipo: "RECONECTAR", token: tokens.ana });
+		expect(await ana.proxima()).toEqual(erro("SESSAO_INVALIDA"));
+		const devolta = await conectar(idSala);
+		await visaoDe(devolta);
+		devolta.enviar({ tipo: "RECONECTAR", token });
+		expect((await visaoDe(devolta)).eu).toBe(deAna);
+	});
+
+	it("o código vale uma vez só", async () => {
+		const { idSala, enzo, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+		await sessaoDe(await abrirLink(idSala, codigo));
+
+		const segundo = await abrirLink(idSala, codigo);
+
+		expect(await segundo.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+	});
+
+	it("quem reabre um link já usado no aparelho que tem o assento continua nele", async () => {
+		const { idSala, enzo, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+		const token = await sessaoDe(await abrirLink(idSala, codigo));
+
+		const denovo = await abrirLink(idSala, codigo, token);
+
+		expect((await visaoDe(denovo)).eu).toBe(deAna);
+		expect(await denovo.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+	});
+
+	it("o aparelho antigo que reenvia um comando depois de uma queda não volta ao assento", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const ana = await conectar(idSala);
+		await visaoDe(ana);
+		const pedido = { tipo: "ENTRAR", apelido: "Ana" } as const;
+		const idComando = ana.comando(1, pedido);
+		await sessaoDe(ana);
+		const deAna = (await visaoDe(ana)).eu ?? "";
+		await visaoDe(enzo);
+		ana.socket.close();
+		// A visão com a queda dela.
+		await visaoDe(enzo);
+		const codigo = await pedirCodigo(enzo, deAna);
+		await sessaoDe(await abrirLink(idSala, codigo));
+
+		const antigo = await conectar(idSala);
+		await visaoDe(antigo);
+		antigo.comando(1, pedido, idComando);
+
+		// Sem resposta ao reenvio: a primeira mensagem é a do pedido seguinte.
+		antigo.enviar({ tipo: "REATRIBUIR_ASSENTO", jogador: deAna });
+		expect(await antigo.proxima()).toEqual(erro("SO_O_LIDER"));
+	});
+
+	it("um código novo anula o anterior, só do mesmo assento", async () => {
+		const { idSala, enzo, deEnzo, deAna } = await preparar();
+		const doLider = await pedirCodigo(enzo, deEnzo);
+		const primeiro = await pedirCodigo(enzo, deAna);
+		const segundo = await pedirCodigo(enzo, deAna);
+
+		const anulado = await abrirLink(idSala, primeiro);
+		expect(await anulado.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+		await sessaoDe(await abrirLink(idSala, segundo));
+
+		// O próprio líder troca de aparelho, e continua na liderança.
+		const novo = await abrirLink(idSala, doLider);
+		await sessaoDe(novo);
+		expect(await visaoDe(novo)).toMatchObject({ eu: deEnzo, idLider: deEnzo });
+	});
+
+	it("só o líder gera, e só para quem está na sala", async () => {
+		const { idSala, enzo, ana, deAna } = await preparar();
+		const visitante = await conectar(idSala);
+		await visaoDe(visitante);
+
+		for (const outro of [ana, visitante]) {
+			outro.enviar({ tipo: "REATRIBUIR_ASSENTO", jogador: deAna });
+			expect(await outro.proxima()).toEqual(erro("SO_O_LIDER"));
+		}
+		enzo.enviar({ tipo: "REATRIBUIR_ASSENTO", jogador: "ninguém" });
+		expect(await enzo.proxima()).toEqual(erro("JOGADOR_FORA_DA_SALA"));
+	});
+
+	it("o código não vale como token, nem o token como código", async () => {
+		const { idSala, enzo, tokens, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+		const cliente = await conectar(idSala);
+		await visaoDe(cliente);
+
+		cliente.enviar({ tipo: "RECONECTAR", token: codigo });
+		expect(await cliente.proxima()).toEqual(erro("SESSAO_INVALIDA"));
+		cliente.enviar({ tipo: "RECONECTAR", codigo: tokens.ana });
+		expect(await cliente.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+	});
+
+	it("ARQ-11: o código nunca aparece em eventos nem no estado, e sai com o jogador removido", async () => {
+		const { idSala, enzo, deAna } = await preparar();
+		const primeiro = await pedirCodigo(enzo, deAna);
+		await sessaoDe(await abrirLink(idSala, primeiro));
+		const segundo = await pedirCodigo(enzo, deAna);
+
+		const stub = await stubDa(idSala);
+		const gravado = await runInDurableObject(stub, (_sala: Sala, estado) =>
+			JSON.stringify([
+				estado.storage.sql.exec("SELECT * FROM eventos").toArray(),
+				estado.storage.sql.exec("SELECT * FROM estado").toArray(),
+			]),
+		);
+		expect(gravado).not.toContain(primeiro);
+		expect(gravado).not.toContain(segundo);
+
+		enzo.comando(3, { tipo: "REMOVER_JOGADOR", jogador: deAna });
+		await visaoDe(enzo);
+		const tarde = await abrirLink(idSala, segundo);
+		expect(await tarde.proxima()).toEqual(erro("CODIGO_INVALIDO"));
 	});
 });
 

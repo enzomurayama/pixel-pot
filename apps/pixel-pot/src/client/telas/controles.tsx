@@ -10,6 +10,7 @@ import {
 import { Depois } from "../mesa/Depois.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
 import type { CorBotao } from "../pecas/Botao.tsx";
+import { pedirCodigo } from "../sala/conexao.ts";
 import type { Pedido } from "./Confirmacao.tsx";
 
 /*
@@ -37,7 +38,7 @@ function naPartida({ mesa, fase }: VisaoJogador, id: IdJogador) {
 		: null;
 }
 
-/** As ações do líder sobre um jogador; vazia se não há nenhuma agora. */
+/** As ações do líder sobre um jogador, também sobre si mesmo. */
 export function controlesSobre(
 	visao: VisaoJogador,
 	jogador: Jogador,
@@ -77,6 +78,11 @@ export function controlesSobre(
 					} as const,
 				]
 			: []),
+		{
+			rotulo: "Reatribuir assento",
+			cor: "azul",
+			pedido: () => pedidoDeReatribuir(visao, jogador),
+		},
 		...(outro
 			? [
 					{
@@ -132,6 +138,33 @@ function pedidoDePassarLideranca(
 		rotulo: "Passar",
 		cor: "azul",
 		comando: { tipo: "PASSAR_LIDERANCA", jogador: id },
+		versao,
+	};
+}
+
+/** SALA-09: gerar o link não tira nada de ninguém; quem tira é usá-lo. */
+function pedidoDeReatribuir(
+	{ eu, versao }: VisaoJogador,
+	{ id, apelido }: Jogador,
+): Pedido {
+	const meu = id === eu;
+	return {
+		titulo: meu
+			? "Gerar um link do seu assento?"
+			: `Gerar um link para ${apelido}?`,
+		resumo: (
+			<>
+				<p>
+					Serve para {meu ? "você continuar" : `${apelido} continuar`} em outro
+					aparelho, com o mesmo saldo. O aparelho antigo só sai quando o link
+					for aberto.
+				</p>
+				<p>Um link novo anula o anterior. Nenhum saldo muda.</p>
+			</>
+		),
+		rotulo: "Gerar link",
+		cor: "azul",
+		comando: () => pedirCodigo(id),
 		versao,
 	};
 }

@@ -18,7 +18,7 @@ function armazenamento(): Storage {
 }
 
 afterEach(() => {
-	apagarToken(ID_SALA);
+	apagarToken(ID_SALA, lerToken(ID_SALA));
 	vi.unstubAllGlobals();
 });
 
@@ -31,8 +31,17 @@ describe("SALA-08 token no aparelho", () => {
 		expect(lerToken(ID_SALA)).toBe("t1");
 		expect(localStorage.getItem(`pixel-pot:sessao:${ID_SALA}`)).toBe("t1");
 		expect(lerToken("BBBBBBBBBBBBBBBBBBBBBB")).toBeNull();
-		apagarToken(ID_SALA);
+		apagarToken(ID_SALA, "t1");
 		expect(lerToken(ID_SALA)).toBeNull();
+	});
+
+	it("SALA-09: não apaga o token que outra aba acabou de guardar", () => {
+		vi.stubGlobal("localStorage", armazenamento());
+		guardarToken(ID_SALA, "novo");
+
+		apagarToken(ID_SALA, "antigo");
+
+		expect(lerToken(ID_SALA)).toBe("novo");
 	});
 
 	it("sem localStorage, o token dura na memória da aba", () => {
@@ -51,7 +60,7 @@ describe("SALA-08 token no aparelho", () => {
 		guardarToken(ID_SALA, "t1");
 
 		expect(lerToken(ID_SALA)).toBe("t1");
-		apagarToken(ID_SALA);
+		apagarToken(ID_SALA, "t1");
 		expect(lerToken(ID_SALA)).toBeNull();
 	});
 });

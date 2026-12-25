@@ -12,17 +12,16 @@ type Props = { visao: VisaoJogador; bloqueado: boolean; className?: string };
 
 /**
  * O canto de cima, à direita, o mesmo em todas as telas da sala: a chave do
- * líder, com a saída da sala dentro, ou a porta, direto, para os outros e para
- * o líder sozinho na sala. Com o líder offline há 2 min, a porta dos outros dá
- * lugar à chave, para assumir a liderança (LID-02). Um visitante não tem nada
- * ali.
+ * líder, com a saída da sala dentro, ou a porta, direto, para os outros. Com o
+ * líder offline há 2 min, a porta dos outros dá lugar à chave, para assumir a
+ * liderança (LID-02). Um visitante não tem nada ali.
  */
 export function Canto(props: Props) {
-	const { eu, idLider, jogadores } = props.visao;
+	const { eu, idLider } = props.visao;
 	if (eu === null) {
 		return null;
 	}
-	return eu === idLider && jogadores.length > 1 ? (
+	return eu === idLider ? (
 		<ControlesDoLider {...props} />
 	) : (
 		<PortaOuChave {...props} />

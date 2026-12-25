@@ -55,4 +55,6 @@ export type CodigoErro =
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
 	| "MENSAGEM_INVALIDA"
 	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */
-	| "SESSAO_INVALIDA";
+	| "SESSAO_INVALIDA"
+	/** Do servidor: o link de reatribuição já foi usado ou anulado (SALA-09). */
+	| "CODIGO_INVALIDO";

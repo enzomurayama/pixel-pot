@@ -47,4 +47,6 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",
 	SESSAO_INVALIDA:
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",
+	CODIGO_INVALIDO:
+		"Esse link de assento não vale mais: já foi usado ou trocado por outro. Peça um novo a quem lidera a sala.",
 };

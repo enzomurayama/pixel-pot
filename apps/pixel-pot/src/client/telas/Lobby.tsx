@@ -7,18 +7,17 @@ import {
 	type VisaoJogador,
 } from "@pixel-pot/engine";
 import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
-import { avisar } from "../avisar.tsx";
 import { dinheiro } from "../dinheiro.ts";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
-import { Moldura } from "../pecas/Moldura.tsx";
 import { Offline } from "../pecas/Offline.tsx";
 import { Painel } from "../pecas/Painel.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { caminhoDaSala } from "../rotas.ts";
 import { enviarComando } from "../sala/conexao.ts";
+import { CampoDeLink } from "./CampoDeLink.tsx";
 import { Canto } from "./Canto.tsx";
 import { Configurar } from "./Configurar.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
@@ -88,7 +87,11 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 							</Painel>
 						)}
 						<Painel titulo="Sala">
-							<Convite idSala={visao.idSala} />
+							{/* SALA-01: para copiar e mandar ao grupo. */}
+							<CampoDeLink
+								rotulo="Link de convite"
+								link={`${location.origin}${caminhoDaSala(visao.idSala)}`}
+							/>
 							<Regras configuracao={configuracao} />
 						</Painel>
 					</div>
@@ -225,35 +228,6 @@ function comecarJogo(visao: VisaoJogador): Pedido {
 		comando: { tipo: "COMECAR_JOGO" },
 		versao: visao.versao,
 	};
-}
-
-/** SALA-01: o link de convite, para copiar e mandar ao grupo. */
-function Convite({ idSala }: { idSala: string }) {
-	const link = `${location.origin}${caminhoDaSala(idSala)}`;
-
-	async function copiar() {
-		try {
-			await navigator.clipboard.writeText(link);
-			avisar("Link copiado.");
-		} catch {
-			avisar("Não deu para copiar. Selecione o link e copie à mão.");
-		}
-	}
-
-	return (
-		<div className="flex items-center gap-3">
-			<Moldura nome="carta" espaco={null} className="min-w-0 flex-1 px-2">
-				<input
-					aria-label="Link de convite"
-					readOnly
-					value={link}
-					onFocus={({ currentTarget }) => currentTarget.select()}
-					className="contorno-de-foco block min-h-11 w-full min-w-0 truncate bg-transparent text-contorno text-legenda"
-				/>
-			</Moldura>
-			<Botao onClick={copiar}>Copiar link</Botao>
-		</div>
-	);
 }
 
 /**

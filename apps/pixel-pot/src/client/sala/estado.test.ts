@@ -359,3 +359,45 @@ describe("estado da sala no cliente", () => {
 		).toBe("SALA_INEXISTENTE");
 	});
 });
+
+describe("SALA-09 reatribuir um assento", () => {
+	const com = (estado: EstadoSala, mensagem: MensagemServidor) =>
+		receber(estado, mensagem);
+	const vista = (mudancas: Partial<VisaoJogador>): MensagemServidor => ({
+		tipo: "VISAO",
+		agora: 0,
+		visao: visao(mudancas),
+	});
+
+	it("um código que não vale deixa quem abriu o link como visitante", () => {
+		const aberta = abriu(estadoInicialSala(ID_SALA), true);
+		const guardada = com(aberta, vista({ jogadores: [enzo] }));
+		expect(guardada.visao).toBeNull();
+
+		const depois = com(guardada, {
+			tipo: "ERRO",
+			idComando: null,
+			erro: "CODIGO_INVALIDO",
+		});
+
+		expect(depois.aguardandoAssento).toBe(false);
+		expect(depois.visao?.jogadores).toEqual([enzo]);
+	});
+
+	it("o código que o líder pediu fica à vista até ele deixar a liderança", () => {
+		const lider = com(
+			abriu(estadoInicialSala(ID_SALA), false),
+			vista({ eu: "j1", idLider: "j1" }),
+		);
+		const codigoDoAssento = { jogador: "j2", codigo: "abc" };
+		const pedido = com(lider, { tipo: "CODIGO_ASSENTO", ...codigoDoAssento });
+		expect(pedido.codigoDoAssento).toEqual(codigoDoAssento);
+
+		expect(
+			com(pedido, vista({ eu: "j1", idLider: "j1" })).codigoDoAssento,
+		).toEqual(codigoDoAssento);
+		expect(
+			com(pedido, vista({ eu: "j1", idLider: "j2" })).codigoDoAssento,
+		).toBeNull();
+	});
+});

@@ -2,6 +2,7 @@ import {
 	CODIGO_FECHAMENTO,
 	type ComandoCliente,
 	esquemaIdSala,
+	type IdJogador,
 	type MensagemCliente,
 	type MensagemServidor,
 	type VisaoJogador,
@@ -34,6 +35,8 @@ export type EstadoSala = {
 	 */
 	aguardandoAssento: boolean;
 	visaoDeVisitante: VisaoJogador | null;
+	/** O código que o líder pediu para um assento, à vista só dele (SALA-09). */
+	codigoDoAssento: { jogador: IdJogador; codigo: string } | null;
 };
 
 export type Tela =
@@ -59,15 +62,16 @@ export function estadoInicialSala(idSala: string): EstadoSala {
 		pendente: null,
 		aguardandoAssento: false,
 		visaoDeVisitante: null,
+		codigoDoAssento: null,
 	};
 }
 
-/** A conexão abriu; com um token, o RECONECTAR vai em seguida. */
-export function abriu(estado: EstadoSala, temToken: boolean): EstadoSala {
+/** A conexão abriu; com um token ou um código, o RECONECTAR vai em seguida. */
+export function abriu(estado: EstadoSala, pedeAssento: boolean): EstadoSala {
 	return {
 		...estado,
 		conexao: "aberta",
-		aguardandoAssento: temToken,
+		aguardandoAssento: pedeAssento,
 		visaoDeVisitante: null,
 		desvioMedido: false,
 	};
@@ -107,6 +111,11 @@ function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
 		pendente: resolvido ? null : pendente,
 		aguardandoAssento: false,
 		visaoDeVisitante: null,
+		// Quem deixou a liderança não tem mais o que fazer com o link.
+		codigoDoAssento:
+			visao !== null && visao.eu === visao.idLider
+				? estado.codigoDoAssento
+				: null,
 	};
 }
 
@@ -144,8 +153,12 @@ export function receber(
 			return { ...mostrar(estado, mensagem.visao), ...relogio };
 		}
 		case "ERRO":
-			// O token não vale mais: a pessoa segue como visitante.
-			if (mensagem.erro === "SESSAO_INVALIDA" && estado.aguardandoAssento) {
+			// O token ou o código não vale mais: a pessoa segue como visitante.
+			if (
+				estado.aguardandoAssento &&
+				(mensagem.erro === "SESSAO_INVALIDA" ||
+					mensagem.erro === "CODIGO_INVALIDO")
+			) {
 				return mostrar(estado, estado.visaoDeVisitante ?? estado.visao);
 			}
 			return mensagem.idComando !== null &&
@@ -154,6 +167,10 @@ export function receber(
 				: estado;
 		case "SESSAO":
 			return estado;
+		case "CODIGO_ASSENTO": {
+			const { jogador, codigo } = mensagem;
+			return { ...estado, codigoDoAssento: { jogador, codigo } };
+		}
 		case "VERSAO_INCOMPATIVEL":
 			return { ...estado, versaoIncompativel: true, pendente: null };
 		case "SALA_INDISPONIVEL":
