@@ -698,13 +698,17 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 		}
 	});
 
-	await test.step("nova partida (SALA-14)", async () => {
-		await expect(ana.getByRole("button", { name: "Nova partida" })).toHaveCount(
-			0,
-		);
-		const nova = await abrirAcao(enzo, "Nova partida", "Nova partida?");
-		await expect(nova).toContainText("Todos recomeçam com 500.");
-		await confirmar(nova, "Nova partida");
+	await test.step("a volta ao lobby, para uma nova partida (SALA-14)", async () => {
+		await expect(
+			ana.getByRole("button", { name: "Voltar ao lobby" }),
+		).toHaveCount(0);
+		await expect(ana.getByText("Esperando Enzo")).toBeVisible();
+		await expect(
+			ana.getByText("Quem lidera a sala leva todos de volta ao lobby"),
+		).toBeVisible();
+		const lobby = await abrirAcao(enzo, "Voltar ao lobby", "Voltar ao lobby?");
+		await expect(lobby).toContainText("Cada um recomeça com 500.");
+		await confirmar(lobby, "Ir ao lobby");
 		for (const pagina of paginas) {
 			await expect(jogadores(pagina)).toHaveCount(3);
 			await expect(pagina.getByText("500")).toBeVisible();

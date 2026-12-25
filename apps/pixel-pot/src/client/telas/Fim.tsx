@@ -2,6 +2,7 @@ import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
 import { useState } from "react";
 import { ListaDeSaldos } from "../mesa/ListaDeSaldos.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
+import { Espera } from "../mesa/RodadaReal.tsx";
 import { comoAcabou, frase, jogadorDe, nomes } from "../mesa/resultado.ts";
 import { Botao } from "../pecas/Botao.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
@@ -13,8 +14,8 @@ import { Fundo } from "./Fundo.tsx";
 
 /**
  * O fim da partida: quem venceu (ELI-01), que pode ser mais de um (ELI-08), o
- * saldo com que cada um terminou e a nova partida, do líder (SALA-14). Como o
- * lobby, pode rolar.
+ * saldo com que cada um terminou e a volta ao lobby, para uma nova partida, que
+ * é do líder (SALA-14). Como o lobby, pode rolar.
  */
 export function Fim({
 	visao,
@@ -109,12 +110,12 @@ export function Fim({
 									cor="verde"
 									onClick={() => setPedido(pedidoDeNovaPartida(visao))}
 								>
-									Nova partida
+									Voltar ao lobby
 								</Botao>
 							) : (
-								<Placa cor="cinza" pequena>
-									Esperando {lider?.apelido}
-								</Placa>
+								<Espera titulo={`Esperando ${lider?.apelido}`}>
+									Quem lidera a sala leva todos de volta ao lobby
+								</Espera>
 							)}
 						</footer>
 					</div>
@@ -133,18 +134,19 @@ export function Fim({
 
 function pedidoDeNovaPartida({ configuracao, versao }: VisaoJogador): Pedido {
 	return {
-		titulo: "Nova partida?",
+		titulo: "Voltar ao lobby?",
 		resumo: (
 			<>
 				<p>
-					A sala volta ao lobby, com os mesmos jogadores e a mesma configuração.
+					Todos voltam ao lobby para uma nova partida, com os mesmos jogadores e
+					a mesma configuração.
 				</p>
 				<p>
-					Todos recomeçam com <Valor>{configuracao.saldoInicial}</Valor>.
+					Cada um recomeça com <Valor>{configuracao.saldoInicial}</Valor>.
 				</p>
 			</>
 		),
-		rotulo: "Nova partida",
+		rotulo: "Ir ao lobby",
 		cor: "verde",
 		comando: { tipo: "NOVA_PARTIDA" },
 		versao,
