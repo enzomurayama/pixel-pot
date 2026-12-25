@@ -502,6 +502,7 @@ describe("ARQ-07 a visão no FIM", () => {
 			ultimaVotacao: null,
 			teto: 0,
 			maiorAposta: 0,
+			historico: [expect.objectContaining({ numero: 1, tipo: "VITORIA" })],
 			ultimaRodada: {
 				numero: 1,
 				tipo: "VITORIA",

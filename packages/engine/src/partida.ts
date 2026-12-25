@@ -50,6 +50,7 @@ export function comecarJogo(
 		mesa: {
 			...comeco,
 			ultimaRodada: null,
+			historico: [],
 			ultimaVotacao: null,
 			vencedores: [],
 			removidos: [],

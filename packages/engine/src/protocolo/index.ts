@@ -8,6 +8,7 @@ import {
 	esquemaCompraRevelada,
 	esquemaResultadoRodada,
 	esquemaResultadoVotacao,
+	esquemaRodadaDoHistorico,
 	FASES,
 	MAXIMO_JOGADORES,
 } from "../estado.ts";
@@ -19,7 +20,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 17;
+export const VERSAO_PROTOCOLO = 18;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -243,6 +244,7 @@ const esquemaVisaoMesa = z.object({
 	teto: z.number(),
 	maiorAposta: z.number(),
 	ultimaRodada: esquemaResultadoRodada.nullable(),
+	historico: z.array(esquemaRodadaDoHistorico),
 	vencedores: z.array(z.string()),
 	removidos: z.array(esquemaVisaoJogador),
 }) satisfies z.ZodType<VisaoMesa>;

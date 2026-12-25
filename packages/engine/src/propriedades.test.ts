@@ -514,6 +514,11 @@ describe("propriedades de uma partida qualquer", () => {
 								({ comprador, alvo }) =>
 									alvo === null ? [comprador] : [comprador, alvo],
 							),
+							...(mesa?.historico ?? []).flatMap((rodada) => [
+								...rodada.apostas.map(({ id }) => id),
+								...rodada.eliminadosPeloLider,
+								...rodada.removidos,
+							]),
 							...(mesa?.vencedores ?? []),
 						]),
 					);
