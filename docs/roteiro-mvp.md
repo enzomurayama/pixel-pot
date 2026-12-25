@@ -817,7 +817,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
 - **Pronto quando:**
   - o teste do Marco 4 nasce aqui (`e2e/marco-4.spec.ts`), com o catálogo ligado pelo líder: dois jogadores compram com os modais abertos ao mesmo tempo, e o outro contexto só vê as compras na revelação;
   - no deploy, com dois celulares: as compras ficam secretas até a revelação, os banners aparecem para todos, e o modal do líder repete os efeitos a cumprir.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-32 · Resolução das compras no `engine`
 
