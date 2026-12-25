@@ -677,7 +677,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Pronto quando:**
   - os itens comuns das PRs do `engine`;
   - testes com nome próprio: vários votos feitos sobre a mesma `versao` valem todos; um voto de uma votação anterior é recusado; ninguém consegue abrir com os saldos iguais; um eleitor e o alvo saem da sala no meio da votação.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-24 · Votação na tela
 
