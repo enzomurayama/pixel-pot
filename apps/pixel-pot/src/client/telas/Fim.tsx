@@ -8,8 +8,8 @@ import { Botao } from "../pecas/Botao.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Painel } from "../pecas/Painel.tsx";
 import { Placa } from "../pecas/Placa.tsx";
+import { Canto } from "./Canto.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
-import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { Fundo } from "./Fundo.tsx";
 
 /**
@@ -51,7 +51,7 @@ export function Fim({
 							</Placa>
 						)}
 					</span>
-					<ControlesDoLider
+					<Canto
 						visao={visao}
 						bloqueado={bloqueado}
 						className="absolute top-0 right-0"

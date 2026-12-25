@@ -576,6 +576,14 @@ async function controle(
 	return modal;
 }
 
+/** ELI-05: o espectador não tem nenhuma ação, só a saída da sala (SALA-16). */
+async function soPodeSair(pagina: Page): Promise<void> {
+	await expect(pagina.getByRole("button")).toHaveCount(1);
+	await expect(
+		pagina.getByRole("button", { name: "Sair da sala" }),
+	).toBeVisible();
+}
+
 /** O saldo de um jogador numa lista de saldos. */
 function saldoDe(onde: Locator, apelido: string): Locator {
 	return onde.getByRole("listitem").filter({ hasText: apelido });
@@ -674,7 +682,7 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 		);
 		// ELI-05: ele vê a mesa, sem ações; os outros o veem riscado.
 		await expect(beto.getByText("Fora da partida")).toBeVisible();
-		await expect(beto.getByRole("button")).toHaveCount(0);
+		await soPodeSair(beto);
 		await expect(outros(ana).filter({ hasText: "Beto" })).toContainText(
 			"eliminado",
 		);
@@ -747,7 +755,7 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 			beto.getByText("O líder eliminou você da partida."),
 		).toBeVisible();
 		await expect(beto.getByText("Você continua vendo a mesa")).toBeVisible();
-		await expect(beto.getByRole("button")).toHaveCount(0);
+		await soPodeSair(beto);
 		await expect(outros(enzo).filter({ hasText: "Beto" })).toContainText(
 			"eliminado",
 		);
@@ -1036,4 +1044,68 @@ test("INA-04: o líder remove um jogador no lobby, que pode voltar, e outro dura
 	await confirmar(eliminar, "Eliminar");
 	await expect(enzo.getByText("Você venceu a partida!")).toBeVisible();
 	await expect(beto.getByText("Enzo venceu a partida!")).toBeVisible();
+});
+
+test("SALA-16: qualquer jogador sai da sala, no lobby e durante a partida, também o líder", async ({
+	browser,
+}) => {
+	const { link, paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo, ana, beto] = paginas as [Page, Page, Page];
+	const foraDaSala = async (pagina: Page) => {
+		await expect(pagina.getByText("Você saiu da sala.")).toBeVisible();
+		await expect(
+			pagina.getByRole("button", { name: "Criar sala" }),
+		).toBeVisible();
+	};
+
+	// No lobby, dá para voltar pelo link.
+	const noLobby = await abrirAcao(beto, "Sair da sala", "Sair da sala?");
+	await expect(noLobby).toContainText("dá para voltar pelo link");
+	await confirmar(noLobby, "Sair da sala");
+	await foraDaSala(beto);
+	await expect(jogadores(enzo)).toHaveCount(2);
+	await beto.goto(link);
+	await entrar(beto, "Beto");
+	await expect(jogadores(beto)).toHaveCount(3);
+	await expect(jogadores(enzo)).toHaveCount(3);
+
+	// Na partida, o líder sai: o ante dele fica no pote, e a liderança passa.
+	await comecar(enzo, paginas);
+	await enzo.getByRole("button", { name: "Controles do líder" }).click();
+	const doLider = await abrirAcao(enzo, "Sair da sala", "Sair da sala?");
+	await expect(doLider).toContainText("o seu saldo de 490 sai do jogo");
+	await expect(doLider).toContainText(
+		"A liderança passa para outro jogador conectado.",
+	);
+	await confirmar(doLider, "Sair da sala");
+	await foraDaSala(enzo);
+	await expect(ana.getByText("Agora a liderança da sala é sua.")).toBeVisible();
+	await expect(outros(ana)).toHaveCount(1);
+	await expect(pote(ana)).toHaveText("Pote: 30");
+	await enzo.goto(link);
+	await expect(seuLugar(enzo)).toHaveCount(0);
+	await expect(enzo.getByLabel("Seu apelido")).toHaveCount(0);
+
+	// APO-09: se só sobra um, ele vence a rodada e a partida.
+	const ultimo = await abrirAcao(beto, "Sair da sala", "Sair da sala?");
+	await expect(ultimo).toContainText("Ana fica só na rodada e leva o pote");
+	await confirmar(ultimo, "Sair da sala");
+	await foraDaSala(beto);
+	await expect(ana.getByText("Você venceu a partida!")).toBeVisible();
+
+	// Só ela na sala: o canto tem só a saída.
+	await expect(
+		ana.getByRole("button", { name: "Controles do líder" }),
+	).toHaveCount(0);
+	await confirmar(
+		await abrirAcao(ana, "Sair da sala", "Sair da sala?"),
+		"Sair da sala",
+	);
+	await foraDaSala(ana);
+
+	// A sala vazia volta ao lobby, e quem entra lidera.
+	await enzo.goto(link);
+	await entrar(enzo, "Enzo");
+	await expect(jogadores(enzo)).toHaveCount(1);
+	await expect(enzo.getByRole("button", { name: "Configurar" })).toBeVisible();
 });

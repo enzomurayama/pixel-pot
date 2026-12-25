@@ -5,7 +5,7 @@ import { ComecoDaRodada, useComecoDaRodada } from "../mesa/ComecoDaRodada.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
 import { Espera, RodadaReal } from "../mesa/RodadaReal.tsx";
 import { Placa } from "../pecas/Placa.tsx";
-import { ControlesDoLider } from "./ControlesDoLider.tsx";
+import { Canto } from "./Canto.tsx";
 import { Fim } from "./Fim.tsx";
 import { Fundo } from "./Fundo.tsx";
 
@@ -38,7 +38,7 @@ function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
 			<Mesa
 				visao={visao}
 				mesa={mesa}
-				canto={<ControlesDoLider visao={visao} bloqueado={bloqueado} />}
+				canto={<Canto visao={visao} bloqueado={bloqueado} />}
 			>
 				<Rodape
 					aviso={

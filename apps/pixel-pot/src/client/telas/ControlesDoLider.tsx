@@ -7,7 +7,7 @@ import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
-import { controlesSobre } from "./controles.tsx";
+import { controlesSobre, pedidoDeSairDaSala } from "./controles.tsx";
 
 type Aberto =
 	| { tipo: "jogadores" }
@@ -15,10 +15,10 @@ type Aberto =
 	| { tipo: "pedido"; pedido: Pedido };
 
 /**
- * Os controles do líder sobre os jogadores, no mesmo canto em todas as telas:
- * a chave abre a lista, o jogador escolhido mostra o que dá para fazer com ele
- * agora, e cada ação passa pelo modal (CONF-02). Valem também para o líder
- * eliminado (LID-01).
+ * Os controles do líder sobre os jogadores: a chave abre a lista, o jogador
+ * escolhido mostra o que dá para fazer com ele agora, e cada ação passa pelo
+ * modal (CONF-02). Valem também para o líder eliminado (LID-01). A saída da
+ * própria sala fica junto (SALA-16).
  */
 export function ControlesDoLider({
 	visao,
@@ -31,16 +31,10 @@ export function ControlesDoLider({
 }) {
 	const [aberto, setAberto] = useState<Aberto | null>(null);
 	const fechar = () => setAberto(null);
-	if (visao.eu === null || visao.eu !== visao.idLider) {
-		return null;
-	}
 	const jogadores = visao.jogadores.flatMap((jogador) => {
 		const controles = controlesSobre(visao, jogador);
 		return controles.length > 0 ? [{ jogador, controles }] : [];
 	});
-	if (jogadores.length === 0) {
-		return null;
-	}
 	const eliminado = (id: IdJogador) =>
 		visao.mesa?.lugares.find((lugar) => lugar.id === id)?.situacao ===
 		"ELIMINADO";
@@ -80,6 +74,17 @@ export function ControlesDoLider({
 									</BotaoDoJogador>
 								))}
 							</div>
+							<Botao
+								cor="vermelho"
+								onClick={() =>
+									setAberto({
+										tipo: "pedido",
+										pedido: pedidoDeSairDaSala(visao),
+									})
+								}
+							>
+								Sair da sala
+							</Botao>
 							<Botao cor="cinza" onClick={fechar}>
 								Fechar
 							</Botao>

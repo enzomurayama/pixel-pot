@@ -168,6 +168,10 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 - **Eliminado:** o nome riscado em `risco` (`#a8a294`), um cinza neutro no matiz do nome, 1,7:1 sobre ele, com a espessura de 1 pixel da fonte, na altura onde cairia o risco da fonte, passando 1 pixel da fonte para cada lado do nome; embaixo, só o medalhão cinza e liso, no meio, sem valores. A palavra "eliminado" não aparece; o leitor de tela a ouve.
 - **Saiu da rodada:** o texto em `marfim-sombra`, a arte a 60% e "saiu" no lugar da aposta.
 
+### Canto da tela
+
+- **Um botão cinza no canto de cima, à direita**, no mesmo lugar no lobby, na mesa e no fim: para o líder, a chave de ouro, que abre os controles, com "Sair da sala" embaixo dos jogadores; para os outros, uma porta com uma seta, que abre direto o modal de sair da sala (SALA-16). Proposta da E-50, a confirmar pelo dono no deploy.
+
 ### Medalhão
 
 - **Inicial:** pequena em relação à ficha, para o desenho dela aparecer (pedido do dono em 25/12/2026, depois da partida de teste). O alfabeto tem 3×5 pixels da arte, com M, N e W mais largos, e o contorno de 1 pixel, o mesmo no medalhão de 16×16 e no de 20×20.

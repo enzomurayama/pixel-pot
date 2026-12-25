@@ -40,6 +40,7 @@ export const catalogo = {
 		"bolsa-saldo-pequena": { maximoDeCores: 9 },
 		moeda: {},
 		"chave-lider": {},
+		porta: {},
 		ampulheta: {},
 		espelho: {},
 		giro: {},
