@@ -174,7 +174,7 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 ### Medalhão
 
-- **Inicial:** pequena em relação à ficha, para o desenho dela aparecer (pedido do dono em 25/12/2026, depois da partida de teste). O alfabeto tem 3×5 pixels da arte, com M, N e W mais largos, e o contorno de 1 pixel, o mesmo no medalhão de 16×16 e no de 20×20.
+- **Inicial:** pequena em relação à ficha, para o desenho dela aparecer (pedido do dono em 25/12/2026, depois da partida de teste). O alfabeto tem 3×5 pixels da arte, com M, N e W de 5, e o contorno de 1 pixel, o mesmo no medalhão de 16×16 e no de 20×20. Fica no centro da ficha: como a ficha tem lado par e a letra, ímpar, só ela anda meio pixel da arte, encaixada nos pixels do aparelho. Com acento ou cedilha, o que se centraliza é o conjunto.
 
 ### Cores e fundo
 

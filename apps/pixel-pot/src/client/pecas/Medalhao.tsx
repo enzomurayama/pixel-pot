@@ -23,8 +23,10 @@ export function Medalhao({
 	className?: string;
 }) {
 	const lado = pequeno ? 16 : 20;
-	// A letra tem um bloco de 16×16, no meio do medalhão.
-	const borda = u((lado - 16) / 2);
+	// A letra tem um bloco de 16×16, no meio do medalhão. A ficha tem lado par,
+	// e a letra, ímpar: o meio pixel da arte a mais as deixa no mesmo centro, e o
+	// Sprite a encaixa nos pixels do aparelho.
+	const borda = u((lado - 16) / 2 + 0.5);
 	return (
 		<span
 			aria-hidden

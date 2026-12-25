@@ -158,3 +158,33 @@ test("VIS-02: a tela inicial e o lobby aproveitam a largura da tela", async ({
 	);
 	await semRolagemLateral(pagina);
 });
+
+test("VIS-07: a inicial fica no centro da ficha", async ({ browser }) => {
+	const pagina = await aparelho(browser);
+	await criarSala(pagina);
+	await entrar(pagina, "Enzo");
+	const medalhao = jogadores(pagina).locator("[data-cor]");
+	await expect(medalhao).toHaveCount(1);
+
+	// A letra tem lado ímpar num bloco par: o meio dela fica meio pixel da arte
+	// antes do meio do bloco. A folga é a do encaixe nos pixels do aparelho.
+	const desvio = () =>
+		medalhao.evaluate((elemento) => {
+			const [ficha, letra] = Array.from(
+				elemento.querySelectorAll(".arte"),
+				(peca) => peca.getBoundingClientRect(),
+			);
+			const u = Number.parseFloat(
+				getComputedStyle(document.documentElement).getPropertyValue("--u"),
+			);
+			if (ficha === undefined || letra === undefined) {
+				return Number.POSITIVE_INFINITY;
+			}
+			const distancia = (a: number, b: number) => Math.abs((b - u / 2 - a) / u);
+			return Math.max(
+				distancia(ficha.x + ficha.width / 2, letra.x + letra.width / 2),
+				distancia(ficha.y + ficha.height / 2, letra.y + letra.height / 2),
+			);
+		});
+	await expect.poll(desvio).toBeLessThan(0.25);
+});

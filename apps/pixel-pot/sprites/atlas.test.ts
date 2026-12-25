@@ -114,6 +114,26 @@ describe("VIS-04 atlas da arte do jogo", () => {
 		});
 	});
 
+	it("VIS-07: toda inicial tem lado ímpar, no mesmo centro do bloco", () => {
+		// O Medalhao soma o meio pixel que falta até o centro da ficha, que é par.
+		for (const [x, y] of sprites.letras?.lugares.normal ?? []) {
+			const colunas: number[] = [];
+			const linhas: number[] = [];
+			for (let j = 0; j < 16; j++) {
+				for (let i = 0; i < 16; i++) {
+					if (corEm(atlas, x + i, y + j) !== null) {
+						colunas.push(i);
+						linhas.push(j);
+					}
+				}
+			}
+			const meio = (n: number[]) => (Math.min(...n) + Math.max(...n)) / 2;
+			expect(meio(colunas)).toBe(7);
+			// Com acento, a altura é par: sobra meio pixel para cima.
+			expect([6.5, 7]).toContain(meio(linhas));
+		}
+	});
+
 	it("nenhuma cor-chave sobra", () => {
 		const chaves = new Set<string>(Object.values(CHAVES));
 		for (const { lado, lugar } of blocos) {
