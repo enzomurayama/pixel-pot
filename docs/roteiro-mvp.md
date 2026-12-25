@@ -125,7 +125,7 @@ Decidida pelo dono em 24/12/2026. Vale só para as etapas da E-48 à E-21 e prev
 | Marco | Ao fim dele | Etapas | Fecha com |
 |---|---|---|---|
 | 1. Esqueleto no ar | Criar a sala, entrar com o apelido e ver o lobby em tempo real, no `workers.dev` | E-01 a E-11 | E-11 |
-| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 a E-49 | E-22 (partida de teste 1) |
+| 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 a E-50 | E-22 (partida de teste 1) |
 | 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
 | 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
 | 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
@@ -394,7 +394,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o teste do Marco 1 passa no CI nos três viewports;
   - no deploy: a tela inicial e o lobby aproveitam a largura do tablet e do notebook, sem a coluna estreita de celular, e continuam bons no celular.
-- **Status:** concluída ([PR #10](https://github.com/enzomurayama/pixel-pot/pull/10); conferência do dono pendente: a tela inicial e o lobby no deploy, no tablet, no notebook e no celular)
+- **Status:** concluída ([PR #10](https://github.com/enzomurayama/pixel-pot/pull/10); conferida pelo dono em 25/12/2026)
 
 ### E-12 · Começo do jogo no `engine`
 
@@ -519,7 +519,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o teste de nitidez passa no CI, no Chromium e no WebKit, nas 4 densidades e nos 4 viewports;
   - `grep` não acha sprite em SVG, `crispEdges`, nem `transform: scale` em sprite;
   - conferência do dono, que pode ficar pendente (seção 2.7): ele abriu a página de teste pelo `pnpm dev` na rede local num Android com densidade quebrada (2,625 ou 2,75) e num iPhone, e não viu pixels desiguais ao ampliar o print; no notebook, o zoom do navegador mantém a nitidez.
-- **Status:** concluída ([PR #16](https://github.com/enzomurayama/pixel-pot/pull/16); conferência do dono pendente: a página de teste num Android de densidade quebrada e num iPhone, e o zoom no notebook)
+- **Status:** concluída ([PR #16](https://github.com/enzomurayama/pixel-pot/pull/16); conferida pelo dono em 25/12/2026)
 
 ### E-13 · Tema final, configuração da sala e começar jogo
 
@@ -541,7 +541,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - um teste mostra que confirmar um modal aberto antes de outra ação é recusado;
   - no deploy, com o modo escuro do celular ligado, as cores do jogo não mudam no Chrome;
   - no deploy: o líder configura a sala e começa o jogo.
-- **Status:** concluída ([PR #17](https://github.com/enzomurayama/pixel-pot/pull/17); conferência do dono pendente: no deploy, cores com o modo escuro do celular ligado no Chrome, e o líder configura a sala e começa o jogo)
+- **Status:** concluída ([PR #17](https://github.com/enzomurayama/pixel-pot/pull/17); conferida pelo dono em 25/12/2026)
 
 ### E-49 · Mesa na tela
 
@@ -559,7 +559,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o `e2e/marco-2.spec.ts` confere, nos três viewports, que todos veem a mesma ordem, os saldos e o pote com o ante;
   - um teste do Playwright com 10 jogadores de apelidos de 12 caracteres confere que a página não rola em 360×640, em 640×360, no tablet e no notebook;
   - no deploy: todos veem a ordem sorteada, os saldos e o pote com o ante.
-- **Status:** concluída ([PR #18](https://github.com/enzomurayama/pixel-pot/pull/18); conferência do dono pendente: no deploy, todos veem a ordem sorteada, os saldos e o pote com o ante)
+- **Status:** concluída ([PR #18](https://github.com/enzomurayama/pixel-pot/pull/18); conferida pelo dono em 25/12/2026)
 
 ### E-15 · Apostas na tela
 
@@ -572,7 +572,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o `e2e/marco-2.spec.ts` passa no CI com uma fase de apostas inteira: passar, aumentar, cobrir, máximo e sair, cada um pelo modal, com o saldo conferido depois;
   - no deploy, com dois celulares: cada ação passa pelo modal com o valor e o saldo depois; o all-in aparece só quando o teto é o saldo inteiro; aumentar abaixo do mínimo não é possível.
-- **Status:** concluída ([PR #19](https://github.com/enzomurayama/pixel-pot/pull/19); conferência do dono pendente: no deploy, com dois celulares, cada ação pelo modal, o all-in só quando o teto é o saldo inteiro, e nenhum aumento abaixo do mínimo)
+- **Status:** concluída ([PR #19](https://github.com/enzomurayama/pixel-pot/pull/19); conferida pelo dono em 25/12/2026)
 
 ### E-17 · Liquidação na tela
 
@@ -585,7 +585,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o `e2e/marco-2.spec.ts` passa no CI com uma rodada com vencedor, uma com empate, uma anulada, a partida até o `FIM` por saldo e a nova partida de volta ao lobby com a mesma configuração;
   - no deploy: uma rodada vai das apostas à liquidação, com vencedor, empate e anulação; a partida chega ao `FIM` por saldo, e a nova partida volta ao lobby com a mesma configuração.
-- **Status:** concluída ([PR #20](https://github.com/enzomurayama/pixel-pot/pull/20); conferência do dono pendente: no deploy, uma rodada com vencedor, uma com empate, uma anulada, a partida até o fim por saldo e a nova partida)
+- **Status:** concluída ([PR #20](https://github.com/enzomurayama/pixel-pot/pull/20); conferida pelo dono em 25/12/2026)
 
 ### E-19 · Prazo do turno e alarme
 
@@ -598,7 +598,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - testes do Durable Object com `runDurableObjectAlarm()`: o prazo do turno tira o jogador da rodada; o próximo prazo é agendado; a sala sem atividade por 1 h é apagada, e uma sala com jogadores conectados não; uma partida abandonada é apagada mesmo com os turnos expirando;
   - no deploy: deixar o tempo acabar com o modal aberto tira o jogador da rodada e fecha o modal.
-- **Status:** concluída ([PR #21](https://github.com/enzomurayama/pixel-pot/pull/21); conferência do dono pendente: no deploy, deixar o tempo acabar com o modal aberto)
+- **Status:** concluída ([PR #21](https://github.com/enzomurayama/pixel-pot/pull/21); conferida pelo dono em 25/12/2026)
 
 ### E-21 · Controles do líder na tela
 
@@ -612,7 +612,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o teste do Marco 2 passa no CI: três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação;
   - o mesmo teste cobre eliminar um jogador, que vira espectador, e passar a liderança;
   - no deploy: o líder elimina um jogador, que vira espectador, e passa a liderança a outro conectado.
-- **Status:** concluída ([PR #22](https://github.com/enzomurayama/pixel-pot/pull/22); conferência do dono pendente: no deploy, o líder elimina um jogador e passa a liderança a outro conectado)
+- **Status:** concluída ([PR #22](https://github.com/enzomurayama/pixel-pot/pull/22); conferida pelo dono em 25/12/2026)
 
 ### E-22 · Partida de teste 1
 
@@ -626,7 +626,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - nenhuma etapa do Marco 2 tem conferência do dono pendente;
   - a partida chegou ao `FIM` no deploy;
   - o que muda está no roteiro como etapas novas, ou o Status registra que nada muda.
-- **Status:** em andamento (25/12/2026: o dono jogou uma partida simulada com 3 pessoas, sem problemas; os ajustes estão na E-50)
+- **Status:** concluída (conferida pelo dono em 25/12/2026, na partida com os amigos; os ajustes da partida simulada estão na E-50)
 
 ### E-50 · Ajustes da partida de teste 1
 
@@ -644,7 +644,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - o teste do Marco 2 confere o aviso do ante em todos os aparelhos, na primeira rodada e nas seguintes, e a volta ao lobby pelo botão novo;
   - no CI, um teste em que os jogadores e o líder saem da sala, no lobby e durante a partida;
   - no deploy, com dois celulares: o aviso do ante aparece para todos a cada rodada, e as iniciais estão num tamanho bom; o líder sai no meio da partida, e a liderança passa.
-- **Status:** concluída ([PR #23](https://github.com/enzomurayama/pixel-pot/pull/23); conferência do dono pendente: no deploy, com dois celulares, o aviso do ante a cada rodada, o tamanho das iniciais e a saída da sala)
+- **Status:** concluída ([PR #23](https://github.com/enzomurayama/pixel-pot/pull/23); conferida pelo dono em 25/12/2026)
 
 ---
 

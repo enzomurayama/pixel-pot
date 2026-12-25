@@ -170,7 +170,7 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 ### Canto da tela
 
-- **Um botão cinza no canto de cima, à direita**, no mesmo lugar no lobby, na mesa e no fim: para o líder, a chave de ouro, que abre os controles, com "Sair da sala" embaixo dos jogadores; para os outros, uma porta com uma seta, que abre direto o modal de sair da sala (SALA-16). Proposta da E-50, a confirmar pelo dono no deploy.
+- **Um botão cinza no canto de cima, à direita**, no mesmo lugar no lobby, na mesa e no fim: para o líder, a chave de ouro, que abre os controles, com "Sair da sala" embaixo dos jogadores; para os outros, uma porta com uma seta, que abre direto o modal de sair da sala (SALA-16). Proposta da E-50, conferida pelo dono em 25/12/2026.
 
 ### Medalhão
 
