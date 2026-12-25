@@ -71,11 +71,12 @@ describe("protocolo", () => {
 		).toBe(false);
 	});
 
-	it("SALA-08 e SALA-09: o RECONECTAR leva o token, o código do link, ou os dois", () => {
+	it("SALA-08 e SALA-09: o RECONECTAR leva o token, o link, ou os dois", () => {
+		const link = { codigo: "def", token: "x".repeat(36) };
 		for (const credencial of [
 			{ token: "abc" },
-			{ codigo: "def" },
-			{ token: "abc", codigo: "def" },
+			{ link },
+			{ token: "abc", link },
 		]) {
 			const mensagem = { tipo: "RECONECTAR", ...credencial };
 			expect(esquemaMensagemCliente.parse(mensagem)).toEqual(mensagem);
@@ -88,6 +89,13 @@ describe("protocolo", () => {
 			esquemaMensagemCliente.safeParse({
 				tipo: "RECONECTAR",
 				token: "x".repeat(65),
+			}).success,
+		).toBe(false);
+		// Um token curto daria para adivinhar.
+		expect(
+			esquemaMensagemCliente.safeParse({
+				tipo: "RECONECTAR",
+				link: { ...link, token: "x".repeat(31) },
 			}).success,
 		).toBe(false);
 	});

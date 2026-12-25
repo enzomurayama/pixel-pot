@@ -30,7 +30,13 @@ import {
 	novidadeDaVotacao,
 } from "./novidades.ts";
 import { batida, INTERVALO_PING } from "./pulso.ts";
-import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
+import {
+	apagarToken,
+	esquecerTokenDoLink,
+	guardarToken,
+	lerToken,
+	tokenDoLink,
+} from "./sessao.ts";
 
 let atual: PartySocket | null = null;
 
@@ -106,12 +112,16 @@ export function conectarSala(idSala: string): () => void {
 		ultimoSinal = Date.now();
 		tokenDaAba = lerToken(idSala);
 		const token = tokenDaAba ?? undefined;
-		// Continua na URL até a resposta: se a página recarregar antes, ele vale.
-		const codigo = lerCodigo(location.hash) ?? undefined;
-		const pedeAssento = token !== undefined || codigo !== undefined;
+		// Continua na URL até a resposta, para o pedido se repetir numa queda.
+		const codigo = lerCodigo(location.hash);
+		const link =
+			codigo === null
+				? undefined
+				: { codigo, token: tokenDoLink(idSala, codigo) };
+		const pedeAssento = token !== undefined || link !== undefined;
 		useSala.setState((estado) => abriu(estado, pedeAssento));
 		if (pedeAssento) {
-			enviar({ tipo: "RECONECTAR", token, codigo });
+			enviar({ tipo: "RECONECTAR", token, link });
 		}
 		const { pendente } = useSala.getState();
 		if (pendente !== null) {
@@ -187,6 +197,7 @@ export function pedirCodigo(jogador: IdJogador): void {
 function esquecerCodigo(idSala: string): void {
 	if (lerCodigo(location.hash) !== null) {
 		history.replaceState(null, "", caminhoDaSala(idSala));
+		esquecerTokenDoLink(idSala);
 	}
 }
 
@@ -205,7 +216,10 @@ function efeitos(
 		case "CODIGO_ASSENTO":
 			return;
 		case "ERRO":
-			if (mensagem.erro === "CODIGO_INVALIDO") {
+			if (
+				mensagem.erro === "CODIGO_INVALIDO" ||
+				mensagem.erro === "APARELHO_COM_ASSENTO"
+			) {
 				esquecerCodigo(idSala);
 			}
 			if (mensagem.erro === "SESSAO_INVALIDA") {

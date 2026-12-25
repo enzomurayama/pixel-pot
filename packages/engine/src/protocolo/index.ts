@@ -108,8 +108,17 @@ export const esquemaMensagemCliente = z.discriminatedUnion("tipo", [
 	z.object({
 		tipo: z.literal("RECONECTAR"),
 		token: z.string().min(1).max(64).optional(),
-		/** O do link de reatribuição, de uso único; vem antes do token (SALA-09). */
-		codigo: z.string().min(1).max(64).optional(),
+		/**
+		 * O código de uso único do link de reatribuição (SALA-09) e o token que o
+		 * aparelho criou para o assento. Se a resposta se perder numa queda, o
+		 * mesmo pedido, repetido, devolve o assento a ele.
+		 */
+		link: z
+			.object({
+				codigo: z.string().min(1).max(64),
+				token: z.string().min(32).max(64),
+			})
+			.optional(),
 	}),
 	/**
 	 * Um link novo para o assento de um jogador (SALA-09). Não é um comando do
@@ -151,6 +160,7 @@ const codigosErro = [
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
 	"CODIGO_INVALIDO",
+	"APARELHO_COM_ASSENTO",
 ] as const satisfies readonly CodigoErro[];
 
 // Falha a compilação se faltar um código de erro do engine na lista acima.

@@ -251,6 +251,14 @@ test("Marco 3: uma votação em que todos votam tira o alvo da rodada, e outra f
 		// Gerar o link ainda não tira o aparelho antigo.
 		await expect(seuLugar(antigo)).toBeVisible();
 
+		// Aberto por engano no aparelho do líder, ele não tira o lugar de ninguém.
+		const engano = await lider.context().newPage();
+		await engano.goto(link);
+		await expect(recado(engano, "já tem outro lugar")).toBeVisible();
+		await expect(seuLugar(engano)).toContainText("Enzo");
+		await engano.close();
+		await expect(seuLugar(antigo)).toBeVisible();
+
 		const novo = await aparelho(browser);
 		await novo.goto(link);
 		// O que já foi lido fica no aparelho antigo.

@@ -886,10 +886,18 @@ describe("SALA-09 reatribuir um assento", () => {
 	}
 
 	/** Uma conexão nova que abre o link, já depois da visão de visitante. */
-	async function abrirLink(idSala: string, codigo: string, token?: string) {
+	async function abrirLink(
+		idSala: string,
+		codigo: string,
+		/** O token do aparelho, se ele já tem um assento. */
+		token?: string,
+		/** O que o aparelho cria para o assento do link. */
+		criado: string = crypto.randomUUID(),
+	) {
 		const cliente = await conectar(idSala);
 		await visaoDe(cliente);
-		cliente.enviar({ tipo: "RECONECTAR", codigo, token });
+		const link = { codigo, token: criado };
+		cliente.enviar({ tipo: "RECONECTAR", token, link });
 		return cliente;
 	}
 
@@ -977,6 +985,36 @@ describe("SALA-09 reatribuir um assento", () => {
 		expect(await antigo.proxima()).toEqual(erro("SO_O_LIDER"));
 	});
 
+	it("se a resposta se perde numa queda, o mesmo aparelho repete o pedido e fica com o assento", async () => {
+		const { idSala, enzo, tokens, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+		const criado = crypto.randomUUID();
+		const caiu = await abrirLink(idSala, codigo, undefined, criado);
+		caiu.socket.close();
+
+		const devolta = await abrirLink(idSala, codigo, undefined, criado);
+
+		expect(await sessaoDe(devolta)).toBe(criado);
+		expect((await visaoDe(devolta)).eu).toBe(deAna);
+		// Outro aparelho não repete o pedido: o código já foi usado.
+		const antigo = await abrirLink(idSala, codigo, tokens.ana);
+		expect(await antigo.proxima()).toEqual(erro("SESSAO_INVALIDA"));
+		expect(await antigo.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+	});
+
+	it("num aparelho que já tem outro assento, o link é recusado e continua valendo", async () => {
+		const { idSala, enzo, tokens, deEnzo, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+
+		const doLider = await abrirLink(idSala, codigo, tokens.enzo);
+
+		expect((await visaoDe(doLider)).eu).toBe(deEnzo);
+		expect(await doLider.proxima()).toEqual(erro("APARELHO_COM_ASSENTO"));
+		const novo = await abrirLink(idSala, codigo);
+		await sessaoDe(novo);
+		expect((await visaoDe(novo)).eu).toBe(deAna);
+	});
+
 	it("um código novo anula o anterior, só do mesmo assento", async () => {
 		const { idSala, enzo, deEnzo, deAna } = await preparar();
 		const doLider = await pedirCodigo(enzo, deEnzo);
@@ -1014,7 +1052,8 @@ describe("SALA-09 reatribuir um assento", () => {
 
 		cliente.enviar({ tipo: "RECONECTAR", token: codigo });
 		expect(await cliente.proxima()).toEqual(erro("SESSAO_INVALIDA"));
-		cliente.enviar({ tipo: "RECONECTAR", codigo: tokens.ana });
+		const link = { codigo: tokens.ana, token: crypto.randomUUID() };
+		cliente.enviar({ tipo: "RECONECTAR", link });
 		expect(await cliente.proxima()).toEqual(erro("CODIGO_INVALIDO"));
 	});
 

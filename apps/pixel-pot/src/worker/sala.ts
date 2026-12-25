@@ -212,53 +212,70 @@ export class Sala extends Server {
 	}
 
 	/**
-	 * Liga a conexão a um assento: pelo código de um link (SALA-09) ou, se ele
-	 * não veio ou não vale, pelo token da sessão (SALA-08).
+	 * Liga a conexão a um assento: pelo link (SALA-09) ou, se ele não veio ou
+	 * foi recusado, pelo token da sessão (SALA-08).
 	 */
 	async #reconectar(
 		conexao: Conexao,
 		estado: Estado,
-		{ token, codigo }: Extract<MensagemCliente, { tipo: "RECONECTAR" }>,
+		{ token, link }: Extract<MensagemCliente, { tipo: "RECONECTAR" }>,
 	): Promise<void> {
-		if (codigo !== undefined && (await this.#usar(conexao, estado, codigo))) {
+		const idJogador = this.#donoDoToken(estado, token);
+		const recusa =
+			link && (await this.#abrirLink(conexao, estado, link, idJogador));
+		if (link !== undefined && recusa === null) {
 			return;
 		}
-		if (token !== undefined || codigo === undefined) {
-			const idJogador = this.persistencia.jogadorDaSessao(token ?? "");
-			if (idJogador !== null && sentado(estado, idJogador)) {
-				await this.#sentar(conexao, estado, idJogador);
-			} else {
-				this.#enviarErro(conexao, "SESSAO_INVALIDA");
-			}
+		if (idJogador !== null) {
+			await this.#sentar(conexao, estado, idJogador);
+		} else if (token !== undefined || link === undefined) {
+			this.#enviarErro(conexao, "SESSAO_INVALIDA");
 		}
-		if (codigo !== undefined) {
-			this.#enviarErro(conexao, "CODIGO_INVALIDO");
+		if (recusa) {
+			this.#enviarErro(conexao, recusa);
 		}
 	}
 
+	#donoDoToken(estado: Estado, token: string | undefined): IdJogador | null {
+		const idJogador =
+			token === undefined ? null : this.persistencia.jogadorDaSessao(token);
+		return idJogador !== null && sentado(estado, idJogador) ? idJogador : null;
+	}
+
 	/**
-	 * SALA-09: o aparelho do link fica com o assento e uma sessão nova. O
-	 * antigo o perde na hora, mesmo conectado, e vira visitante.
+	 * SALA-09: o aparelho do link fica com o assento, na sessão que ele criou. O
+	 * antigo o perde na hora, mesmo conectado, e vira visitante. Um aparelho que
+	 * já tem outro assento na sala não gasta o link, senão perderia o dele.
+	 * Devolve o motivo da recusa, ou null.
 	 */
-	async #usar(
+	async #abrirLink(
 		conexao: Conexao,
 		estado: Estado,
-		codigo: string,
-	): Promise<boolean> {
-		const token = base64urlAleatorio(32);
-		const idJogador = this.persistencia.usarCodigo(codigo, token);
+		{ codigo, token }: { codigo: string; token: string },
+		/** O assento que o aparelho já tem. */
+		atual: IdJogador | null,
+	): Promise<CodigoErro | null> {
+		// O link já valeu, e a resposta se perdeu numa queda.
+		const repetido = this.#donoDoToken(estado, token);
+		const idJogador = repetido ?? this.persistencia.jogadorDoCodigo(codigo);
 		if (idJogador === null) {
-			return false;
+			return "CODIGO_INVALIDO";
 		}
-		for (const antiga of this.getConnections<EstadoConexao>()) {
-			if (antiga.id !== conexao.id && idJogadorDe(antiga) === idJogador) {
-				antiga.setState({ idJogador: crypto.randomUUID() });
-				this.#enviarVisao(antiga, estado);
+		if (atual !== null && atual !== idJogador) {
+			return "APARELHO_COM_ASSENTO";
+		}
+		if (repetido === null) {
+			this.persistencia.trocarSessao({ token, idJogador });
+			for (const antiga of this.getConnections<EstadoConexao>()) {
+				if (antiga.id !== conexao.id && idJogadorDe(antiga) === idJogador) {
+					antiga.setState({ idJogador: crypto.randomUUID() });
+					this.#enviarVisao(antiga, estado);
+				}
 			}
 		}
 		this.#enviar(conexao, { tipo: "SESSAO", token });
 		await this.#sentar(conexao, estado, idJogador);
-		return true;
+		return null;
 	}
 
 	/** SALA-09: só o líder pede um código, para qualquer assento, até o dele. */

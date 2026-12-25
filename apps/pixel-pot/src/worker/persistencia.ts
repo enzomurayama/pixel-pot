@@ -125,25 +125,28 @@ export class Persistencia {
 		});
 	}
 
+	/** O jogador do código de um link, ou null se ele já não vale (SALA-09). */
+	jogadorDoCodigo(codigo: string): string | null {
+		const linha = this.#storage.sql
+			.exec<{ id_jogador: string }>(
+				"SELECT id_jogador FROM sessoes WHERE token = ? AND tipo = 'CODIGO'",
+				codigo,
+			)
+			.toArray()[0];
+		return linha?.id_jogador ?? null;
+	}
+
 	/**
-	 * SALA-09: troca o código por uma sessão nova. O código e o token antigo do
-	 * assento deixam de valer. Devolve o jogador, ou null se o código não vale.
+	 * SALA-09: a sessão do link no lugar do código e do token antigo do
+	 * assento, que deixam de valer.
 	 */
-	usarCodigo(codigo: string, token: string): string | null {
-		return this.#storage.transactionSync(() => {
-			const sql = this.#storage.sql;
-			const idJogador = sql
-				.exec<{ id_jogador: string }>(
-					"SELECT id_jogador FROM sessoes WHERE token = ? AND tipo = 'CODIGO'",
-					codigo,
-				)
-				.toArray()[0]?.id_jogador;
-			if (idJogador === undefined) {
-				return null;
-			}
-			sql.exec("DELETE FROM sessoes WHERE id_jogador = ?", idJogador);
-			this.#guardarSessao({ token, idJogador }, "LINK");
-			return idJogador;
+	trocarSessao(sessao: Sessao): void {
+		this.#storage.transactionSync(() => {
+			this.#storage.sql.exec(
+				"DELETE FROM sessoes WHERE id_jogador = ?",
+				sessao.idJogador,
+			);
+			this.#guardarSessao(sessao, "LINK");
 		});
 	}
 

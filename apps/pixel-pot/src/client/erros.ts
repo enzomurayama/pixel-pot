@@ -49,4 +49,6 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",
 	CODIGO_INVALIDO:
 		"Esse link de assento não vale mais: já foi usado ou trocado por outro. Peça um novo a quem lidera a sala.",
+	APARELHO_COM_ASSENTO:
+		"Este aparelho já tem outro lugar nesta sala. Abra o link em outro; ele ainda vale.",
 };

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
+import {
+	apagarToken,
+	esquecerTokenDoLink,
+	guardarToken,
+	lerToken,
+	tokenDoLink,
+} from "./sessao.ts";
 
 const ID_SALA = "AAAAAAAAAAAAAAAAAAAAAA";
 
@@ -42,6 +48,18 @@ describe("SALA-08 token no aparelho", () => {
 		apagarToken(ID_SALA, "antigo");
 
 		expect(lerToken(ID_SALA)).toBe("novo");
+	});
+
+	it("SALA-09: o pedido repetido de um link leva o mesmo token, e outro link leva outro", () => {
+		vi.stubGlobal("localStorage", armazenamento());
+
+		const primeiro = tokenDoLink(ID_SALA, "c1");
+
+		expect(tokenDoLink(ID_SALA, "c1")).toBe(primeiro);
+		expect(tokenDoLink(ID_SALA, "c2")).not.toBe(primeiro);
+		const segundo = tokenDoLink(ID_SALA, "c2");
+		esquecerTokenDoLink(ID_SALA);
+		expect(tokenDoLink(ID_SALA, "c2")).not.toBe(segundo);
 	});
 
 	it("sem localStorage, o token dura na memória da aba", () => {
