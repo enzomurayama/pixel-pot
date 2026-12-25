@@ -60,7 +60,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 - **pendente:** ninguém começou.
 - **em andamento:** ao começar, o agente faz na `main` o commit `docs(roteiro): start E-xx`, que muda o Status, e faz o push dele. Esse commit reserva a etapa, para outra sessão não pegar a mesma.
-- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. No Marco 2, o Status pode trazer "conferência do dono pendente" (seção 2.7), e a etapa conta como concluída para quem depende dela.
+- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2 e 3, o Status pode trazer "conferência do dono pendente" (seções 2.7 e 2.8), e a etapa conta como concluída para quem depende dela.
 
 ### 2.5 Fluxo de uma etapa PR
 
@@ -68,7 +68,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
-3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma do Marco 2, o agente faz este passo (seção 2.7).
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2 e 3, o agente faz este passo (seções 2.7 e 2.8).
 4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
 
 ### 2.6 Itens comuns do "Pronto quando"
@@ -99,19 +99,28 @@ Decidida pelo dono em 24/12/2026. Vale só para as etapas da E-48 à E-21 e prev
 - **Regra de parada:** se uma etapa não passa, ou esbarra em algo que os documentos não decidem, o agente não inventa e não mescla: registra o motivo ou a pergunta no Status ("em andamento (parada: …)"), num commit de documentação na `main`, e segue para a próxima etapa que não dependa dela. Se não houver nenhuma, ou se a `main` quebrar e ele não conseguir consertar, para.
 - **Antes de começar, o dono:** instala o WebKit do Playwright e as dependências dele, que pedem senha: `pnpm --filter @pixel-pot/e2e exec playwright install --with-deps webkit`.
 
+### 2.8 Execução autônoma do Marco 3
+
+Decidida pelo dono em 25/12/2026. Vale só para as etapas da E-23 à E-27 e prevalece sobre as seções 2.4 e 2.5 onde divergirem.
+
+- **Fluxo único:** uma etapa por vez, na ordem do arquivo, sem paralelismo: E-23, E-24, E-25, E-26 e E-27.
+- **Entrega, conferência do dono e regra de parada:** as da seção 2.7. O agente mescla com merge commit (`gh pr merge --merge`), com o ID da etapa no título. O dono confere os itens pendentes antes da E-36, a próxima partida de teste.
+- **Se uma etapa parar:** a E-24, a E-25 e a E-26 dependem da E-23, direta ou indiretamente; a E-27 não depende de nenhuma delas.
+- **Visual:** o guia visual não desenha a votação, o indicador de offline nem o link de reatribuição. O agente os compõe com as peças, as cores e as regras do guia, e o dono os confere depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
+
 ## 3. Estratégia de testes
 
 - **Camadas:** o `engine` tem testes de exemplo e de propriedade (Vitest e fast-check); o Durable Object é testado no runtime real (`@cloudflare/vitest-plugin`); o ponta a ponta usa o Playwright. O cliente não tem testes de componente: a lógica do store e dos seletores fica em funções testadas com Vitest puro, e as telas ficam com o Playwright.
 - **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
-- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total de cada partida é constante (a soma dos saldos e do pote e, a partir da E-20, do dinheiro que saiu do jogo por eliminação manual ou remoção), nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
+- **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total de cada partida é constante (a soma dos saldos e do pote e, a partir da E-20, do dinheiro que saiu do jogo por eliminação manual ou remoção e, a partir da E-23, pelo custo das votações), nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
 - **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
-- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21:
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21; o do Marco 3 (`e2e/marco-3.spec.ts`) começa na E-24 e cresce na E-26 e na E-27:
 
   | Marco | Teste | Etapa |
   |---|---|---|
   | 1. Esqueleto no ar | Dois contextos: criar a sala, entrar com o apelido, ver o lobby | E-11 |
   | 2. Mesa jogável | Três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação (CONF-02) | E-21 |
-  | 3. Mesa robusta | Recarregar mantém o assento (token), e a reatribuição por link de uso único funciona (SALA-09) | E-27 |
+  | 3. Mesa robusta | Uma votação que todos votam tira o alvo da rodada (INA-02); recarregar mantém o assento (token), e a reatribuição por link de uso único funciona (SALA-09) | E-27 |
   | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09) | E-35 |
   | 5. Personalizados | O líder cria um aprimoramento, e ele aparece na fase de compras | E-38 |
   | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
@@ -657,10 +666,17 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Tipo:** PR
 - **Branch:** `feat/engine-vote`
 - **Depende de:** E-20, E-22
-- **Regras:** INA-02, SALA-10, SALA-15 (custo da votação)
+- **Regras:** INA-02, SALA-10, SALA-15 (custo da votação), CONF-03 (pré-visualização), CONF-04 (`VOTAR`)
 - **Escopo:** o custo da votação na configuração (SALA-10, faixa da SALA-15); `ABRIR_VOTACAO` (só quem, depois de pagar, ainda cobre o teto; uma por turno do alvo), `VOTAR`, o prazo de 20 s com `TEMPO_ESGOTADO`, o turno do alvo pausado e o resultado com a maioria dos eleitores.
+  - Os eleitores são fixados na abertura, a votação acaba quando todos votam, e é cancelada se o alvo sair da sala ou for eliminado (INA-02).
+  - Cada votação tem um identificador, que vai no `VOTAR`: ele é aceito com uma `versao` antiga enquanto aquela votação estiver aberta, e recusado se for de outra (CONF-04).
+  - O prazo da votação entra no `proximoPrazo` no lugar do prazo do turno, que fica pausado.
+  - O custo entra na propriedade do dinheiro (seção 3). Até a E-24, o formulário da sala mantém o custo que já está na configuração.
+  - **Para as telas:** a visão traz a votação aberta (o alvo, o prazo, se quem vê é eleitor e se já votou) e o resultado da última, sem os votos nem o nome de quem abriu; uma pré-visualização dá o saldo depois de abrir, ou o motivo de não poder.
 - **Fora:** voto duplo (E-32); telas (E-24).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Pronto quando:**
+  - os itens comuns das PRs do `engine`;
+  - testes com nome próprio: vários votos feitos sobre a mesma `versao` valem todos; um voto de uma votação anterior é recusado; ninguém consegue abrir com os saldos iguais; um eleitor e o alvo saem da sala no meio da votação.
 - **Status:** pendente
 
 ### E-24 · Votação na tela
@@ -668,11 +684,12 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Tipo:** PR
 - **Branch:** `feat/ui-vote`
 - **Depende de:** E-23, E-21
-- **Regras:** INA-02, SALA-10, CONF-02
-- **Escopo:** o campo do custo da votação no formulário da sala; abrir a votação (modal com o custo), votar (modal), o turno pausado e o resultado, sem mostrar os votos.
+- **Regras:** INA-02, SALA-10, CONF-02, CONF-03, CONF-04
+- **Escopo:** o campo do custo da votação no formulário da sala; abrir a votação (modal com o custo), votar (modal), o turno pausado, o contador dos 20 s e o resultado, sem mostrar os votos. Quem não pode abrir vê o motivo (saldo que não cobre o teto, ou uma votação já feita neste turno). O modal de votar continua aberto e válido quando os outros votam, e fecha quando a votação acaba.
 - **Fora:** voto duplo na votação (E-34).
 - **Pronto quando:**
-  - no deploy, com três celulares: uma votação aberta pausa o turno, passa com a maioria e tira o alvo da rodada com as apostas de volta; uma votação que falha devolve o turno com o tempo que restava.
+  - o teste do Marco 3 nasce aqui (`e2e/marco-3.spec.ts`): a partir da segunda rodada, com saldos diferentes, uma votação em que todos votam, com os modais abertos ao mesmo tempo, tira o alvo da rodada; outra falha e devolve o turno;
+  - no deploy, com três celulares, a partir da segunda rodada: uma votação aberta pausa o turno, passa com a maioria e tira o alvo da rodada com as apostas de volta; uma votação que falha devolve o turno com o tempo que restava.
 - **Status:** pendente
 
 ### E-25 · Presença e liderança no `engine`
@@ -680,10 +697,18 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Tipo:** PR
 - **Branch:** `feat/engine-presence-leadership`
 - **Depende de:** E-23
-- **Regras:** INA-05 (apostas), LID-02, ARQ-09 (parte do `engine`)
-- **Escopo:** o turno de 10 s para o jogador da vez desconectado (INA-05); o comando do sistema `LIDER_OFFLINE` depois de 2 min com o líder offline e o `ASSUMIR_LIDERANCA` (LID-02); a verificação de presença a cada 30 s durante a partida, como mais um prazo do `proximoPrazo` (ARQ-09). A presença vem do `contexto`.
+- **Regras:** INA-05 (apostas), LID-02, ARQ-08, ARQ-09 (parte do `engine`), CONF-04 (presença)
+- **Escopo:** o turno de 10 s para o jogador da vez desconectado (INA-05); o comando do sistema `LIDER_OFFLINE` depois de 2 min com o líder offline e o `ASSUMIR_LIDERANCA` (LID-02); a verificação de presença a cada 30 s, em qualquer fase, enquanto houver jogador conectado, como mais um prazo do `proximoPrazo` (ARQ-09). A presença vem do `contexto`.
+  - Quem volta antes de o prazo de 10 s acabar recupera o prazo original (INA-05). O prazo curto vale também quando o turno continua depois de uma votação.
+  - As mudanças de presença não sobem a `versao` (CONF-04), e uma verificação que não muda nada não gera evento no log.
+  - O `ASSUMIR_LIDERANCA` é recusado se o líder já voltou.
+  - **No servidor, na mesma PR:** hoje o `onAlarm` transforma todo prazo em `TEMPO_ESGOTADO`. O `proximoPrazo` passa a dizer também qual comando do sistema cada prazo gera, e o servidor o aplica sem conhecer as regras. Sem isso, o deploy desta etapa poria o alarme em erro repetido até a E-26. Até lá, conectado é quem tem o WebSocket aberto.
+  - **Para as telas:** a visão diz quem está conectado e se dá para assumir a liderança.
 - **Fora:** o ping e o indicador de offline (E-26); a fase de compras sem esperar os desconectados (E-30).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Pronto quando:**
+  - os itens comuns das PRs do `engine` e das que mexem no servidor;
+  - testes do Durable Object: cada tipo de prazo dispara o comando certo, sem erro no alarme, e a verificação de presença não adia a limpeza da sala (SALA-13);
+  - um comando feito com a `versao` de antes de uma mudança de presença é aceito.
 - **Status:** pendente
 
 ### E-26 · Presença por ping
@@ -692,11 +717,12 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Branch:** `feat/presence`
 - **Depende de:** E-25, E-19
 - **Regras:** ARQ-09, INA-05, LID-02
-- **Escopo:** o ping `"ping"` do cliente a cada 10 a 15 s, respondido com `"pong"` pelo `setWebSocketAutoResponse` registrado no `onStart`; `conectados` pelo `getWebSocketAutoResponseTimestamp` (offline depois de 30 s sem ping; `null` vale o horário da conexão); o `state` da conexão só com o id do jogador; a verificação de 30 s como prazo do alarme. Na tela: o indicador de offline no assento, o botão "assumir liderança" com modal e o turno de 10 s.
+- **Escopo:** o ping `"ping"` do cliente a cada 10 a 15 s, respondido com `"pong"` pelo `setWebSocketAutoResponse` registrado no `onStart`; `conectados` pelo `getWebSocketAutoResponseTimestamp` (offline depois de 30 s sem ping; `null` vale o horário da conexão); o `state` da conexão só com o id do jogador; a verificação de 30 s como prazo do alarme. Na tela: o indicador de offline no assento, o botão "assumir liderança" com modal, em qualquer fase, e o turno de 10 s. O menu do líder passa a mostrar quem está desconectado (LID-03). Uma mudança de presença chega às telas sem um comando de jogador e não fecha nem invalida um modal aberto.
 - **Fora:** reatribuição de assento (E-27).
 - **Pronto quando:**
-  - testes do Durable Object: o jogador sem ping há mais de 30 s fica offline; a verificação de 30 s dispara pelo alarme; o `LIDER_OFFLINE` sai depois de 2 min;
-  - no deploy: bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança.
+  - testes do Durable Object: o jogador sem ping há mais de 30 s fica offline; a verificação de 30 s dispara pelo alarme; o `LIDER_OFFLINE` sai depois de 2 min, também no lobby e no `FIM`;
+  - o teste do Marco 3 confere que um aparelho que fecha a página não derruba o modal aberto em outro;
+  - no deploy, com o tempo de turno em 180 s, porque a queda pode levar até 60 s para ser notada: bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança.
 - **Status:** pendente
 
 ### E-27 · Reatribuir assento
@@ -704,11 +730,15 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Tipo:** PR (vertical)
 - **Branch:** `feat/seat-reassign`
 - **Depende de:** E-21, E-22
-- **Regras:** SALA-09
-- **Escopo:** o `REATRIBUIR_ASSENTO`, só do servidor: um código de uso único em `sessoes` que invalida o token antigo; o link `/s/<id>#r=<codigo>`, com o código no fragmento (fora do servidor e dos logs), consumido pelo `RECONECTAR`; o modal do líder com o link e o botão de compartilhar. Fecha o Marco 3.
+- **Regras:** SALA-09, CONF-02, ARQ-11, ARQ-12
+- **Escopo:** o `REATRIBUIR_ASSENTO`, só do servidor: um código de uso único em `sessoes` que, ao ser usado, invalida o token antigo e tira o assento do aparelho antigo; o link `/s/<id>#r=<codigo>`, com o código no fragmento (fora do servidor e dos logs), consumido pelo `RECONECTAR`; o modal do líder com o link e o botão de compartilhar. Fecha o Marco 3.
+  - O código não expira, um novo anula o anterior, e o líder pode gerar um para qualquer assento, também o dele.
+  - O código só vai para o líder que o pediu, e nunca para o log de eventos.
+  - Um código usado, anulado ou que não existe tem uma mensagem própria. Onde o aparelho não compartilha, o botão copia o link.
+  - Se a tabela `sessoes` mudar, a `VERSAO_ESQUEMA` sobe, mesmo com o `Estado` igual, para as salas antigas expirarem em vez de quebrar.
 - **Fora:** o convite para instalar a PWA no iPhone (E-45).
 - **Pronto quando:**
-  - testes do Durable Object: o código vale uma vez só e invalida o token antigo;
+  - testes do Durable Object: o código vale uma vez só e invalida o token antigo só ao ser usado; um código novo anula o anterior; só o líder gera; o código não aparece em `eventos`;
   - o teste do Marco 3 passa no CI: recarregar mantém o assento, e a reatribuição por link de uso único funciona.
 - **Status:** pendente
 
