@@ -43,6 +43,7 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	LIDER_NAO_SE_REMOVE: "Para sair, use o botão “Sair da sala”.",
 	NOVO_LIDER_DESCONECTADO:
 		"Esse jogador está desconectado. A liderança só passa a quem está conectado.",
+	LIDER_PRESENTE: "O líder voltou, ou ainda não está fora há 2 minutos.",
 	MENSAGEM_INVALIDA: "O servidor não entendeu o pedido. Recarregue a página.",
 	SESSAO_INVALIDA:
 		"Seu assento nesta sala não foi encontrado. Entre de novo com um apelido.",

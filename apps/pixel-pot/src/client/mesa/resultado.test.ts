@@ -4,9 +4,9 @@ import { comoAcabou, frase, nomes, saldoComOAnte } from "./resultado.ts";
 const visao = {
 	eu: "beto",
 	jogadores: [
-		{ id: "ana", apelido: "Ana", cor: "rosa" as const },
-		{ id: "beto", apelido: "Beto", cor: "lima" as const },
-		{ id: "caio", apelido: "Caio", cor: "ouro" as const },
+		{ id: "ana", apelido: "Ana", cor: "rosa" as const, conectado: true },
+		{ id: "beto", apelido: "Beto", cor: "lima" as const, conectado: true },
+		{ id: "caio", apelido: "Caio", cor: "ouro" as const, conectado: true },
 	],
 };
 const mesa = {

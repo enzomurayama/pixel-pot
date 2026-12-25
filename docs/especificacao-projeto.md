@@ -141,6 +141,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | **Sistema** | | | | |
 | `TEMPO_ESGOTADO` | Sistema (alarme) | `COMPRAS`, `APOSTAS`, votação | — | INA-01, INA-02, ARQ-08 |
 | `LIDER_OFFLINE` | Sistema (alarme): libera o botão "assumir liderança" | Qualquer | — | LID-02, ARQ-09 |
+| `VERIFICAR_PRESENCA` | Sistema (alarme a cada 30 s, e quando alguém se conecta ou cai): atualiza quem está conectado | Qualquer | — | ARQ-09, INA-05, LID-02 |
 
 ## 6. Regras
 
@@ -428,7 +429,7 @@ Notas:
 - **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre o service worker da PWA e as abas antigas depois de um deploy. **[Decidido]**
 - **ARQ-11** **Formato da persistência:** o SQLite da sala tem três tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]** (a tabela `sessoes` entrou no roteiro de 23/12/2026)
   - `estado`: uma linha com o estado inteiro da sala em JSON, regravada a cada comando.
-  - `eventos`: o log de ARQ-04, só com inserções (comando, horário, partida e versão).
+  - `eventos`: o log de ARQ-04, só com inserções (comando, horário, semente, quem estava conectado, partida e versão).
   - `sessoes`: os tokens da SALA-08 (token → id do jogador) e os códigos de uso único da SALA-09. O token nunca vai para `eventos`.
   - Não é event sourcing puro: o servidor lê o estado direto da tabela, sem reconstruí-lo a partir do log. O log serve para o histórico e para reproduzir uma partida ao depurar.
 - **ARQ-12** **Versão do esquema do estado:** o estado guarda um campo `versaoEsquema`. Ao carregar a sala, o servidor aplica as migrações em sequência até a versão atual e valida o resultado com Zod. Cada migração tem um teste com um estado antigo de exemplo. Se uma migração falhar, a sala é descartada e os jogadores veem "esta sala expirou, crie outra", em vez de uma sala quebrada. Complementa ARQ-10, que cobre o cliente desatualizado. **[Decidido]** Migrações obrigatórias a partir do MVP no ar: até lá, uma mudança no formato do estado só aumenta a `versaoEsquema`, e as salas antigas expiram. (Ajuste do roteiro de 23/12/2026.)

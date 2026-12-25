@@ -5,16 +5,34 @@ import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
 import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
 import { comecarJogo, novaPartida } from "./partida.ts";
+import {
+	assumirLideranca,
+	comPresenca,
+	devolverTurno,
+	liberarLideranca,
+	presencaMudou,
+	soPresenca,
+} from "./presenca.ts";
 import { controlarRodadaReal } from "./rodada-real.ts";
 import { abrirVotacao, votar } from "./votacao.ts";
 
 export type Resultado =
-	{ ok: true; estado: Estado } | { ok: false; erro: CodigoErro };
+	| {
+			ok: true;
+			estado: Estado;
+			/**
+			 * Falso só num comando de presença que não encontrou nada de novo: não há
+			 * evento para o log nem visão nova (ARQ-09).
+			 */
+			mudou: boolean;
+	  }
+	| { ok: false; erro: CodigoErro };
 
 /**
  * Aplica um comando ao estado, sem efeitos colaterais (ARQ-02): o mesmo
  * estado, comando e contexto dão sempre o mesmo resultado, e o estado
- * recebido não muda. Cada comando aceito sobe a versao em 1.
+ * recebido não muda. Cada comando aceito sobe a versao em 1, menos os que só
+ * mexem na presença, e todos a atualizam (ARQ-09).
  */
 export function aplicar(
 	estado: Estado,
@@ -30,7 +48,15 @@ export function aplicar(
 	if (typeof novo === "string") {
 		return { ok: false, erro: novo };
 	}
-	return { ok: true, estado: { ...novo, versao: estado.versao + 1 } };
+	const depois = comPresenca(estado, novo, contexto);
+	if (soPresenca(estado, comando, contexto)) {
+		return { ok: true, estado: depois, mudou: presencaMudou(estado, depois) };
+	}
+	return {
+		ok: true,
+		estado: { ...depois, versao: estado.versao + 1 },
+		mudou: true,
+	};
 }
 
 /** A regra de cada comando: o novo estado, ou o código do erro. */
@@ -71,7 +97,13 @@ function executar(
 		case "REMOVER_JOGADOR":
 		case "PASSAR_LIDERANCA":
 			return controlarPartida(estado, comando, contexto);
+		case "ASSUMIR_LIDERANCA":
+			return assumirLideranca(estado, comando, contexto);
 		case "TEMPO_ESGOTADO":
-			return esgotarTempo(estado, contexto);
+			return devolverTurno(estado, contexto) ?? esgotarTempo(estado, contexto);
+		case "LIDER_OFFLINE":
+			return liberarLideranca(estado, contexto);
+		case "VERIFICAR_PRESENCA":
+			return estado;
 	}
 }

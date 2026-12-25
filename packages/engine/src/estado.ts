@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 8;
+export const VERSAO_ESQUEMA = 9;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -73,6 +73,8 @@ export const esquemaVotacao = z.object({
 	prazo: z.number().int().nonnegative(),
 	/** O tempo que restava do turno do alvo, em milissegundos. */
 	restante: z.number().int().nonnegative(),
+	/** O mesmo, contado até o prazo original do turno (INA-05). */
+	restanteOriginal: z.number().int().nonnegative(),
 	/** Fixados na abertura; o voto é null até ser dado, e é secreto. */
 	eleitores: z.array(
 		z.object({ id: z.string().min(1), voto: z.boolean().nullable() }),
@@ -93,6 +95,11 @@ export const esquemaRodada = z.object({
 	 * pausado por uma votação.
 	 */
 	prazo: z.number().int().nonnegative().nullable(),
+	/**
+	 * O horário em que ele acabaria com o jogador da vez conectado: desconectado,
+	 * o prazo é mais curto (INA-05). Null quando o prazo é null.
+	 */
+	prazoOriginal: z.number().int().nonnegative().nullable(),
 	votacao: esquemaVotacao.nullable(),
 	/** Já houve uma votação no turno da vez: só pode uma (INA-02). */
 	votacaoFeita: z.boolean(),
@@ -148,6 +155,19 @@ export const esquemaEstado = z.object({
 	partida: z.number().int().nonnegative(),
 	/** Só existe durante a partida. */
 	mesa: esquemaMesa.nullable(),
+	/** Os jogadores conectados na última vez em que o servidor olhou (ARQ-09). */
+	conectados: z.array(z.string().min(1)),
+	/** Null com o líder conectado, ou numa sala vazia (LID-02). */
+	ausenciaDoLider: z
+		.object({
+			/** Quando o servidor notou que ele caiu. */
+			desde: z.number().int().nonnegative(),
+			/** Já se passaram 2 min: outro jogador pode assumir a liderança. */
+			liberada: z.boolean(),
+		})
+		.nullable(),
+	/** O horário da próxima verificação de presença; null sem ninguém conectado. */
+	verificacao: z.number().int().nonnegative().nullable(),
 });
 
 export type IdJogador = string;
@@ -174,5 +194,8 @@ export function estadoInicial(idSala: string): Estado {
 		configuracao: CONFIGURACAO_PADRAO,
 		partida: 0,
 		mesa: null,
+		conectados: [],
+		ausenciaDoLider: null,
+		verificacao: null,
 	};
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { proximoPrazo } from "./alarme.ts";
 import { aplicar } from "./aplicar.ts";
 import type { Contexto } from "./comandos.ts";
 import type { Estado, IdJogador } from "./estado.ts";
-import { proximoPrazo } from "./prazos.ts";
 import { acoesDeAposta, previaAbrirVotacao } from "./previas.ts";
 import {
 	aceito,
@@ -93,7 +93,10 @@ describe("INA-02 abrir a votação", () => {
 			prazo: 31_000,
 			restante: 50_000,
 		});
-		expect(proximoPrazo(aberta)).toBe(31_000);
+		expect(proximoPrazo(aberta)).toEqual({
+			horario: 31_000,
+			tipo: "TEMPO_ESGOTADO",
+		});
 	});
 
 	it("o alvo não age até ela acabar, e a prévia não lhe dá nenhuma ação", () => {

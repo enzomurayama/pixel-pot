@@ -50,6 +50,8 @@ export type CodigoErro =
 	| "LIDER_NAO_SE_REMOVE"
 	/** A liderança só passa a quem está na sala e conectado (LID-03). */
 	| "NOVO_LIDER_DESCONECTADO"
+	/** O líder voltou, ou ainda não está offline há 2 min (LID-02). */
+	| "LIDER_PRESENTE"
 	/** Do servidor: a mensagem do cliente não segue o protocolo. */
 	| "MENSAGEM_INVALIDA"
 	/** Do servidor: o token do RECONECTAR não é de um assento desta sala. */

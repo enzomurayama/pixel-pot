@@ -6,6 +6,8 @@ export type Evento = {
 	comando: Comando;
 	agora: number;
 	semente: number;
+	/** Do contexto: sem eles, o log não reproduziria a partida (ARQ-02). */
+	conectados: readonly string[];
 	/** O número da partida depois do comando; 0 antes da primeira (SALA-14). */
 	partida: number;
 	versao: number;
@@ -46,7 +48,7 @@ export class Persistencia {
 			"CREATE TABLE IF NOT EXISTS estado (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL)",
 		);
 		sql.exec(
-			"CREATE TABLE IF NOT EXISTS eventos (seq INTEGER PRIMARY KEY AUTOINCREMENT, id_comando TEXT NOT NULL UNIQUE, comando TEXT NOT NULL, agora INTEGER NOT NULL, semente INTEGER NOT NULL, partida INTEGER NOT NULL, versao INTEGER NOT NULL)",
+			"CREATE TABLE IF NOT EXISTS eventos (seq INTEGER PRIMARY KEY AUTOINCREMENT, id_comando TEXT NOT NULL UNIQUE, comando TEXT NOT NULL, agora INTEGER NOT NULL, semente INTEGER NOT NULL, conectados TEXT NOT NULL, partida INTEGER NOT NULL, versao INTEGER NOT NULL)",
 		);
 		sql.exec(
 			"CREATE TABLE IF NOT EXISTS sessoes (token TEXT PRIMARY KEY, id_jogador TEXT NOT NULL)",
@@ -119,16 +121,14 @@ export class Persistencia {
 	gravar(estado: Estado, evento: Evento, sessao?: Sessao): void {
 		this.#storage.transactionSync(() => {
 			const sql = this.#storage.sql;
+			this.gravarEstado(estado);
 			sql.exec(
-				"INSERT OR REPLACE INTO estado (id, json) VALUES (1, ?)",
-				JSON.stringify(estado),
-			);
-			sql.exec(
-				"INSERT INTO eventos (id_comando, comando, agora, semente, partida, versao) VALUES (?, ?, ?, ?, ?, ?)",
+				"INSERT INTO eventos (id_comando, comando, agora, semente, conectados, partida, versao) VALUES (?, ?, ?, ?, ?, ?, ?)",
 				evento.idComando,
 				JSON.stringify(evento.comando),
 				evento.agora,
 				evento.semente,
+				JSON.stringify(evento.conectados),
 				evento.partida,
 				evento.versao,
 			);
@@ -144,6 +144,17 @@ export class Persistencia {
 				JSON.stringify(estado.jogadores.map(({ id }) => id)),
 			);
 		});
+	}
+
+	/**
+	 * Regrava só o estado: uma verificação que não encontrou nada de novo não
+	 * vai para o log, mas marca a próxima (ARQ-09).
+	 */
+	gravarEstado(estado: Estado): void {
+		this.#storage.sql.exec(
+			"INSERT OR REPLACE INTO estado (id, json) VALUES (1, ?)",
+			JSON.stringify(estado),
+		);
 	}
 
 	/**

@@ -63,7 +63,7 @@ export function abrirVotacao(
 		return "FORA_DA_FASE";
 	}
 	const { lugares, rodada } = estado.mesa;
-	const { vez, prazo } = rodada;
+	const { vez, prazo, prazoOriginal } = rodada;
 	const quemAbre = lugares.find(
 		({ id, eliminado }) => id === idJogador && !eliminado,
 	);
@@ -94,6 +94,7 @@ export function abrirVotacao(
 		alvo: vez,
 		prazo: agora + DURACAO_VOTACAO,
 		restante: prazo - agora,
+		restanteOriginal: (prazoOriginal ?? prazo) - agora,
 		eleitores: lugares
 			.filter(
 				({ id, eliminado }) =>
@@ -111,7 +112,13 @@ export function abrirVotacao(
 						? { ...lugar, saldo: lugar.saldo - custo }
 						: lugar,
 				),
-				rodada: { ...rodada, prazo: null, votacao, votacaoFeita: true },
+				rodada: {
+					...rodada,
+					prazo: null,
+					prazoOriginal: null,
+					votacao,
+					votacaoFeita: true,
+				},
 			},
 		},
 		agora,
@@ -212,7 +219,7 @@ function apurarSeTodosVotaram(estado: EstadoEmRodada, agora: number): Estado {
  */
 function apurar(
 	estado: EstadoEmRodada,
-	{ alvo, eleitores, restante }: Votacao,
+	{ alvo, eleitores, restante, restanteOriginal }: Votacao,
 	agora: number,
 ): Estado {
 	const sims = eleitores.filter(({ voto }) => voto === true).length;
@@ -220,7 +227,14 @@ function apurar(
 		const mesa = comVotacaoEncerrada(estado.mesa, "FALHOU");
 		return {
 			...estado,
-			mesa: { ...mesa, rodada: { ...mesa.rodada, prazo: agora + restante } },
+			mesa: {
+				...mesa,
+				rodada: {
+					...mesa.rodada,
+					prazo: agora + restante,
+					prazoOriginal: agora + restanteOriginal,
+				},
+			},
 		};
 	}
 	const mesa = comVotacaoEncerrada(estado.mesa, "PASSOU");

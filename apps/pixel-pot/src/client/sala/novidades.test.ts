@@ -6,8 +6,18 @@ import {
 import { describe, expect, it } from "vitest";
 import { novidade, novidadeDaVotacao } from "./novidades.ts";
 
-const ana = { id: "ana", apelido: "Ana", cor: "rosa" } as const;
-const beto = { id: "beto", apelido: "Beto", cor: "lima" } as const;
+const ana = {
+	id: "ana",
+	apelido: "Ana",
+	cor: "rosa",
+	conectado: true,
+} as const;
+const beto = {
+	id: "beto",
+	apelido: "Beto",
+	cor: "lima",
+	conectado: true,
+} as const;
 
 function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 	return {
@@ -16,6 +26,7 @@ function visao(campos: Partial<VisaoJogador> = {}): VisaoJogador {
 		fase: "LOBBY",
 		eu: "beto",
 		idLider: "ana",
+		podeAssumirLideranca: false,
 		jogadores: [ana, beto],
 		configuracao: CONFIGURACAO_PADRAO,
 		mesa: null,

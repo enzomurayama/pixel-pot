@@ -101,7 +101,8 @@ export class Sala extends Server {
 			idJogador !== undefined &&
 			sentado(carga.estado, idJogador)
 		) {
-			await this.#registrarAtividade(carga.estado);
+			const { estado } = await this.#verificar(carga.estado);
+			await this.#registrarAtividade(estado);
 		}
 	}
 
@@ -129,20 +130,40 @@ export class Sala extends Server {
 			this.#marcarLimpeza(estado);
 		}
 		const prazo = proximoPrazo(estado);
-		if (prazo === null || agora < prazo) {
+		if (prazo === null || agora < prazo.horario) {
 			await this.#agendar(estado);
 			return;
 		}
 		const resultado = await this.#executar(estado, crypto.randomUUID(), {
-			tipo: "TEMPO_ESGOTADO",
+			tipo: prazo.tipo,
 			versao: estado.versao,
 		});
 		if (!resultado.ok) {
 			// Sem o erro, o alarme ficaria marcado para um prazo que já passou. O
 			// Durable Object tenta de novo, cada vez mais devagar.
-			throw new Error(`TEMPO_ESGOTADO: ${resultado.erro}`);
+			throw new Error(`${prazo.tipo}: ${resultado.erro}`);
 		}
-		this.#enviarVisaoATodas(resultado.estado);
+		if (resultado.mudou) {
+			this.#enviarVisaoATodas(resultado.estado);
+		}
+	}
+
+	/**
+	 * ARQ-09: alguém se conectou ou caiu, e não é preciso esperar a verificação
+	 * do alarme. Se a presença mudou, manda a visão a todos.
+	 */
+	async #verificar(estado: Estado): Promise<Extract<Resultado, { ok: true }>> {
+		const resultado = await this.#executar(estado, crypto.randomUUID(), {
+			tipo: "VERIFICAR_PRESENCA",
+			versao: estado.versao,
+		});
+		if (!resultado.ok) {
+			throw new Error(`VERIFICAR_PRESENCA: ${resultado.erro}`);
+		}
+		if (resultado.mudou) {
+			this.#enviarVisaoATodas(resultado.estado);
+		}
+		return resultado;
 	}
 
 	override async onMessage(
@@ -185,9 +206,21 @@ export class Sala extends Server {
 			});
 			return;
 		}
+		await this.#sentar(conexao, estado, idJogador);
+	}
+
+	/** A conexão volta ao assento, e o jogador conta como conectado (ARQ-09). */
+	async #sentar(
+		conexao: Conexao,
+		estado: Estado,
+		idJogador: IdJogador,
+	): Promise<void> {
 		conexao.setState({ idJogador });
-		this.#enviarVisao(conexao, estado);
-		await this.#registrarAtividade(estado);
+		const depois = await this.#verificar(estado);
+		if (!depois.mudou) {
+			this.#enviarVisao(conexao, estado);
+		}
+		await this.#registrarAtividade(depois.estado);
 	}
 
 	/**
@@ -197,7 +230,11 @@ export class Sala extends Server {
 	 * assento e recebe o token de novo (SALA-08). O idComando só é conhecido
 	 * de quem o gerou.
 	 */
-	#repetido(conexao: Conexao, estado: Estado, comando: Comando): void {
+	async #repetido(
+		conexao: Conexao,
+		estado: Estado,
+		comando: Comando,
+	): Promise<void> {
 		// Os comandos do servidor, como o TEMPO_ESGOTADO, não têm jogador.
 		if (!("idJogador" in comando)) {
 			return;
@@ -210,9 +247,8 @@ export class Sala extends Server {
 		if (token === null) {
 			return;
 		}
-		conexao.setState({ idJogador: autor });
 		this.#enviar(conexao, { tipo: "SESSAO", token });
-		this.#enviarVisao(conexao, estado);
+		await this.#sentar(conexao, estado, autor);
 	}
 
 	/** O cano genérico: valida, aplica, grava e manda a visão a cada um. */
@@ -225,7 +261,7 @@ export class Sala extends Server {
 		// CONF-04: um comando repetido (toque duplo, reenvio) não é aplicado.
 		const aplicado = this.persistencia.comandoAplicado(idComando);
 		if (aplicado !== null) {
-			this.#repetido(conexao, estado, aplicado);
+			await this.#repetido(conexao, estado, aplicado);
 			return;
 		}
 		const idJogador = idJogadorDe(conexao);
@@ -260,15 +296,17 @@ export class Sala extends Server {
 	): Promise<Resultado> {
 		const agora = Date.now();
 		const semente = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
-		const resultado = aplicar(estado, comando, {
-			agora,
-			conectados: this.#conectados(),
-			semente,
-		});
+		const conectados = this.#conectados();
+		const resultado = aplicar(estado, comando, { agora, conectados, semente });
 		if (!resultado.ok) {
 			return resultado;
 		}
 		const depois = resultado.estado;
+		if (!resultado.mudou) {
+			this.persistencia.gravarEstado(depois);
+			await this.#agendar(depois);
+			return resultado;
+		}
 		this.persistencia.gravar(
 			depois,
 			{
@@ -276,6 +314,7 @@ export class Sala extends Server {
 				comando,
 				agora,
 				semente,
+				conectados,
 				partida: depois.partida,
 				versao: depois.versao,
 			},
@@ -312,7 +351,7 @@ export class Sala extends Server {
 		const limpeza =
 			this.persistencia.lerLimpeza()?.horario ?? this.#marcarLimpeza(estado);
 		await this.ctx.storage.setAlarm(
-			Math.min(limpeza, proximoPrazo(estado) ?? limpeza),
+			Math.min(limpeza, proximoPrazo(estado)?.horario ?? limpeza),
 		);
 	}
 

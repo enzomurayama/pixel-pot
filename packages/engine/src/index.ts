@@ -1,3 +1,4 @@
+export { proximoPrazo } from "./alarme.ts";
 export { aplicar, type Resultado } from "./aplicar.ts";
 export type { LimitesDoAumento } from "./apostas.ts";
 export type {
@@ -31,7 +32,6 @@ export {
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
 export { apelidoValido } from "./lobby.ts";
-export { proximoPrazo } from "./prazos.ts";
 export {
 	type AcoesDeAposta,
 	acoesDeAposta,

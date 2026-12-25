@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { proximoPrazo } from "./alarme.ts";
 import { aplicar } from "./aplicar.ts";
 import type { Contexto } from "./comandos.ts";
 import type { Estado } from "./estado.ts";
-import { proximoPrazo } from "./prazos.ts";
 import {
 	aceito,
 	agindo,
@@ -133,15 +133,24 @@ describe("INA-03 o tempo acaba com um modal aberto", () => {
 });
 
 describe("ARQ-08 o próximo prazo do estado", () => {
-	it("é o do turno nas apostas, e não há prazo fora delas", () => {
-		const apostas = partidaDe(2);
-		const real = ateRodadaReal(apostas);
+	it("é o do turno nas apostas, se acaba antes da verificação de presença (ARQ-09)", () => {
+		const curto = partidaDe(2, { tempoTurno: 15 });
+		const longo = partidaDe(2);
+		const doTurno = { horario: 16_000, tipo: "TEMPO_ESGOTADO" };
+		const daPresenca = { horario: 31_000, tipo: "VERIFICAR_PRESENCA" };
 
-		expect(proximoPrazo(salaDe(2))).toBeNull();
-		expect(proximoPrazo(apostas)).toBe(61_000);
-		expect(proximoPrazo(agindo(apostas, "PASSAR", "PASSAR"))).toBeNull();
-		expect(proximoPrazo(real)).toBeNull();
-		expect(proximoPrazo(vencendo(real, "j1"))).toBe(61_000);
+		expect(proximoPrazo(salaDe(2))).toEqual(daPresenca);
+		expect(proximoPrazo(curto)).toEqual(doTurno);
+		expect(proximoPrazo(longo)).toEqual(daPresenca);
+		// No empate, o do jogo vem primeiro.
+		expect(proximoPrazo(partidaDe(2, { tempoTurno: 30 }))).toEqual({
+			horario: 31_000,
+			tipo: "TEMPO_ESGOTADO",
+		});
+		// Fora das apostas, só a presença.
+		expect(proximoPrazo(agindo(curto, "PASSAR", "PASSAR"))).toEqual(daPresenca);
+		expect(proximoPrazo(ateRodadaReal(curto))).toEqual(daPresenca);
+		expect(proximoPrazo(vencendo(ateRodadaReal(curto), "j1"))).toEqual(doTurno);
 	});
 
 	it("a visão traz o prazo do turno, para o contador da tela", () => {

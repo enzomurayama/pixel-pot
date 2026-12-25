@@ -26,9 +26,16 @@ export function todosConectados(estado: Estado, semente = 1): Contexto {
 export function mandar(
 	estado: Estado,
 	comando: SemVersao,
-	com: Contexto = todosConectados(estado),
+	com: Contexto = comQuemEntra(todosConectados(estado), comando),
 ) {
 	return aplicar(estado, { ...comando, versao: estado.versao } as Comando, com);
+}
+
+/** Quem manda o ENTRAR tem conexão antes de ter o assento. */
+function comQuemEntra(contexto: Contexto, comando: SemVersao): Contexto {
+	return comando.tipo === "ENTRAR"
+		? { ...contexto, conectados: [...contexto.conectados, comando.idJogador] }
+		: contexto;
 }
 
 /** Aplica um comando que precisa ser aceito, ou falha o teste. */

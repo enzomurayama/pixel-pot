@@ -35,12 +35,13 @@ const visao: VisaoJogador = {
 	fase: "APOSTAS",
 	eu: "beto",
 	idLider: "ana",
+	podeAssumirLideranca: false,
 	// Na ordem de chegada, que não é a da mesa.
 	jogadores: [
-		{ id: "duda", apelido: "Duda", cor: "azul" },
-		{ id: "ana", apelido: "Ana", cor: "rosa" },
-		{ id: "beto", apelido: "Beto", cor: "lima" },
-		{ id: "caio", apelido: "Caio", cor: "ouro" },
+		{ id: "duda", apelido: "Duda", cor: "azul", conectado: true },
+		{ id: "ana", apelido: "Ana", cor: "rosa", conectado: true },
+		{ id: "beto", apelido: "Beto", cor: "lima", conectado: true },
+		{ id: "caio", apelido: "Caio", cor: "ouro", conectado: true },
 	],
 	configuracao: CONFIGURACAO_PADRAO,
 	mesa,

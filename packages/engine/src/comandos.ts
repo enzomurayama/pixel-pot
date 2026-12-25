@@ -35,13 +35,21 @@ export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "DECLARAR_VENCEDOR_PARTIDA"; jogador: IdJogador }
 	| { tipo: "REMOVER_JOGADOR"; jogador: IdJogador }
 	| { tipo: "PASSAR_LIDERANCA"; jogador: IdJogador }
+	/** De um líder offline há 2 min (LID-02). */
+	| { tipo: "ASSUMIR_LIDERANCA" }
 );
 
 /**
  * Comandos do servidor, sem jogador: um prazo do estado que acabou (ARQ-08).
  * A versao é a do estado em que ele acabou.
  */
-export type ComandoSistema = { versao: number; tipo: "TEMPO_ESGOTADO" };
+export type ComandoSistema = { versao: number } & (
+	| { tipo: "TEMPO_ESGOTADO" }
+	/** O líder está offline há 2 min: outro pode assumir (LID-02). */
+	| { tipo: "LIDER_OFFLINE" }
+	/** Só atualiza quem está conectado, pelo contexto (ARQ-09). */
+	| { tipo: "VERIFICAR_PRESENCA" }
+);
 
 /** O próprio comando aplicado é o evento do log (ARQ-04). */
 export type Comando = ComandoJogador | ComandoSistema;

@@ -39,7 +39,16 @@ export function passarAVez(
 	return {
 		...estado,
 		fase: vez === null ? "AGUARDANDO_RODADA_REAL" : estado.fase,
-		mesa: { ...mesa, rodada: { ...rodada, vez, prazo, votacaoFeita: false } },
+		mesa: {
+			...mesa,
+			rodada: {
+				...rodada,
+				vez,
+				prazo,
+				prazoOriginal: prazo,
+				votacaoFeita: false,
+			},
+		},
 	};
 }
 
