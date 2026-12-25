@@ -73,6 +73,7 @@ describe("ORD-01 os assentos a partir de quem olha", () => {
 			apelido: "Beto",
 			cor: "lima",
 			lider: false,
+			conectado: true,
 			saldo: 440,
 			aposta: 50,
 			noPote: 60,

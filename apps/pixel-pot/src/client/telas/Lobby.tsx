@@ -13,6 +13,7 @@ import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Moldura } from "../pecas/Moldura.tsx";
+import { Offline } from "../pecas/Offline.tsx";
 import { Painel } from "../pecas/Painel.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
@@ -40,6 +41,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	const { jogadores, configuracao, idLider } = visao;
 	const eu = jogadores.find((jogador) => jogador.id === visao.eu);
 	const lider = jogadores.find((jogador) => jogador.id === idLider);
+	const conectados = jogadores.filter(({ conectado }) => conectado).length;
 	const [aberto, setAberto] = useState<"apelido" | "configurar" | null>(null);
 	const [pedido, setPedido] = useState<Pedido | null>(null);
 	const fechar = useCallback(() => setAberto(null), []);
@@ -101,7 +103,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 								aria-label="Jogadores"
 								className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-1 lg:grid-cols-2 deitado:grid-cols-1"
 							>
-								{jogadores.map(({ id, apelido, cor }) => (
+								{jogadores.map(({ id, apelido, cor, conectado }) => (
 									<li key={id} className="flex min-w-0 items-center gap-2">
 										<Medalhao apelido={apelido} cor={cor} className="sombra" />
 										<span className="flex min-w-0 flex-col items-start gap-1 text-legenda leading-none">
@@ -135,6 +137,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 													{id === eu?.id && "você"}
 												</span>
 											)}
+											{!conectado && id !== eu?.id && <Offline comTexto />}
 										</span>
 									</li>
 								))}
@@ -149,17 +152,17 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 							<Botao cor="cinza" onClick={() => setAberto("configurar")}>
 								Configurar
 							</Botao>
-							{/* SALA-11: quem está conectado, só o servidor sabe. */}
 							<Botao
 								cor="verde"
-								disabled={jogadores.length < MINIMO_CONECTADOS}
+								disabled={conectados < MINIMO_CONECTADOS}
 								onClick={() => setPedido(comecarJogo(visao))}
 							>
 								Começar jogo
 							</Botao>
-							{jogadores.length < MINIMO_CONECTADOS && (
+							{conectados < MINIMO_CONECTADOS && (
 								<p className="w-full text-center text-legenda text-marfim-sombra">
-									O jogo começa com pelo menos {MINIMO_CONECTADOS} jogadores.
+									O jogo começa com pelo menos {MINIMO_CONECTADOS} jogadores
+									conectados.
 								</p>
 							)}
 						</>

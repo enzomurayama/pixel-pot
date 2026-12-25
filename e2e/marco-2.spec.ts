@@ -297,7 +297,7 @@ test("SALA-11: com um jogador só, o jogo não começa", async ({ browser }) => 
 		enzo.getByRole("button", { name: "Começar jogo" }),
 	).toBeDisabled();
 	await expect(
-		enzo.getByText("O jogo começa com pelo menos 2 jogadores."),
+		enzo.getByText("O jogo começa com pelo menos 2 jogadores conectados."),
 	).toBeVisible();
 });
 
@@ -906,18 +906,25 @@ test("INA-04: o líder remove um jogador no lobby, que pode voltar, e outro dura
 	// Na tela dele: só então o aparelho já tem o token da sessão (SALA-08).
 	await expect(jogadores(beto)).toHaveCount(3);
 
-	// LID-03: a liderança não passa a quem está desconectado.
+	// LID-03: a liderança não passa a quem está desconectado, e o menu diz.
 	await beto.goto("about:blank");
-	await confirmar(
-		await controle(
-			enzo,
-			"Beto",
-			"Passar a liderança",
-			"Passar a liderança a Beto?",
-		),
-		"Passar",
+	await expect(jogadores(enzo).filter({ hasText: "Beto" })).toContainText(
+		"offline",
 	);
-	await expect(enzo.getByText("Esse jogador está desconectado.")).toBeVisible();
+	await enzo.getByRole("button", { name: "Controles do líder" }).click();
+	const menu = enzo.getByRole("dialog", { name: "Controles do líder" });
+	await expect(menu.getByRole("button", { name: "Beto" })).toContainText(
+		"offline",
+	);
+	await menu.getByRole("button", { name: "Beto" }).click();
+	await expect(menu).toContainText("Beto está offline.");
+	await expect(
+		menu.getByRole("button", { name: "Remover da sala" }),
+	).toBeVisible();
+	await expect(
+		menu.getByRole("button", { name: "Passar a liderança" }),
+	).toHaveCount(0);
+	await enzo.keyboard.press("Escape");
 	await beto.goto(link);
 	await expect(jogadores(beto)).toHaveCount(3);
 

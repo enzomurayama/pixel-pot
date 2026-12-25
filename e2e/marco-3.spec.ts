@@ -1,11 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 import {
 	abrirAcao,
+	aparelho,
 	candidato,
 	comecar,
 	confirmar,
+	criarSala,
 	daVez,
 	declarar,
+	entrar,
+	jogadores,
 	jogar,
 	salaCom,
 	semRolagem,
@@ -179,8 +183,78 @@ test("Marco 3: uma votação em que todos votam tira o alvo da rodada, e outra f
 
 		// Só uma por turno.
 		await rico.getByRole("button", { name: "Votação" }).click();
-		await expect(rico.getByRole("dialog", { name: "Votação" })).toContainText(
-			"só pode uma por turno",
-		);
+		const motivo = rico.getByRole("dialog", { name: "Votação" });
+		await expect(motivo).toContainText("só pode uma por turno");
+		await motivo.getByRole("button", { name: "Fechar" }).click();
 	});
+
+	await test.step("ARQ-09: um aparelho que fecha a página não derruba o modal aberto em outro", async () => {
+		const nome = apelidoDe(alvo);
+		const passar = await abrirAcao(seguinte, "Passar", "Passar a vez?");
+		const contexto = alvo.context();
+		const endereco = alvo.url();
+		await alvo.close();
+
+		const lugar = rico
+			.getByRole("listitem")
+			.filter({ hasText: nome, visible: true });
+		await expect(lugar.getByLabel("offline")).toBeVisible();
+		await expect(passar).toBeVisible();
+		await semRolagem(rico);
+		// CONF-04: a queda não subiu a versao, e o comando do modal ainda vale.
+		await jogar(seguinte, passar, "Passar");
+		expect(await daVez([rico, seguinte])).toBe(rico);
+
+		const devolta = await contexto.newPage();
+		await devolta.goto(endereco);
+		await expect(devolta.getByText("Você saiu da rodada")).toBeVisible();
+		await expect(lugar.getByLabel("offline")).toHaveCount(0);
+	});
+});
+
+test("LID-02: com o líder offline há 2 min, a chave assume a liderança, e o servidor recusa se ele já voltou", async ({
+	browser,
+}) => {
+	const enzo = await aparelho(browser);
+	const link = await criarSala(enzo);
+	await entrar(enzo, "Enzo");
+	const ana = await aparelho(browser);
+	// Os 2 min não cabem num teste: a visão chega a Ana como se já tivessem
+	// passado, e o resto é o servidor de verdade, com Enzo conectado.
+	await ana.routeWebSocket(/\/parties\/sala\//, (cliente) => {
+		const servidor = cliente.connectToServer();
+		servidor.onMessage((dados) => {
+			if (typeof dados !== "string" || !dados.startsWith("{")) {
+				cliente.send(dados);
+				return;
+			}
+			const mensagem = JSON.parse(dados);
+			if (mensagem.tipo === "VISAO" && mensagem.visao.eu !== null) {
+				mensagem.visao.podeAssumirLideranca = true;
+				mensagem.visao.jogadores[0].conectado = false;
+			}
+			cliente.send(JSON.stringify(mensagem));
+		});
+	});
+	await ana.goto(link);
+	await entrar(ana, "Ana");
+
+	await expect(jogadores(ana).filter({ hasText: "Enzo" })).toContainText(
+		"offline",
+	);
+	await expect(
+		recado(ana, "Enzo está offline há mais de 2 minutos"),
+	).toBeVisible();
+	await ana.getByRole("button", { name: "Assumir a liderança" }).click();
+	const menu = ana.getByRole("dialog", { name: "Liderança" });
+	await expect(menu).toContainText("Enzo está offline há mais de 2 minutos");
+	await menu.getByRole("button", { name: "Assumir a liderança" }).click();
+	const modal = ana.getByRole("alertdialog", { name: "Assumir a liderança?" });
+	await expect(modal).toContainText("Nenhum saldo muda.");
+	await confirmar(modal, "Assumir");
+
+	await expect(recado(ana, "O líder voltou")).toBeVisible();
+	await expect(
+		enzo.getByRole("button", { name: "Controles do líder" }),
+	).toBeVisible();
 });

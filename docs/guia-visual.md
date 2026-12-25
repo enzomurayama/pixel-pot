@@ -181,6 +181,14 @@ Proposta da E-24, com a conferência do dono pendente (VIS-06).
 - **Turno pausado:** a placa do tempo do seu cartão diz "turno pausado", e a do alvo, "vez pausada", sem contador.
 - **Recados:** a abertura e o resultado aparecem no recado do alto da tela, sem os votos.
 
+### Offline e liderança
+
+Proposta da E-26, com a conferência do dono pendente (VIS-06).
+
+- **Offline:** as barras de sinal em cinza, com um "x" vermelho. Na mesa, só o ícone, antes do nome; no lobby e nos controles do líder, o ícone com a palavra "offline".
+- **Assumir a liderança:** com o líder offline há 2 minutos, a porta do canto da tela dá lugar à chave, num botão azul, e um recado explica. Ela abre "Assumir a liderança" e "Sair da sala".
+- **Líder:** nos controles, um jogador offline não tem o botão "Passar a liderança", e uma frase diz por quê (LID-03).
+
 ### Medalhão
 
 - **Inicial:** pequena em relação à ficha, para o desenho dela aparecer (pedido do dono em 25/12/2026, depois da partida de teste). O alfabeto tem 3×5 pixels da arte, com M, N e W de 5, e o contorno de 1 pixel, o mesmo no medalhão de 16×16 e no de 20×20. Fica no centro da ficha: como a ficha tem lado par e a letra, ímpar, só ela anda meio pixel da arte, encaixada nos pixels do aparelho. Com acento ou cedilha, o que se centraliza é o conjunto.

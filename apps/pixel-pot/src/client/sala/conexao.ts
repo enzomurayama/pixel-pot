@@ -5,6 +5,8 @@ import {
 	type MensagemCliente,
 	type MensagemServidor,
 	PARAMETRO_VERSAO,
+	PING,
+	PONG,
 	VERSAO_PROTOCOLO,
 	type VisaoJogador,
 } from "@pixel-pot/engine";
@@ -20,7 +22,13 @@ import {
 	receber,
 } from "./estado.ts";
 import { useSala } from "./loja.ts";
-import { novidade, novidadeDaVotacao } from "./novidades.ts";
+import {
+	estaOffline,
+	novidade,
+	novidadeDaLideranca,
+	novidadeDaVotacao,
+} from "./novidades.ts";
+import { batida, INTERVALO_PING } from "./pulso.ts";
 import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
 
 let atual: PartySocket | null = null;
@@ -51,7 +59,39 @@ export function conectarSala(idSala: string): () => void {
 	const enviar = (mensagem: MensagemCliente) =>
 		socket.send(JSON.stringify(mensagem));
 
+	let ultimoSinal = 0;
+	let pingEnviado = 0;
+	const bater = () => {
+		// Fechado, o PartySocket guardaria o ping para depois.
+		if (socket.readyState !== socket.OPEN) {
+			return;
+		}
+		const agora = Date.now();
+		const { visao } = useSala.getState();
+		const proxima = batida({
+			agora,
+			ultimoSinal,
+			offline: visao !== null && estaOffline(visao),
+			escondida: document.hidden,
+		});
+		switch (proxima) {
+			case "ping":
+				pingEnviado = agora;
+				socket.send(PING);
+				return;
+			case "reconectar":
+				socket.reconnect();
+				return;
+			case "nada":
+				return;
+		}
+	};
+	const relogio = setInterval(bater, INTERVALO_PING);
+	// Ao voltar para a página, sem esperar a próxima batida.
+	document.addEventListener("visibilitychange", bater);
+
 	socket.addEventListener("open", () => {
+		ultimoSinal = Date.now();
 		const token = lerToken(idSala);
 		useSala.setState((estado) => abriu(estado, token !== null));
 		if (token !== null) {
@@ -75,6 +115,11 @@ export function conectarSala(idSala: string): () => void {
 		useSala.setState((estado) => fechou(estado, evento.code));
 	});
 	socket.addEventListener("message", (evento: MessageEvent) => {
+		if (evento.data === PONG) {
+			// O PONG pode esperar a página acordar, e o servidor conta do ping.
+			ultimoSinal = pingEnviado;
+			return;
+		}
 		const lida = esquemaMensagemServidor.safeParse(lerJson(evento.data));
 		if (!lida.success) {
 			return;
@@ -87,6 +132,8 @@ export function conectarSala(idSala: string): () => void {
 	});
 
 	return () => {
+		clearInterval(relogio);
+		document.removeEventListener("visibilitychange", bater);
 		if (atual === socket) {
 			atual = null;
 		}
@@ -179,9 +226,11 @@ function contarNovidade(idSala: string, visao: VisaoJogador): void {
 	if (recado !== null) {
 		avisarSemFalta(recado);
 	}
-	const daVotacao = novidadeDaVotacao(antes, visao, !aguardandoAssento);
-	if (daVotacao !== null) {
-		(daVotacao.semFalta ? avisarSemFalta : avisar)(daVotacao.texto);
+	for (const daSala of [novidadeDaLideranca, novidadeDaVotacao]) {
+		const outro = daSala(antes, visao, !aguardandoAssento);
+		if (outro !== null) {
+			(outro.semFalta ? avisarSemFalta : avisar)(outro.texto);
+		}
 	}
 }
 

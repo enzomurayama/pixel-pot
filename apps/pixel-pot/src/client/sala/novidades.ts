@@ -42,8 +42,42 @@ export function novidade(
 		: null;
 }
 
-/** Um recado sobre a votação, e se ele não pode se perder atrás de um modal. */
-export type RecadoDaVotacao = { texto: string; semFalta: boolean };
+/** Se o servidor dá quem olha como offline (ARQ-09). */
+export function estaOffline({ eu, jogadores }: VisaoJogador): boolean {
+	return jogadores.some(({ id, conectado }) => id === eu && !conectado);
+}
+
+/** Um recado, e se ele não pode se perder atrás de um modal. */
+export type Recado = { texto: string; semFalta: boolean };
+
+/**
+ * LID-02: dá para assumir a liderança, que a tela só mostra pela chave, ou ela
+ * passou a outro enquanto quem olha estava fora.
+ */
+export function novidadeDaLideranca(
+	antes: VisaoJogador | null,
+	depois: VisaoJogador,
+	/** Nenhuma visão se perdeu entre as duas: a conexão não caiu. */
+	seguidas: boolean,
+): Recado | null {
+	const { eu, idLider, jogadores, podeAssumirLideranca } = depois;
+	const lider = jogadores.find(({ id }) => id === idLider)?.apelido;
+	if (podeAssumirLideranca && !antes?.podeAssumirLideranca) {
+		return {
+			texto: `${lider} está offline há mais de 2 minutos. Toque na chave para assumir a liderança.`,
+			// Quem abre um modal é quem tocou na chave, e ela continua ali.
+			semFalta: false,
+		};
+	}
+	// Uma página escondida recebe as visões com o jogador já offline (ARQ-09).
+	const ausente = !seguidas || (antes !== null && estaOffline(antes));
+	return ausente && eu !== null && antes?.idLider === eu && idLider !== eu
+		? {
+				texto: `Enquanto você estava offline, a liderança passou para ${lider}.`,
+				semFalta: true,
+			}
+		: null;
+}
 
 /**
  * O que mudou na votação para tirar da rodada (INA-02) entre uma visão e a
@@ -54,7 +88,7 @@ export function novidadeDaVotacao(
 	depois: VisaoJogador,
 	/** Nenhuma visão se perdeu entre as duas: a conexão não caiu. */
 	seguidas: boolean,
-): RecadoDaVotacao | null {
+): Recado | null {
 	const { mesa } = depois;
 	if (antes?.mesa == null || mesa === null) {
 		return null;

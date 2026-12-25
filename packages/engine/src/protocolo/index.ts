@@ -16,13 +16,23 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 11;
+export const VERSAO_PROTOCOLO = 12;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
  * caracteres (SALA-12).
  */
 export const esquemaIdSala = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
+/**
+ * O sinal de vida do cliente (ARQ-09). A Cloudflare responde ao PING com o
+ * PONG sem acordar o servidor, e por isso os dois são textos fixos.
+ */
+export const PING = "ping";
+export const PONG = "pong";
+
+/** Sem sinal por mais que isto, o jogador está offline (ARQ-09), em ms. */
+export const OFFLINE_DEPOIS = 30_000;
 
 /** O parâmetro da URL do WebSocket com a versão do protocolo (`?v=<versão>`). */
 export const PARAMETRO_VERSAO = "v";

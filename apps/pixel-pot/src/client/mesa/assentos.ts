@@ -12,6 +12,7 @@ export type Assento = {
 	apelido: string;
 	cor: CorFicha;
 	lider: boolean;
+	conectado: boolean;
 	saldo: number;
 	aposta: number;
 	/** Tudo o que ele pôs no pote nesta rodada: o ante e a aposta (APO-11). */
@@ -40,6 +41,7 @@ export function assentosDe(
 				...lugar,
 				apelido: jogador.apelido,
 				cor: jogador.cor,
+				conectado: jogador.conectado,
 				lider: lugar.id === visao.idLider,
 				vez: lugar.id === mesa.vez,
 				noPote: naRodada ? visao.configuracao.valorMinimo + lugar.aposta : 0,

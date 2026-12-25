@@ -9,7 +9,10 @@ import {
 	type IdJogador,
 	type MensagemCliente,
 	type MensagemServidor,
+	OFFLINE_DEPOIS,
 	PARAMETRO_VERSAO,
+	PING,
+	PONG,
 	proximoPrazo,
 	type Resultado,
 	VERSAO_PROTOCOLO,
@@ -31,6 +34,9 @@ type Conexao = Connection<EstadoConexao>;
 /** SALA-13: sem jogador conectado nem comando por este tempo, a sala some. */
 const SEM_ATIVIDADE = 60 * 60 * 1_000;
 
+/** A etiqueta da conexão com o horário em que ela abriu (ARQ-09). */
+const ETIQUETA_ABERTURA = "aberta:";
+
 type Carga =
 	| { tipo: "ok"; estado: Estado }
 	| { tipo: "indisponivel"; motivo: "SALA_EXPIRADA" | "SALA_INEXISTENTE" };
@@ -48,6 +54,18 @@ export class Sala extends Server {
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
 		this.persistencia = new Persistencia(ctx.storage);
+	}
+
+	/** A cada vez que o Durable Object acorda: a hibernação esquece o par. */
+	override onStart(): void {
+		this.ctx.setWebSocketAutoResponse(
+			new WebSocketRequestResponsePair(PING, PONG),
+		);
+	}
+
+	/** O horário vai na etiqueta, porque o state guarda só o id do jogador. */
+	override getConnectionTags(): string[] {
+		return [`${ETIQUETA_ABERTURA}${Date.now()}`];
 	}
 
 	/** Chamado pelo Worker no POST /api/salas. */
@@ -373,14 +391,28 @@ export class Sala extends Server {
 	}
 
 	/**
-	 * Os jogadores com WebSocket aberto (o partyserver lê `getWebSockets`),
-	 * até a presença por ping (E-26).
+	 * Os jogadores com sinal de vida nos últimos 30 s (ARQ-09). Um celular
+	 * bloqueado nem sempre fecha o WebSocket.
 	 */
 	#conectados(): IdJogador[] {
+		const agora = Date.now();
 		const ids = new Set(
-			Array.from(this.getConnections<EstadoConexao>(), idJogadorDe),
+			Array.from(this.getConnections<EstadoConexao>())
+				.filter((c) => agora - this.ultimoSinal(c) <= OFFLINE_DEPOIS)
+				.map(idJogadorDe),
 		);
 		return [...ids];
+	}
+
+	/** O horário do último ping ou, antes do primeiro, o da conexão. */
+	ultimoSinal(conexao: Conexao): number {
+		const ping = this.ctx.getWebSocketAutoResponseTimestamp(conexao);
+		const abertura = conexao.tags.find((tag) =>
+			tag.startsWith(ETIQUETA_ABERTURA),
+		);
+		return (
+			ping?.getTime() ?? Number(abertura?.slice(ETIQUETA_ABERTURA.length) ?? 0)
+		);
 	}
 
 	/** Se alguém com assento está conectado; um visitante não conta (SALA-13). */
