@@ -723,7 +723,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
   - testes do Durable Object: o jogador sem ping há mais de 30 s fica offline; a verificação de 30 s dispara pelo alarme; o `LIDER_OFFLINE` sai depois de 2 min, também no lobby e no `FIM`;
   - o teste do Marco 3 confere que um aparelho que fecha a página não derruba o modal aberto em outro;
   - no deploy, com o tempo de turno em 180 s, porque a queda pode levar até 60 s para ser notada: bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança.
-- **Status:** em andamento
+- **Status:** concluída ([PR #28](https://github.com/enzomurayama/pixel-pot/pull/28); conferência do dono pendente: no deploy, com o turno em 180 s, bloquear o celular do jogador da vez mostra o indicador de offline e encurta o turno; com o líder bloqueado por 2 min, outro jogador assume a liderança; e o visual do indicador e da chave)
 
 ### E-27 · Reatribuir assento
 
