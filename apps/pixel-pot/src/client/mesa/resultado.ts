@@ -69,6 +69,23 @@ export function comoAcabou(
 	}
 }
 
+/**
+ * O saldo de quem lê antes e depois do ante desta rodada (APO-11), ou null
+ * para quem já está fora da partida e não paga. A aposta conta como saldo: o
+ * aviso pode ser lido depois dela.
+ */
+export function saldoComOAnte(
+	{ eu, configuracao }: Pick<VisaoJogador, "eu" | "configuracao">,
+	{ lugares }: Pick<VisaoMesa, "lugares">,
+): { antes: number; depois: number } | null {
+	const lugar = lugares.find(({ id }) => id === eu);
+	if (lugar === undefined || lugar.situacao === "ELIMINADO") {
+		return null;
+	}
+	const depois = lugar.saldo + lugar.aposta;
+	return { antes: depois + configuracao.valorMinimo, depois };
+}
+
 /** VEN-05: as cartas são distribuídas no começo da rodada. */
 export function lembreteDasCartas(rodada: number): string {
 	return `Rodada ${rodada}: distribuam as cartas`;

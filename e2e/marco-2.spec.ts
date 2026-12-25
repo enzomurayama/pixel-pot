@@ -146,6 +146,7 @@ test("Marco 2: o líder configura a sala, começa o jogo pelo modal, e todos vee
 	await expect(modal).toContainText("Cada um paga 20 de ante e fica com 179.");
 	await expect(modal.getByRole("button", { name: "Voltar" })).toBeFocused();
 	await modal.getByRole("button", { name: "Começar" }).click();
+	await lerComeco(paginas, { ante: 20, antes: 199, depois: 179 });
 
 	// APO-11: o ante saiu do saldo de cada um e está no pote.
 	for (const [i, pagina] of paginas.entries()) {
@@ -191,6 +192,7 @@ test("CONF-04: confirmar um modal aberto antes de outra ação é recusado", asy
 	await enzo.getByRole("button", { name: "Começar jogo" }).click();
 	await expect(modal).toContainText("Começar com 3 jogadores?");
 	await modal.getByRole("button", { name: "Começar" }).click();
+	await lerComeco([beto]);
 	await expect(outros(beto)).toHaveCount(2);
 });
 
@@ -215,6 +217,7 @@ test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, 
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "Começar" })
 		.click();
+	await lerComeco([lider]);
 	await expect(outros(lider)).toHaveCount(9);
 
 	for (const [width, height] of [
@@ -347,6 +350,39 @@ async function confirmar(modal: Locator, rotulo: string): Promise<void> {
 	await expect(modal).toHaveCount(0);
 }
 
+/**
+ * O aviso do começo da partida, em todos os aparelhos: o lembrete das cartas
+ * (VEN-05) e o ante, que sai sozinho do saldo (APO-11).
+ */
+async function lerComeco(
+	paginas: readonly Page[],
+	{ ante, antes, depois } = { ante: 10, antes: 500, depois: 490 },
+): Promise<void> {
+	for (const pagina of paginas) {
+		const modal = pagina.getByRole("dialog", { name: "Começou a partida" });
+		await expect(modal).toContainText("Rodada 1: distribuam as cartas");
+		await expect(modal).toContainText(`cada um pôs ${ante} no pote.`);
+		await expect(modal).toContainText(
+			`Seu saldo foi de ${antes} para ${depois}.`,
+		);
+		await modal.getByRole("button", { name: "Continuar" }).click();
+		await expect(modal).toHaveCount(0);
+	}
+}
+
+/** O líder começa o jogo pelo modal, e todos leem o aviso do começo. */
+async function comecar(lider: Page, paginas: readonly Page[]): Promise<void> {
+	await confirmar(
+		await abrirAcao(
+			lider,
+			"Começar jogo",
+			`Começar com ${paginas.length} jogadores?`,
+		),
+		"Começar",
+	);
+	await lerComeco(paginas);
+}
+
 /** Confirma uma ação de aposta, e espera a vez sair de quem agiu. */
 async function jogar(
 	pagina: Page,
@@ -364,17 +400,7 @@ test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo 
 }) => {
 	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
 	const [enzo] = paginas as [Page];
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
-		"Começar",
-	);
-
-	// VEN-05: o lembrete, em todos os aparelhos.
-	for (const pagina of paginas) {
-		await expect(
-			pagina.getByText("Rodada 1: distribuam as cartas"),
-		).toBeVisible();
-	}
+	await comecar(enzo, paginas);
 
 	// APO-02: só quem tem a vez age. Ele passa.
 	const primeiro = await daVez(paginas);
@@ -489,8 +515,24 @@ async function lerResultado(
 		await expect(modal).toContainText(
 			`Rodada ${rodada + 1}: distribuam as cartas`,
 		);
+		// APO-11: o ante dela já saiu, e quem lê vê o saldo antes e depois. Quem
+		// está fora da partida só vê que os outros pagaram.
+		await expect(modal).toContainText("cada um pôs 10 no pote.");
+		const saldo = /Seu saldo foi de ([\d.]+) para ([\d.]+)\./
+			.exec(await modal.innerText())
+			?.slice(1)
+			.map((valor) => Number(valor.replace(".", "")));
 		await modal.getByRole("button", { name: "Continuar" }).click();
 		await expect(modal).toHaveCount(0);
+		if (saldo === undefined) {
+			await expect(seuLugar(pagina)).toContainText("eliminado");
+		} else {
+			const [antes, depois] = saldo as [number, number];
+			expect(antes - depois).toBe(10);
+			await expect(seuLugar(pagina)).toContainText(
+				depois.toLocaleString("pt-BR"),
+			);
+		}
 	}
 }
 
@@ -545,10 +587,7 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 	test.slow();
 	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
 	const [enzo, ana, beto] = paginas as [Page, Page, Page];
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
-		"Começar",
-	);
+	await comecar(enzo, paginas);
 
 	await test.step("rodada 1: Ana vence (VEN-02)", async () => {
 		await todosPassam(paginas);
@@ -688,10 +727,7 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 		await expect(
 			enzo.getByRole("button", { name: "Controles do líder" }),
 		).toHaveCount(0);
-		await confirmar(
-			await abrirAcao(ana, "Começar jogo", "Começar com 3 jogadores?"),
-			"Começar",
-		);
+		await comecar(ana, paginas);
 	});
 
 	await test.step("Ana elimina Beto, que vira espectador (ELI-06, ELI-05)", async () => {
@@ -738,10 +774,7 @@ test("APO-09: quem fica só na rodada vence na hora, sem rodada real", async ({
 }) => {
 	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
 	const [enzo] = paginas as [Page];
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 2 jogadores?"),
-		"Começar",
-	);
+	await comecar(enzo, paginas);
 	const quemSai = await daVez(paginas);
 	const sair = await abrirAcao(quemSai, "Sair", "Sair da rodada?");
 	await expect(sair).toContainText("fica só na rodada e leva o pote");
@@ -765,10 +798,7 @@ test("ELI-06: se a eliminação acaba a rodada, o aviso vem depois do resultado"
 }) => {
 	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
 	const [enzo, ana, beto] = paginas as [Page, Page, Page];
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
-		"Começar",
-	);
+	await comecar(enzo, paginas);
 	// Alguém que não é o Beto sai, e ficam dois na rodada.
 	if ((await daVez(paginas)) === beto) {
 		await jogar(
@@ -804,10 +834,7 @@ test("LID-01: o líder eliminado não aposta mais, mas continua controlando a ro
 }) => {
 	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
 	const [enzo, , beto] = paginas as [Page, Page, Page];
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
-		"Começar",
-	);
+	await comecar(enzo, paginas);
 	// Beto sai; Enzo e Ana põem tudo no pote, e Ana vence.
 	let apostou = false;
 	for (const _ of paginas) {
@@ -859,10 +886,7 @@ test("INA-03: o tempo do turno acaba com o modal aberto, e o jogador sai da roda
 	await configurar.getByLabel(/tempo/i).fill("15");
 	await configurar.getByRole("button", { name: "Salvar" }).click();
 	await expect(configurar).toHaveCount(0);
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
-		"Começar",
-	);
+	await comecar(enzo, paginas);
 
 	const lento = await daVez(paginas);
 	const seguinte = paginas.find((pagina) => pagina !== lento) as Page;
@@ -926,10 +950,7 @@ test("INA-04: o líder remove um jogador no lobby, que pode voltar, e outro dura
 	await beto.goto(link);
 	await expect(jogadores(beto)).toHaveCount(3);
 
-	await confirmar(
-		await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
-		"Começar",
-	);
+	await comecar(enzo, paginas);
 	await expect(outros(enzo)).toHaveCount(2);
 	const remover = await controle(
 		enzo,

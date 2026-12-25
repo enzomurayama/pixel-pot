@@ -1,11 +1,9 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
-import { type ReactNode, useEffect } from "react";
-import { avisar } from "../avisar.tsx";
+import type { ReactNode } from "react";
 import { Acoes } from "../mesa/Acoes.tsx";
+import { ComecoDaRodada, useComecoDaRodada } from "../mesa/ComecoDaRodada.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
-import { Resultado, useResultado } from "../mesa/Resultado.tsx";
 import { Espera, RodadaReal } from "../mesa/RodadaReal.tsx";
-import { lembreteDasCartas } from "../mesa/resultado.ts";
 import { Placa } from "../pecas/Placa.tsx";
 import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { Fim } from "./Fim.tsx";
@@ -30,9 +28,7 @@ export function Partida(props: Props) {
 
 /** A mesa e, no rodapé, o que quem olha pode fazer na fase. */
 function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
-	const noInicio = ninguemAgiu(visao, mesa);
-	const { resultado, fechar } = useResultado(mesa, noInicio);
-	useLembreteDasCartas(mesa, noInicio);
+	const comeco = useComecoDaRodada(mesa, ninguemAgiu(visao, mesa));
 	return (
 		<Fundo semRolagem>
 			<h1 className="sr-only">Rodada {mesa.rodada}</h1>
@@ -56,13 +52,8 @@ function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
 					<OQueFazer visao={visao} mesa={mesa} bloqueado={bloqueado} />
 				</Rodape>
 			</Mesa>
-			{resultado !== null && (
-				<Resultado
-					visao={visao}
-					mesa={mesa}
-					resultado={resultado}
-					aoFechar={fechar}
-				/>
+			{comeco.aberto && (
+				<ComecoDaRodada visao={visao} mesa={mesa} aoFechar={comeco.fechar} />
 			)}
 		</Fundo>
 	);
@@ -112,23 +103,6 @@ function ninguemAgiu(
 		maiorAposta === 0 &&
 		lugares.every(({ situacao }) => situacao !== "SAIU")
 	);
-}
-
-/**
- * VEN-05: as cartas são distribuídas antes das apostas. Lembra no início da
- * primeira rodada, enquanto ninguém agiu; nas outras, o lembrete vem com o
- * resultado da anterior.
- */
-function useLembreteDasCartas(
-	{ rodada, ultimaRodada }: VisaoMesa,
-	noInicio: boolean,
-): void {
-	const lembrar = noInicio && ultimaRodada === null;
-	useEffect(() => {
-		if (lembrar) {
-			return avisar(lembreteDasCartas(rodada));
-		}
-	}, [lembrar, rodada]);
 }
 
 /** O que a seta e o ouro mostram, para o leitor de tela. */
