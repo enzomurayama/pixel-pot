@@ -5,14 +5,14 @@ import { iconeDe, precoPorExtenso } from "./aprimoramentos.ts";
 import { Moldura } from "./Moldura.tsx";
 import { Sprite } from "./Sprite.tsx";
 
-function Icone({
-	aprimoramento,
+export function IconeDoAprimoramento({
+	id,
 	className = "",
 }: {
-	aprimoramento: Aprimoramento;
+	id: Aprimoramento["id"];
 	className?: string;
 }) {
-	const nome = iconeDe(aprimoramento);
+	const nome = iconeDe({ id });
 	return (
 		nome !== null && <Sprite nome={nome} caixa={10} className={className} />
 	);
@@ -45,8 +45,8 @@ export function CartaDeAprimoramento({
 			className="flex h-full flex-col gap-2 text-contorno [--sombra:var(--color-papel-sombra)]"
 		>
 			<h3 className="flex items-center gap-2 leading-none">
-				<Icone
-					aprimoramento={aprimoramento}
+				<IconeDoAprimoramento
+					id={aprimoramento.id}
 					className={cn(apagada && "opacity-50")}
 				/>
 				<span id={idNome} className="min-w-0 text-vermelho-sombra">
@@ -67,6 +67,29 @@ export function CartaDeAprimoramento({
 	);
 }
 
+/**
+ * As cartas num modal largo: uma coluna no celular em pé, duas nas outras
+ * telas. Só ela rola, e os botões do modal ficam sempre à vista (VIS-02).
+ */
+export function ListaDeCartas({
+	rotulo,
+	children,
+}: {
+	rotulo: string;
+	children: ReactNode;
+}) {
+	return (
+		<ul
+			aria-label={rotulo}
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: rola pelo teclado
+			tabIndex={0}
+			className="contorno-de-foco grid max-h-[calc(100dvh-var(--spacing)*60)] min-h-32 gap-3 overflow-y-auto overscroll-contain md:grid-cols-2 deitado:max-h-[calc(100dvh-var(--spacing)*52)] deitado:grid-cols-2"
+		>
+			{children}
+		</ul>
+	);
+}
+
 /** Só o ícone e o nome de cada um: o resumo de uma lista, num modal. */
 export function ListaDeAprimoramentos({
 	aprimoramentos,
@@ -80,7 +103,7 @@ export function ListaDeAprimoramentos({
 		>
 			{aprimoramentos.map((aprimoramento) => (
 				<li key={aprimoramento.id} className="flex items-center gap-1">
-					<Icone aprimoramento={aprimoramento} className="sombra" />
+					<IconeDoAprimoramento id={aprimoramento.id} className="sombra" />
 					{aprimoramento.nome}
 				</li>
 			))}

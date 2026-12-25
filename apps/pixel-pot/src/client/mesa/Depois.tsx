@@ -5,6 +5,7 @@ import type {
 	VisaoMesa,
 } from "@pixel-pot/engine";
 import { dinheiro } from "../dinheiro.ts";
+import { SemContarAsCompras } from "./Efeitos.tsx";
 import { ListaDeSaldos } from "./ListaDeSaldos.tsx";
 import { nomes } from "./resultado.ts";
 
@@ -47,6 +48,7 @@ export function Depois({
 					}))}
 				/>
 			)}
+			<SemContarAsCompras visao={visao} />
 			<p className="text-legenda text-marfim-sombra">
 				{vencem.length > 0
 					? `A partida acaba: ${nomes(visao, mesa, vencem)} ${vencem.length > 1 ? "vencem" : "vence"}.`

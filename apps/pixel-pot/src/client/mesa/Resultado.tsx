@@ -3,6 +3,7 @@ import type {
 	VisaoJogador,
 	VisaoMesa,
 } from "@pixel-pot/engine";
+import { ListaDeCompras } from "./Efeitos.tsx";
 import { ListaDeSaldos } from "./ListaDeSaldos.tsx";
 import { comoAcabou, frase, nomes } from "./resultado.ts";
 
@@ -16,7 +17,7 @@ export function Resultado({
 	mesa: VisaoMesa;
 	resultado: ResultadoRodada;
 }) {
-	const { recebidos, eliminados } = resultado;
+	const { recebidos, eliminados, compras } = resultado;
 	return (
 		<>
 			<p>{comoAcabou(visao, mesa, resultado)}</p>
@@ -31,6 +32,15 @@ export function Resultado({
 						valor,
 						eliminado: false,
 					}))}
+				/>
+			)}
+			{/* APR-11: também se a rodada acabou antes da revelação. */}
+			{compras.length > 0 && (
+				<ListaDeCompras
+					visao={visao}
+					mesa={mesa}
+					rotulo="Compras da rodada"
+					compras={compras}
 				/>
 			)}
 			{eliminados.length > 0 && (

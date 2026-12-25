@@ -1,7 +1,10 @@
 import { CATALOGO, type Configuracao } from "@pixel-pot/engine";
 import { useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils.ts";
-import { CartaDeAprimoramento } from "../pecas/Aprimoramento.tsx";
+import {
+	CartaDeAprimoramento,
+	ListaDeCartas,
+} from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Placa } from "../pecas/Placa.tsx";
@@ -67,13 +70,7 @@ export function Catalogo({
 					</Botao>
 				)}
 			</div>
-			{/* Só a lista rola: os botões ficam sempre à vista. */}
-			<ul
-				aria-label="Catálogo de aprimoramentos"
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: rola pelo teclado
-				tabIndex={0}
-				className="contorno-de-foco grid max-h-[calc(100dvh-var(--spacing)*60)] min-h-32 gap-3 overflow-y-auto overscroll-contain md:grid-cols-2 deitado:max-h-[calc(100dvh-var(--spacing)*52)] deitado:grid-cols-2"
-			>
+			<ListaDeCartas rotulo="Catálogo de aprimoramentos">
 				{CATALOGO.map((aprimoramento) => {
 					const ligado = ligados.includes(aprimoramento.id);
 					const idNome = `${id}-${aprimoramento.id}`;
@@ -113,7 +110,7 @@ export function Catalogo({
 						</li>
 					);
 				})}
-			</ul>
+			</ListaDeCartas>
 			<div className={cn("grid gap-3", lider && "grid-cols-2")}>
 				<Botao cor="cinza" onClick={aoFechar}>
 					Voltar

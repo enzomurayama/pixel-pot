@@ -1,9 +1,11 @@
-import type {
-	IdJogador,
-	Jogador,
-	ResultadoRodada,
-	VisaoJogador,
-	VisaoMesa,
+import {
+	CATALOGO,
+	type IdJogador,
+	type Jogador,
+	precoDe,
+	type ResultadoRodada,
+	type VisaoJogador,
+	type VisaoMesa,
 } from "@pixel-pot/engine";
 import { dinheiro } from "../dinheiro.ts";
 
@@ -71,18 +73,20 @@ export function comoAcabou(
 
 /**
  * O saldo de quem lê antes e depois do ante desta rodada (APO-11), ou null
- * para quem já está fora da partida e não paga. A aposta conta como saldo: o
- * aviso pode ser lido depois dela.
+ * para quem já está fora da partida e não paga. A aposta e a compra
+ * contam como saldo: o aviso pode ser lido depois delas.
  */
 export function saldoComOAnte(
 	{ eu, configuracao }: Pick<VisaoJogador, "eu" | "configuracao">,
-	{ lugares }: Pick<VisaoMesa, "lugares">,
+	{ lugares, minhaCompra }: Pick<VisaoMesa, "lugares" | "minhaCompra">,
 ): { antes: number; depois: number } | null {
 	const lugar = lugares.find(({ id }) => id === eu);
 	if (lugar === undefined || lugar.situacao === "ELIMINADO") {
 		return null;
 	}
-	const depois = lugar.saldo + lugar.aposta;
+	const comprado = CATALOGO.find(({ id }) => id === minhaCompra?.aprimoramento);
+	const gasto = comprado ? precoDe(comprado, configuracao.valorMinimo) : 0;
+	const depois = lugar.saldo + lugar.aposta + gasto;
 	return { antes: depois + configuracao.valorMinimo, depois };
 }
 

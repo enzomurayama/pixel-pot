@@ -5,27 +5,14 @@ import {
 	type VisaoMesa,
 	type VisaoVotacao,
 } from "@pixel-pot/engine";
-import { useEffect, useState } from "react";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
-import { useTempoEsgotado } from "../sala/prazo.ts";
+import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { Contador } from "./Contador.tsx";
 import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { nomes } from "./resultado.ts";
-
-/** Abre um modal que se fecha quando o tempo acaba (INA-03). */
-function useModalComPrazo<T>(qual: "turno" | "votacao") {
-	const [aberto, setAberto] = useState<T | null>(null);
-	const esgotado = useTempoEsgotado(qual);
-	useEffect(() => {
-		if (esgotado) {
-			setAberto(null);
-		}
-	}, [esgotado]);
-	return { aberto, setAberto, esgotado, fechar: () => setAberto(null) };
-}
 
 /**
  * Abrir uma votação contra o jogador da vez (INA-02). O botão fica sempre

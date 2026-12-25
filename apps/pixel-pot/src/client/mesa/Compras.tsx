@@ -1,0 +1,249 @@
+import {
+	type IdJogador,
+	type OpcaoDeCompra,
+	type PreviaDasCompras,
+	previaDasCompras,
+	type VisaoCompras,
+	type VisaoJogador,
+	type VisaoMesa,
+} from "@pixel-pot/engine";
+import {
+	CartaDeAprimoramento,
+	ListaDeCartas,
+} from "../pecas/Aprimoramento.tsx";
+import { Botao } from "../pecas/Botao.tsx";
+import { Dialogo } from "../pecas/Dialogo.tsx";
+import { Placa } from "../pecas/Placa.tsx";
+import { useModalComPrazo } from "../sala/prazo.ts";
+import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
+import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
+import { Contador } from "./Contador.tsx";
+import { minhaEscolha, quemFalta } from "./compras.ts";
+import { Espera } from "./Espera.tsx";
+import { Valor } from "./pedidos.tsx";
+import { jogadorDe, nomes } from "./resultado.ts";
+
+/** O passo da compra: a lista, o alvo, se ela pede um, e a confirmação. */
+type Aberto =
+	| { passo: "lista" }
+	| { passo: "alvo"; opcao: OpcaoDeCompra }
+	| { passo: "pedido"; pedido: Pedido };
+
+/**
+ * O rodapé da fase de compras (APR-04): escolher um aprimoramento, ou nenhum,
+ * uma vez só. Os modais valem enquanto a fase durar, mesmo que os outros
+ * escolham antes (CONF-04), e fecham com ela.
+ */
+export function Compras({
+	visao,
+	mesa,
+	compras,
+	bloqueado,
+}: {
+	visao: VisaoJogador;
+	mesa: VisaoMesa;
+	compras: VisaoCompras;
+	bloqueado: boolean;
+}) {
+	const { aberto, setAberto, esgotado, fechar } =
+		useModalComPrazo<Aberto>("compras");
+	const previa = previaDasCompras(visao);
+	const pedir = (pedido: Pedido) => setAberto({ passo: "pedido", pedido });
+	const comprar = (opcao: OpcaoDeCompra, alvo: IdJogador | null) =>
+		pedir(pedidoDeComprar(visao, mesa, compras, opcao, alvo));
+
+	return (
+		<>
+			<Espera
+				emLinha
+				titulo={
+					<span className="flex items-center gap-2">
+						Compras
+						<Contador qual="compras" />
+					</span>
+				}
+			>
+				{previa === null ? (
+					<p>
+						{minhaEscolha(visao, mesa, compras)}{" "}
+						{quemFalta(visao, mesa, compras)}
+					</p>
+				) : (
+					<div className="flex gap-3">
+						<Botao
+							disabled={esgotado}
+							onClick={() => setAberto({ passo: "lista" })}
+						>
+							Comprar
+						</Botao>
+						<Botao
+							cor="cinza"
+							disabled={esgotado}
+							onClick={() => pedir(pedidoDeNaoComprar(visao, mesa, compras))}
+						>
+							Não comprar
+						</Botao>
+					</div>
+				)}
+			</Espera>
+			{previa && aberto?.passo === "lista" && (
+				<Loja
+					visao={visao}
+					mesa={mesa}
+					previa={previa}
+					aoFechar={fechar}
+					aoEscolher={(opcao) =>
+						opcao.aprimoramento.alvo === "UM_JOGADOR"
+							? setAberto({ passo: "alvo", opcao })
+							: comprar(opcao, null)
+					}
+				/>
+			)}
+			{previa && aberto?.passo === "alvo" && (
+				<Dialogo titulo={aberto.opcao.aprimoramento.nome} aoFechar={fechar}>
+					<p className="text-balance text-center">
+						Contra quem? {aberto.opcao.aprimoramento.descricao}
+					</p>
+					<div className="grid grid-cols-2 gap-x-2 deitado:grid-cols-4">
+						{previa.alvos.map((id) => {
+							const jogador = jogadorDe(visao, mesa, id);
+							return (
+								jogador && (
+									<BotaoDoJogador
+										key={id}
+										jogador={jogador}
+										eliminado={false}
+										cor="cinza"
+										onClick={() => comprar(aberto.opcao, id)}
+									/>
+								)
+							);
+						})}
+					</div>
+					<Botao cor="cinza" onClick={() => setAberto({ passo: "lista" })}>
+						Voltar
+					</Botao>
+				</Dialogo>
+			)}
+			{previa && aberto?.passo === "pedido" && (
+				<Confirmacao
+					pedido={aberto.pedido}
+					bloqueado={bloqueado}
+					contador="compras"
+					aoFechar={fechar}
+				/>
+			)}
+		</>
+	);
+}
+
+/** Todos os aprimoramentos ligados, com o motivo nos que não cabem no saldo. */
+function Loja({
+	visao: { eu, configuracao },
+	mesa,
+	previa,
+	aoEscolher,
+	aoFechar,
+}: {
+	visao: VisaoJogador;
+	mesa: VisaoMesa;
+	previa: PreviaDasCompras;
+	aoEscolher: (opcao: OpcaoDeCompra) => void;
+	aoFechar: () => void;
+}) {
+	const saldo = mesa.lugares.find(({ id }) => id === eu)?.saldo ?? 0;
+	return (
+		<Dialogo titulo="Aprimoramentos" largo aoFechar={aoFechar}>
+			<div className="flex items-center justify-between gap-3">
+				<p>
+					Você tem <Valor>{saldo}</Valor>. Compre no máximo um.
+				</p>
+				<Contador qual="compras" />
+			</div>
+			<ListaDeCartas rotulo="O que dá para comprar">
+				{previa.opcoes.map((opcao) => {
+					const { aprimoramento, impedimento } = opcao;
+					return (
+						<li key={aprimoramento.id}>
+							<CartaDeAprimoramento
+								aprimoramento={aprimoramento}
+								valorMinimo={configuracao.valorMinimo}
+								apagada={impedimento !== null}
+							>
+								{impedimento === null ? (
+									<Botao
+										aria-label={`Comprar ${aprimoramento.nome}`}
+										onClick={() => aoEscolher(opcao)}
+									>
+										Comprar
+									</Botao>
+								) : (
+									<Placa cor="cinza" pequena>
+										Saldo curto
+									</Placa>
+								)}
+							</CartaDeAprimoramento>
+						</li>
+					);
+				})}
+			</ListaDeCartas>
+			<Botao cor="cinza" onClick={aoFechar}>
+				Voltar
+			</Botao>
+		</Dialogo>
+	);
+}
+
+/** CONF-02: o custo, o alvo e o efeito, e o saldo depois (CONF-03). */
+function pedidoDeComprar(
+	visao: VisaoJogador,
+	mesa: VisaoMesa,
+	{ id: compras }: VisaoCompras,
+	{ aprimoramento, preco, saldo }: OpcaoDeCompra,
+	alvo: IdJogador | null,
+): Pedido {
+	const { id, nome, descricao } = aprimoramento;
+	return {
+		titulo:
+			alvo === null
+				? `Comprar ${nome}?`
+				: `Comprar ${nome} contra ${nomes(visao, mesa, [alvo])}?`,
+		resumo: (
+			<>
+				<p>{descricao}</p>
+				<p>
+					Custa <Valor>{preco}</Valor>, e você fica com <Valor>{saldo}</Valor>.
+					O dinheiro sai do jogo e não volta.
+				</p>
+				<p className="text-legenda text-marfim-sombra">
+					Ninguém sabe o que você comprou até as apostas fecharem.
+				</p>
+			</>
+		),
+		rotulo: "Comprar",
+		cor: "ouro",
+		comando: { tipo: "COMPRAR", compras, aprimoramento: id, alvo },
+		versao: visao.versao,
+	};
+}
+
+function pedidoDeNaoComprar(
+	{ eu, versao }: VisaoJogador,
+	{ lugares }: VisaoMesa,
+	{ id: compras }: VisaoCompras,
+): Pedido {
+	return {
+		titulo: "Não comprar nada?",
+		resumo: (
+			<p>
+				Você continua com{" "}
+				<Valor>{lugares.find(({ id }) => id === eu)?.saldo ?? 0}</Valor> e só
+				pode comprar de novo na próxima rodada.
+			</p>
+		),
+		rotulo: "Não comprar",
+		cor: "azul",
+		comando: { tipo: "NAO_COMPRAR", compras },
+		versao,
+	};
+}

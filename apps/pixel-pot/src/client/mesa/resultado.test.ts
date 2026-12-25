@@ -15,7 +15,12 @@ const mesa = {
 const rodada = { numero: 3, eliminados: [], compras: [] };
 
 describe("o ante de quem lê", () => {
-	const saldo = (campos: { saldo?: number; aposta?: number; fora?: boolean }) =>
+	const saldo = (campos: {
+		saldo?: number;
+		aposta?: number;
+		fora?: boolean;
+		compra?: string;
+	}) =>
 		saldoComOAnte(
 			{
 				eu: "beto",
@@ -28,6 +33,9 @@ describe("o ante de quem lê", () => {
 				},
 			},
 			{
+				minhaCompra: campos.compra
+					? { aprimoramento: campos.compra, alvo: null }
+					: null,
 				lugares: [
 					{
 						id: "beto",
@@ -42,6 +50,10 @@ describe("o ante de quem lê", () => {
 	it("APO-11: o saldo antes e depois do ante, também lido depois de apostar", () => {
 		expect(saldo({})).toEqual({ antes: 500, depois: 490 });
 		expect(saldo({ saldo: 450, aposta: 40 })).toEqual({
+			antes: 500,
+			depois: 490,
+		});
+		expect(saldo({ saldo: 430, aposta: 40, compra: "seguro" })).toEqual({
 			antes: 500,
 			depois: 490,
 		});

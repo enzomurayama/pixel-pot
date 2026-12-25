@@ -15,7 +15,7 @@ export type {
 	ComandoSistema,
 	Contexto,
 } from "./comandos.ts";
-export type { ImpedimentoDaCompra } from "./compras.ts";
+export { type ImpedimentoDaCompra, impedimentoDaCompra } from "./compras.ts";
 export {
 	CONFIGURACAO_PADRAO,
 	type Configuracao,

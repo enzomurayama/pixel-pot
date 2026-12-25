@@ -22,7 +22,9 @@ export function Espera({
 				emLinha && "md:flex-row md:gap-4 deitado:flex-col deitado:gap-2",
 			)}
 		>
-			<Placa cor={cor}>{titulo}</Placa>
+			<Placa cor={cor} className="shrink-0">
+				{titulo}
+			</Placa>
 			{children}
 		</div>
 	);

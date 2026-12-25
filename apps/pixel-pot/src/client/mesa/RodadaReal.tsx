@@ -13,6 +13,7 @@ import { Botao } from "../pecas/Botao.tsx";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
 import { Depois } from "./Depois.tsx";
+import { BotaoDasCompras, EfeitosEmLista } from "./Efeitos.tsx";
 import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { jogadorDe, nomes } from "./resultado.ts";
@@ -35,32 +36,54 @@ export function RodadaReal({ visao, mesa, bloqueado }: Props) {
 	const pedir = (pedido: Pedido) => setAberto({ tipo: "pedido", pedido });
 	const esperando = visao.fase === "AGUARDANDO_RODADA_REAL";
 	const lider = visao.jogadores.find(({ id }) => id === visao.idLider);
+	const reveladas = mesa.comprasReveladas ?? [];
+	const compras = reveladas.length > 0 && (
+		<BotaoDasCompras visao={visao} mesa={mesa} reveladas={reveladas} />
+	);
+	const iniciar = (
+		<Botao cor="verde" onClick={() => pedir(pedidoDeIniciar(visao, mesa))}>
+			Iniciar rodada real
+		</Botao>
+	);
 
 	return (
 		<>
 			{visao.eu !== visao.idLider ? (
-				<Espera titulo={esperando ? "Apostas fechadas" : "Rodada real"}>
-					{esperando
-						? `Esperando ${lider?.apelido} iniciar a rodada real`
-						: `Joguem com as cartas: ${lider?.apelido} declara quem venceu`}
+				<Espera titulo={esperando ? "Apostas fechadas" : "Rodada real"} emLinha>
+					<p>
+						{esperando
+							? `Esperando ${lider?.apelido} iniciar a rodada real`
+							: `Joguem com as cartas: ${lider?.apelido} declara quem venceu`}
+					</p>
+					{compras}
 				</Espera>
 			) : esperando ? (
-				<Espera titulo="Apostas fechadas">
-					<Botao
-						cor="verde"
-						onClick={() => pedir(pedidoDeIniciar(visao, mesa))}
-					>
-						Iniciar rodada real
-					</Botao>
-				</Espera>
+				// Com o botão das compras, a placa apertaria a mesa no celular.
+				compras ? (
+					<div className="m-auto flex flex-wrap justify-center gap-3">
+						{compras}
+						{iniciar}
+					</div>
+				) : (
+					<Espera titulo="Apostas fechadas" emLinha>
+						{iniciar}
+					</Espera>
+				)
 			) : (
-				<div className="grid gap-3 md:grid-cols-2 deitado:grid-cols-1">
+				<div
+					className={
+						compras
+							? "grid grid-cols-2 gap-3 *:first:col-span-2 md:grid-cols-3 md:*:first:col-span-1 deitado:grid-cols-1 deitado:*:first:col-span-1"
+							: "grid gap-3 md:grid-cols-2 deitado:grid-cols-1"
+					}
+				>
 					<Botao
 						cor="verde"
 						onClick={() => setAberto({ tipo: "declarar", visao, mesa })}
 					>
 						Declarar vencedor
 					</Botao>
+					{compras}
 					<Botao
 						cor="vermelho"
 						onClick={() => pedir(pedidoDeAnular(visao, mesa))}
@@ -104,6 +127,12 @@ function pedidoDeIniciar(visao: VisaoJogador, mesa: VisaoMesa): Pedido {
 					{nomes(visao, mesa, naRodada(mesa))} jogam com as cartas pelo pote de{" "}
 					<Valor>{mesa.pote}</Valor>.
 				</p>
+				{mesa.efeitosACumprir.length > 0 && (
+					<>
+						<p>Confira se já cumpriram, nesta ordem:</p>
+						<EfeitosEmLista visao={visao} mesa={mesa} />
+					</>
+				)}
 				<p>Nenhum saldo muda agora.</p>
 			</>
 		),
