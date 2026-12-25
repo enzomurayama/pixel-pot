@@ -560,8 +560,20 @@ describe("APR-11 a revelação", () => {
 		for (const estado of [revelada, ateRodadaReal(revelada)]) {
 			for (const id of [a, b, c]) {
 				expect(mesaPara(estado, id).comprasReveladas).toEqual([
-					{ comprador: b, aprimoramento: "seguro", alvo: null },
-					{ comprador: c, aprimoramento: "carta-aberta", alvo: a },
+					{
+						comprador: b,
+						aprimoramento: "seguro",
+						alvo: null,
+						situacao: "VALE",
+						atingidos: [b],
+					},
+					{
+						comprador: c,
+						aprimoramento: "carta-aberta",
+						alvo: a,
+						situacao: "VALE",
+						atingidos: [a],
+					},
 				]);
 				expect(visto(estado, id, b)).toBe(470);
 			}
@@ -586,7 +598,7 @@ describe("APR-11 a revelação", () => {
 		const declarada = vencendo(ateRodadaReal(semComprar(comprou, b)), b);
 
 		for (const estado of [fim, sozinho, declarada]) {
-			expect(mesaPara(estado, b).ultimaRodada?.compras).toEqual([compra]);
+			expect(mesaPara(estado, b).ultimaRodada?.compras).toMatchObject([compra]);
 		}
 		expect(mesaPara(sozinho, b).comprasReveladas).toBeNull();
 	});
@@ -607,8 +619,8 @@ describe("APR-11 a revelação", () => {
 
 		const revelada = agindo(estado, "PASSAR", "PASSAR", "PASSAR");
 
-		expect(mesaPara(revelada, c).comprasReveladas).toEqual([
-			{ comprador: b, aprimoramento: "seguro", alvo: null },
+		expect(mesaPara(revelada, c).comprasReveladas).toMatchObject([
+			{ comprador: b, aprimoramento: "seguro", situacao: "SEM_EFEITO" },
 		]);
 	});
 });
@@ -630,8 +642,18 @@ describe("APR-15 os efeitos a cumprir", () => {
 		const revelada = agindo(estado, "PASSAR", "PASSAR", "PASSAR", "PASSAR");
 
 		expect(mesaPara(revelada, a).efeitosACumprir).toEqual([
-			{ aprimoramento: "gira-a-mesa", compradores: [b], alvo: null },
-			{ aprimoramento: "carta-aberta", compradores: [a, c], alvo: d },
+			{
+				aprimoramento: "gira-a-mesa",
+				compradores: [b],
+				alvo: null,
+				participantes: [a, b, c, d],
+			},
+			{
+				aprimoramento: "carta-aberta",
+				compradores: [a, c],
+				alvo: d,
+				participantes: [d],
+			},
 		]);
 	});
 });

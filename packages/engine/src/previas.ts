@@ -155,11 +155,9 @@ export function acoesDeAposta(
 	}
 	const semPagar = { novoTotal: meu.aposta, paga: 0, saldo: meu.saldo };
 	const { maiorAposta, teto } = mesa;
-	const aumentar = limitesDoAumento(
-		maiorAposta,
-		teto,
-		configuracao.valorMinimo,
-	);
+	const aumentar = mesa.aumentoBloqueado
+		? null
+		: limitesDoAumento(maiorAposta, teto, configuracao.valorMinimo);
 	const maximo = aumentar && previaAumentar(visao, aumentar.maximo);
 	return {
 		passar: maiorAposta === 0 ? semPagar : null,

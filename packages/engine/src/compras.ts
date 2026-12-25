@@ -7,19 +7,14 @@ import {
 import type { Comando, Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { CodigoErro } from "./erros.ts";
-import type {
-	Compra,
-	CompraRevelada,
-	Estado,
-	IdJogador,
-	Rodada,
-} from "./estado.ts";
+import type { Compra, Estado, IdJogador } from "./estado.ts";
 import {
 	ativosDa,
 	comApostasAbertas,
 	type EstadoEmRodada,
 	emRodada,
 } from "./mesa.ts";
+import { compraDe, resolverCompras } from "./resolucao.ts";
 
 /*
  * A fase de compras (APR-04): todos escolhem ao mesmo tempo, uma vez cada um,
@@ -202,7 +197,10 @@ export function esgotarCompras(
 		: "PRAZO_ABERTO";
 }
 
-/** As apostas começam, com o teto do saldo que sobrou das compras (APO-07). */
+/**
+ * As compras são resolvidas (EFE-08), e as apostas começam, com o teto do saldo
+ * que sobrou delas (APO-07).
+ */
 function fecharCompras(estado: EstadoEmRodada, agora: number): Estado {
 	const { configuracao, mesa } = estado;
 	const { compras } = mesa.rodada;
@@ -212,7 +210,14 @@ function fecharCompras(estado: EstadoEmRodada, agora: number): Estado {
 		mesa: {
 			...mesa,
 			rodada: comApostasAbertas(
-				{ ...mesa.rodada, compras: compras && { ...compras, prazo: null } },
+				{
+					...mesa.rodada,
+					compras: compras && {
+						...compras,
+						prazo: null,
+						resolvidas: resolverCompras(mesa),
+					},
+				},
 				mesa.lugares,
 				configuracao,
 				agora,
@@ -231,27 +236,4 @@ export function gastoEmCompras(
 	return aprimoramento === undefined
 		? 0
 		: precoDe(aprimoramento, configuracao.valorMinimo);
-}
-
-export function compraDe(
-	rodada: Rodada | null,
-	jogador: IdJogador | null,
-): Compra | null {
-	return (
-		rodada?.compras?.escolhas.find(({ id }) => id === jogador)?.compra ?? null
-	);
-}
-
-/** As compras da rodada, na ordem do catálogo e, nela, na de ação (APR-11). */
-export function comprasDa({
-	compras,
-	participantes,
-}: Rodada): CompraRevelada[] {
-	const naOrdem = participantes.flatMap(({ id }) => {
-		const compra = compras?.escolhas.find((escolha) => escolha.id === id);
-		return compra?.compra ? [{ comprador: id, ...compra.compra }] : [];
-	});
-	return CATALOGO.flatMap(({ id }) =>
-		naOrdem.filter(({ aprimoramento }) => aprimoramento === id),
-	);
 }

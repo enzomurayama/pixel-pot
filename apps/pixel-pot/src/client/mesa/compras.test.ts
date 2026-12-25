@@ -2,11 +2,11 @@ import type { VisaoMesa } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
 	comprasSecretas,
+	foraDaLista,
 	minhaEscolha,
 	nomeDoAprimoramento,
 	quemContraQuem,
 	quemFalta,
-	semOsFisicos,
 } from "./compras.ts";
 
 const configuracao = {
@@ -95,15 +95,25 @@ describe("APR-11 o que a tela diz na revelação", () => {
 		);
 	});
 
-	it("APR-15: separa os efeitos físicos, que vão nos banners", () => {
-		const compras = ["seguro", "carta-aberta", "gira-a-mesa"].map(
-			(aprimoramento) => ({ comprador: "ana", aprimoramento, alvo: null }),
-		);
+	it("EFE-06: um efeito refletido não aparece como de alguém contra si mesmo", () => {
+		expect(quemContraQuem(visao, mesa, ["ana"], "ana")).toBe("Ana");
+	});
+
+	it("APR-15: os banners levam os efeitos físicos que valem, e a outra lista, o resto", () => {
+		const compra = (aprimoramento: string, atingidos: string[]) => ({
+			comprador: "ana",
+			aprimoramento,
+			alvo: null,
+			situacao: atingidos.length > 0 ? ("VALE" as const) : ("ANULADA" as const),
+			atingidos,
+		});
 		expect(
-			semOsFisicos(compras).map(({ aprimoramento }) =>
-				nomeDoAprimoramento(aprimoramento),
-			),
-		).toEqual(["Seguro"]);
+			foraDaLista([
+				compra("seguro", ["ana"]),
+				compra("carta-aberta", []),
+				compra("gira-a-mesa", ["ana", "beto"]),
+			]).map(({ aprimoramento }) => nomeDoAprimoramento(aprimoramento)),
+		).toEqual(["Seguro", "Carta aberta"]);
 	});
 });
 

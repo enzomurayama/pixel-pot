@@ -3,6 +3,7 @@ import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
 import { devolucoesDa, liquidar, pagarPote } from "./liquidacao.ts";
 import { ativosDa, emRodada } from "./mesa.ts";
+import { comprasDaRodada } from "./resolucao.ts";
 
 type ComandoDaRodadaReal = Extract<
 	Comando,
@@ -32,7 +33,22 @@ export function controlarRodadaReal(
 	const { rodada } = estado.mesa;
 	switch (comando.tipo) {
 		case "INICIAR_RODADA_REAL":
-			return { ...estado, fase: "RODADA_REAL" };
+			return {
+				...estado,
+				fase: "RODADA_REAL",
+				mesa: {
+					...estado.mesa,
+					rodada: {
+						...rodada,
+						// APR-15: os efeitos físicos já foram cumpridos, e quem sair daqui
+						// em diante não os muda mais.
+						compras: rodada.compras && {
+							...rodada.compras,
+							resolvidas: comprasDaRodada(estado),
+						},
+					},
+				},
+			};
 		case "DECLARAR_VENCEDORES": {
 			// VEN-03: só quem continua na rodada pode vencer, uma vez cada um.
 			const { vencedores } = comando;

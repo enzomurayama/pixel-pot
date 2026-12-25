@@ -80,8 +80,8 @@ export {
 	PONG,
 	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
+export type { EfeitoACumprir } from "./resolucao.ts";
 export {
-	type EfeitoACumprir,
 	type VisaoCompras,
 	type VisaoJogador,
 	type VisaoLugar,

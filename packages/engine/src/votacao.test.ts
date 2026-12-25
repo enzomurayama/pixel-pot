@@ -222,9 +222,9 @@ describe("INA-02 os eleitores e o resultado", () => {
 
 		expect(votacaoDe(aberta).eleitores).toEqual(
 			expect.arrayContaining([
-				{ id: a, voto: null },
-				{ id: b, voto: true },
-				{ id: c, voto: null },
+				{ id: a, voto: null, peso: 1 },
+				{ id: b, voto: true, peso: 1 },
+				{ id: c, voto: null, peso: 1 },
 			]),
 		);
 		// Quem se conecta depois não vota, e quem abriu não vota de novo.

@@ -8,6 +8,7 @@ import {
 	type EstadoEmRodada,
 	emRodada,
 } from "./mesa.ts";
+import { pesoDoVoto } from "./resolucao.ts";
 import { sairDaRodada } from "./rodada.ts";
 
 /*
@@ -100,7 +101,11 @@ export function abrirVotacao(
 				({ id, eliminado }) =>
 					!eliminado && (id === idJogador || conectados.includes(id)),
 			)
-			.map(({ id }) => ({ id, voto: id === idJogador ? true : null })),
+			.map(({ id }) => ({
+				id,
+				voto: id === idJogador ? true : null,
+				peso: pesoDoVoto(estado, id),
+			})),
 	};
 	return apurarSeTodosVotaram(
 		{
@@ -213,7 +218,8 @@ function apurarSeTodosVotaram(estado: EstadoEmRodada, agora: number): Estado {
 }
 
 /**
- * Passa com mais da metade dos eleitores, e não só dos votos dados. Se
+ * Passa com mais da metade dos votos possíveis, e não só dos dados, cada um com
+ * o seu peso (EFE-11). Se
  * passar, o alvo sai da rodada com as apostas de volta, sem o ante; se
  * falhar, o turno dele continua com o tempo que restava.
  */
@@ -222,8 +228,10 @@ function apurar(
 	{ alvo, eleitores, restante, restanteOriginal }: Votacao,
 	agora: number,
 ): Estado {
-	const sims = eleitores.filter(({ voto }) => voto === true).length;
-	if (sims * 2 <= eleitores.length) {
+	const total = (dos: Votacao["eleitores"]) =>
+		dos.reduce((soma, { peso }) => soma + peso, 0);
+	const sims = total(eleitores.filter(({ voto }) => voto === true));
+	if (sims * 2 <= total(eleitores)) {
 		const mesa = comVotacaoEncerrada(estado.mesa, "FALHOU");
 		return {
 			...estado,

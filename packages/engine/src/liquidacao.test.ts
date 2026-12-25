@@ -488,6 +488,7 @@ describe("ARQ-07 a visão no FIM", () => {
 			minhaCompra: null,
 			comprasReveladas: null,
 			efeitosACumprir: [],
+			aumentoBloqueado: false,
 			vez: null,
 			prazo: null,
 			votacao: null,

@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado, ou nas tabelas da sala (ARQ-12). */
-export const VERSAO_ESQUEMA = 12;
+export const VERSAO_ESQUEMA = 13;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -78,7 +78,12 @@ export const esquemaVotacao = z.object({
 	restanteOriginal: z.number().int().nonnegative(),
 	/** Fixados na abertura; o voto é null até ser dado, e é secreto. */
 	eleitores: z.array(
-		z.object({ id: z.string().min(1), voto: z.boolean().nullable() }),
+		z.object({
+			id: z.string().min(1),
+			voto: z.boolean().nullable(),
+			/** 2 para quem tem o voto duplo (EFE-07, EFE-11). */
+			peso: z.union([z.literal(1), z.literal(2)]),
+		}),
 	),
 });
 
@@ -86,6 +91,23 @@ export const esquemaVotacao = z.object({
 export const esquemaCompra = z.object({
 	aprimoramento: z.string().min(1),
 	alvo: z.string().min(1).nullable(),
+});
+
+/** Uma compra resolvida (EFE-08), à vista de todos na revelação (APR-11). */
+export const esquemaCompraRevelada = esquemaCompra.extend({
+	comprador: z.string().min(1),
+	situacao: z.enum([
+		"VALE",
+		/** Por um escudo, ou porque todos os alvos têm escudo ou espelho. */
+		"ANULADA",
+		/** Voltou para quem a comprou (EFE-06). */
+		"REFLETIDA",
+		"SABOTADA",
+		/** O alvo ou o comprador saiu da rodada, ou não havia o que sabotar. */
+		"SEM_EFEITO",
+	]),
+	/** Quem ela atinge, na ordem de ação; vazio se ninguém. */
+	atingidos: z.array(z.string().min(1)),
 });
 
 /**
@@ -101,11 +123,11 @@ export const esquemaCompras = z.object({
 	escolhas: z.array(
 		z.object({ id: z.string().min(1), compra: esquemaCompra.nullable() }),
 	),
-});
-
-/** Uma compra à vista de todos (APR-11). */
-export const esquemaCompraRevelada = esquemaCompra.extend({
-	comprador: z.string().min(1),
+	/**
+	 * O que aconteceu com cada compra, na ordem do catálogo; null até a fase
+	 * fechar (EFE-08).
+	 */
+	resolvidas: z.array(esquemaCompraRevelada).nullable(),
 });
 
 export const esquemaRodada = z.object({
