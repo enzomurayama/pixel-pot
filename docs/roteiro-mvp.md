@@ -626,7 +626,23 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   - nenhuma etapa do Marco 2 tem conferência do dono pendente;
   - a partida chegou ao `FIM` no deploy;
   - o que muda está no roteiro como etapas novas, ou o Status registra que nada muda.
-- **Status:** pendente
+- **Status:** em andamento (25/12/2026: o dono jogou uma partida simulada com 3 pessoas, sem problemas; os ajustes estão na E-50)
+
+### E-50 · Ajustes da partida de teste 1
+
+- **Tipo:** PR
+- **Branch:** `feat/first-match-tweaks`
+- **Depende de:** E-21
+- **Regras:** APO-11, VEN-05, SALA-14, VIS-02, VIS-04
+- **Escopo:** os pedidos do dono depois da partida simulada de 25/12/2026.
+  - **Ante:** a cobrança automática confunde quem não a vê. Um aviso pop-up a cada rodada diz quanto cada um pagou e o saldo de quem lê, antes e depois: na primeira rodada, num modal próprio, com o lembrete das cartas (VEN-05); nas outras, no modal do resultado da anterior.
+  - **Inicial do medalhão:** menor em relação à ficha, num alfabeto redesenhado, sem ampliar nem reduzir sprite.
+  - **Fim da partida:** o botão do líder diz que leva ao lobby, e os outros veem que é o líder quem leva a sala de volta (SALA-14).
+- **Fora:** sair da sala por conta própria (depende de regras do dono); a animação das fichas indo ao pote (E-42).
+- **Pronto quando:**
+  - o teste do Marco 2 confere o aviso do ante em todos os aparelhos, na primeira rodada e nas seguintes, e a volta ao lobby pelo botão novo;
+  - no deploy, com dois celulares: o aviso do ante aparece para todos a cada rodada, e as iniciais estão num tamanho bom.
+- **Status:** em andamento
 
 ---
 
