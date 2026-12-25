@@ -831,7 +831,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - **Para as telas:** a visão avisa em privado quem está com o aumento bloqueado, sem dizer quem comprou, e `acoesDeAposta` já vem sem o aumento e o máximo; a revelação diz o que aconteceu com cada compra (valeu, anulada, refletida, sabotada, sem efeito). Antes dela, a visão do sabotado é igual à de quem não foi (EFE-09), também na votação.
 - **Fora:** bônus e seguro (E-33); telas (E-34).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-33 · Efeitos na liquidação no `engine`
 
