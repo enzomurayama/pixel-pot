@@ -107,7 +107,7 @@ A VIS-02 pede uma só fonte. A sugestão é testar primeiro a Pixelify Sans, em 
 
 A proposta da E-05 (mesa circular até 6 jogadores, oval ou lista acima disso) deu lugar à versão Feltro do protótipo, escolhida pelo dono em 24/12/2026 (VIS-02):
 
-- **Mesa:** um feltro de borda de mogno com filete de ouro, visto de cima, do tamanho da tela. A tela do jogo nunca rola, do celular de 360×640, em pé ou deitado, ao notebook.
+- **Mesa:** um feltro de borda de mogno com filete de ouro, visto de cima, do tamanho da tela. A tela do jogo nunca rola, do celular de 360×640, em pé ou deitado, ao notebook; só a lista de aprimoramentos rola, dentro do próprio painel (VIS-02).
 - **Você:** embaixo, num cartão de couro próprio (seção 8). Deitado, o cartão vai para a coluna da direita, com as ações.
 - **Os outros:** na ordem sorteada, no sentido dos turnos a partir de você. Ficam ao redor, sentados na borda da mesa, em volta do pote (seção 8), escolha do dono entre três propostas (fileiras no alto da mesa, ao redor e placar).
 - **Pote:** o valor em ouro, com a moeda ao lado, e uma pilha de fichas da cor de cada jogador que apostou. No celular em pé, numa bandeja no trilho de cima da mesa.
