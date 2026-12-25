@@ -861,7 +861,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - o teste do Marco 4 cobre um cadeado, com o aviso só para o alvo, e um seguro ou um bônus na liquidação;
   - uma sala nova começa com o catálogo ligado;
   - no deploy: cada tipo de efeito aparece para quem deve, no momento certo.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-35 · Histórico da partida
 
