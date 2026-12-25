@@ -189,6 +189,13 @@ Proposta da E-26, com a conferência do dono pendente (VIS-06).
 - **Assumir a liderança:** com o líder offline há 2 minutos, a porta do canto da tela dá lugar à chave, num botão azul, e um recado explica. Ela abre "Assumir a liderança" e "Sair da sala".
 - **Líder:** nos controles, um jogador offline não tem o botão "Passar a liderança", e uma frase diz por quê (LID-03).
 
+### Link do assento
+
+Proposta da E-27, com a conferência do dono pendente (VIS-06).
+
+- **Gerar:** o botão azul "Reatribuir assento", nos controles do líder, em cada jogador e nele mesmo. Por isso a chave aparece também para o líder sozinho na sala.
+- **Link:** depois do modal, o mesmo campo do convite do lobby, com "Compartilhar" no lugar de "Copiar link" onde o aparelho compartilha.
+
 ### Medalhão
 
 - **Inicial:** pequena em relação à ficha, para o desenho dela aparecer (pedido do dono em 25/12/2026, depois da partida de teste). O alfabeto tem 3×5 pixels da arte, com M, N e W de 5, e o contorno de 1 pixel, o mesmo no medalhão de 16×16 e no de 20×20. Fica no centro da ficha: como a ficha tem lado par e a letra, ímpar, só ela anda meio pixel da arte, encaixada nos pixels do aparelho. Com acento ou cedilha, o que se centraliza é o conjunto.

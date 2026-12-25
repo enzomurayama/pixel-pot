@@ -207,8 +207,76 @@ test("Marco 3: uma votação em que todos votam tira o alvo da rodada, e outra f
 
 		const devolta = await contexto.newPage();
 		await devolta.goto(endereco);
+		// SALA-08: recarregar mantém o assento.
 		await expect(devolta.getByText("Você saiu da rodada")).toBeVisible();
 		await expect(lugar.getByLabel("offline")).toHaveCount(0);
+		await devolta.reload();
+		await expect(devolta.getByText("Você saiu da rodada")).toBeVisible();
+		paginas[paginas.indexOf(alvo)] = devolta;
+	});
+
+	await test.step("SALA-09: um link de uso único leva o assento a outro aparelho", async () => {
+		const [lider, antigo] = paginas as [Page, Page];
+		// O navegador do teste não tem a folha de compartilhar.
+		await lider.evaluate(() => {
+			Object.assign(navigator, {
+				canShare: () => true,
+				share: async ({ url }: { url: string }) => {
+					document.documentElement.dataset.compartilhado = url;
+				},
+			});
+		});
+		// O saldo, sem o relógio, que muda.
+		const saldo = /saldo(\d+)/.exec(
+			(await seuLugar(antigo).textContent()) ?? "",
+		)?.[1];
+		expect(saldo).toBeDefined();
+		await lider.getByRole("button", { name: "Controles do líder" }).click();
+		const menu = lider.getByRole("dialog", { name: "Controles do líder" });
+		await menu.getByRole("button", { name: "Ana" }).click();
+		await confirmar(
+			await abrirAcao(lider, "Reatribuir assento", "Gerar um link para Ana?"),
+			"Gerar link",
+		);
+		const doLink = lider.getByRole("dialog", { name: "Link do assento" });
+		const link = await doLink.getByLabel("Link do assento de Ana").inputValue();
+		expect(link).toMatch(/\/s\/[\w-]{22}#r=[\w-]{22}$/);
+		await doLink.getByRole("button", { name: "Compartilhar" }).click();
+		await expect(lider.locator("html")).toHaveAttribute(
+			"data-compartilhado",
+			link,
+		);
+		await doLink.getByRole("button", { name: "Fechar" }).click();
+		await expect(doLink).toHaveCount(0);
+		// Gerar o link ainda não tira o aparelho antigo.
+		await expect(seuLugar(antigo)).toBeVisible();
+
+		// Aberto por engano no aparelho do líder, ele não tira o lugar de ninguém.
+		const engano = await lider.context().newPage();
+		await engano.goto(link);
+		await expect(recado(engano, "já tem outro lugar")).toBeVisible();
+		await expect(seuLugar(engano)).toContainText("Enzo");
+		await engano.close();
+		await expect(seuLugar(antigo)).toBeVisible();
+
+		const novo = await aparelho(browser);
+		await novo.goto(link);
+		// O que já foi lido fica no aparelho antigo.
+		await lerFim([novo], 1);
+		await expect(seuLugar(novo)).toContainText("Ana");
+		await expect(seuLugar(novo)).toContainText(`saldo${saldo}`);
+		await expect(novo).toHaveURL(/\/s\/[\w-]{22}$/);
+		await expect(seuLugar(antigo)).toHaveCount(0);
+		await expect(
+			recado(antigo, "o seu assento foi para outro aparelho"),
+		).toBeVisible();
+		await novo.reload();
+		await expect(seuLugar(novo)).toContainText("Ana");
+
+		const tarde = await aparelho(browser);
+		await tarde.goto(link);
+		await expect(recado(tarde, "não vale mais")).toBeVisible();
+		await expect(seuLugar(tarde)).toHaveCount(0);
 	});
 });
 

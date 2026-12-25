@@ -1,6 +1,7 @@
 import {
 	aplicar,
 	CODIGO_FECHAMENTO,
+	type CodigoErro,
 	type Comando,
 	type Estado,
 	esquemaEstado,
@@ -195,36 +196,106 @@ export class Sala extends Server {
 		}
 		const lida = esquemaMensagemCliente.safeParse(lerJson(mensagem));
 		if (!lida.success) {
-			this.#enviar(conexao, {
-				tipo: "ERRO",
-				idComando: null,
-				erro: "MENSAGEM_INVALIDA",
-			});
+			this.#enviarErro(conexao, "MENSAGEM_INVALIDA");
 			return;
 		}
-		if (lida.data.tipo === "RECONECTAR") {
-			await this.#reconectar(conexao, carga.estado, lida.data.token);
-			return;
+		switch (lida.data.tipo) {
+			case "RECONECTAR":
+				await this.#reconectar(conexao, carga.estado, lida.data);
+				return;
+			case "REATRIBUIR_ASSENTO":
+				await this.#reatribuir(conexao, carga.estado, lida.data.jogador);
+				return;
+			case "COMANDO":
+				await this.#aplicar(conexao, carga.estado, lida.data);
 		}
-		await this.#aplicar(conexao, carga.estado, lida.data);
 	}
 
-	/** SALA-08: o token da sessão liga a conexão de volta ao assento. */
+	/**
+	 * Liga a conexão a um assento: pelo link (SALA-09) ou, se ele não veio ou
+	 * foi recusado, pelo token da sessão (SALA-08).
+	 */
 	async #reconectar(
 		conexao: Conexao,
 		estado: Estado,
-		token: string,
+		{ token, link }: Extract<MensagemCliente, { tipo: "RECONECTAR" }>,
 	): Promise<void> {
-		const idJogador = this.persistencia.jogadorDaSessao(token);
-		if (idJogador === null || !sentado(estado, idJogador)) {
-			this.#enviar(conexao, {
-				tipo: "ERRO",
-				idComando: null,
-				erro: "SESSAO_INVALIDA",
-			});
+		const idJogador = this.#donoDoToken(estado, token);
+		const recusa =
+			link && (await this.#abrirLink(conexao, estado, link, idJogador));
+		if (link !== undefined && recusa === null) {
 			return;
 		}
+		if (idJogador !== null) {
+			await this.#sentar(conexao, estado, idJogador);
+		} else if (token !== undefined || link === undefined) {
+			this.#enviarErro(conexao, "SESSAO_INVALIDA");
+		}
+		if (recusa) {
+			this.#enviarErro(conexao, recusa);
+		}
+	}
+
+	#donoDoToken(estado: Estado, token: string | undefined): IdJogador | null {
+		const idJogador =
+			token === undefined ? null : this.persistencia.jogadorDaSessao(token);
+		return idJogador !== null && sentado(estado, idJogador) ? idJogador : null;
+	}
+
+	/**
+	 * SALA-09: o aparelho do link fica com o assento, na sessão que ele criou. O
+	 * antigo o perde na hora, mesmo conectado, e vira visitante. Um aparelho que
+	 * já tem outro assento na sala não gasta o link, senão perderia o dele.
+	 * Devolve o motivo da recusa, ou null.
+	 */
+	async #abrirLink(
+		conexao: Conexao,
+		estado: Estado,
+		{ codigo, token }: { codigo: string; token: string },
+		/** O assento que o aparelho já tem. */
+		atual: IdJogador | null,
+	): Promise<CodigoErro | null> {
+		// O link já valeu, e a resposta se perdeu numa queda.
+		const repetido = this.#donoDoToken(estado, token);
+		const idJogador = repetido ?? this.persistencia.jogadorDoCodigo(codigo);
+		if (idJogador === null) {
+			return "CODIGO_INVALIDO";
+		}
+		if (atual !== null && atual !== idJogador) {
+			return "APARELHO_COM_ASSENTO";
+		}
+		if (repetido === null) {
+			this.persistencia.trocarSessao({ token, idJogador });
+			for (const antiga of this.getConnections<EstadoConexao>()) {
+				if (antiga.id !== conexao.id && idJogadorDe(antiga) === idJogador) {
+					antiga.setState({ idJogador: crypto.randomUUID() });
+					this.#enviarVisao(antiga, estado);
+				}
+			}
+		}
+		this.#enviar(conexao, { tipo: "SESSAO", token });
 		await this.#sentar(conexao, estado, idJogador);
+		return null;
+	}
+
+	/** SALA-09: só o líder pede um código, para qualquer assento, até o dele. */
+	async #reatribuir(
+		conexao: Conexao,
+		estado: Estado,
+		jogador: IdJogador,
+	): Promise<void> {
+		if (idJogadorDe(conexao) !== estado.idLider) {
+			this.#enviarErro(conexao, "SO_O_LIDER");
+			return;
+		}
+		if (!sentado(estado, jogador)) {
+			this.#enviarErro(conexao, "JOGADOR_FORA_DA_SALA");
+			return;
+		}
+		const codigo = base64urlAleatorio(16);
+		this.persistencia.guardarCodigo(codigo, jogador);
+		this.#enviar(conexao, { tipo: "CODIGO_ASSENTO", jogador, codigo });
+		await this.#registrarAtividade(estado);
 	}
 
 	/** A conexão volta ao assento, e o jogador conta como conectado (ARQ-09). */
@@ -246,7 +317,8 @@ export class Sala extends Server {
 	 * duplo e é ignorado. De uma conexão ainda visitante, é o reenvio de quem
 	 * caiu antes de receber o token do comando que o sentou: ela volta ao
 	 * assento e recebe o token de novo (SALA-08). O idComando só é conhecido
-	 * de quem o gerou.
+	 * de quem o gerou. Se o assento já foi para outro aparelho por um link, o
+	 * reenvio não o devolve ao antigo (SALA-09).
 	 */
 	async #repetido(
 		conexao: Conexao,
@@ -261,7 +333,7 @@ export class Sala extends Server {
 		if (sentado(estado, idJogadorDe(conexao)) || !sentado(estado, autor)) {
 			return;
 		}
-		const token = this.persistencia.tokenDoJogador(autor);
+		const token = this.persistencia.tokenDaEntrada(autor);
 		if (token === null) {
 			return;
 		}
@@ -447,6 +519,11 @@ export class Sala extends Server {
 		for (const conexao of this.getConnections<EstadoConexao>()) {
 			this.#enviarVisao(conexao, estado);
 		}
+	}
+
+	/** Um erro que não é de um comando. */
+	#enviarErro(conexao: Conexao, erro: CodigoErro): void {
+		this.#enviar(conexao, { tipo: "ERRO", idComando: null, erro });
 	}
 
 	#enviar(conexao: Conexao, mensagem: MensagemServidor): void {

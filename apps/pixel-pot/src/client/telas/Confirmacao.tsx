@@ -16,7 +16,8 @@ export type Pedido = {
 	/** O botão que confirma. */
 	rotulo: string;
 	cor: CorBotao;
-	comando: ComandoCliente;
+	/** O que vai ao servidor; uma função, se não é um comando do jogo. */
+	comando: ComandoCliente | (() => void);
 	/** Uma segunda resposta, ao lado da principal: o "não" de uma votação. */
 	outra?: { rotulo: string; cor: CorBotao; comando: ComandoCliente };
 	/**
@@ -48,8 +49,12 @@ export function Confirmacao({
 }) {
 	const { titulo, resumo, rotulo, cor, comando, outra, versao } = pedido;
 
-	function confirmar(escolhido: ComandoCliente) {
-		enviarComando(escolhido, versao);
+	function confirmar(escolhido: Pedido["comando"]) {
+		if (typeof escolhido === "function") {
+			escolhido();
+		} else {
+			enviarComando(escolhido, versao);
+		}
 		aoFechar();
 	}
 

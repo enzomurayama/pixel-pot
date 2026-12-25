@@ -17,7 +17,7 @@ export function novidade(
 	}
 	if (depois.eu === null) {
 		// A mesma pessoa pode ter saído por outra aba (SALA-16).
-		return "Você não está mais na sala: saiu por outra aba, ou o líder tirou você.";
+		return "Você não está mais na sala: saiu por outra aba, o líder tirou você, ou o seu assento foi para outro aparelho.";
 	}
 	if (antes.idLider !== eu && depois.idLider === eu) {
 		return "Agora a liderança da sala é sua.";

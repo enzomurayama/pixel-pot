@@ -23,6 +23,19 @@ export function caminhoDaSala(idSala: string): string {
 	return `/s/${encodeURIComponent(idSala)}`;
 }
 
+/**
+ * SALA-09: o link que liga um aparelho a um assento. O código vai no
+ * fragmento, que o navegador não manda ao servidor nem deixa nos logs.
+ */
+export function caminhoDoAssento(idSala: string, codigo: string): string {
+	return `${caminhoDaSala(idSala)}#r=${codigo}`;
+}
+
+/** O código de reatribuição no fragmento da URL, ou null. */
+export function lerCodigo(fragmento: string): string | null {
+	return /^#r=([A-Za-z0-9_-]{1,64})$/.exec(fragmento)?.[1] ?? null;
+}
+
 const ouvintes = new Set<() => void>();
 
 export function navegar(caminho: string): void {

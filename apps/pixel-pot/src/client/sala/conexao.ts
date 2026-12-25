@@ -2,6 +2,7 @@ import {
 	CODIGO_FECHAMENTO,
 	type ComandoCliente,
 	esquemaMensagemServidor,
+	type IdJogador,
 	type MensagemCliente,
 	type MensagemServidor,
 	PARAMETRO_VERSAO,
@@ -13,7 +14,7 @@ import {
 import PartySocket from "partysocket";
 import { avisar, avisarSemFalta } from "../avisar.tsx";
 import { mensagensDeErro } from "../erros.ts";
-import { navegar } from "../rotas.ts";
+import { caminhoDaSala, lerCodigo, navegar } from "../rotas.ts";
 import {
 	abriu,
 	estadoInicialSala,
@@ -29,16 +30,26 @@ import {
 	novidadeDaVotacao,
 } from "./novidades.ts";
 import { batida, INTERVALO_PING } from "./pulso.ts";
-import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
+import {
+	apagarToken,
+	esquecerTokenDoLink,
+	guardarToken,
+	lerToken,
+	tokenDoLink,
+} from "./sessao.ts";
 
 let atual: PartySocket | null = null;
+
+/** O token com que esta aba está na sala (SALA-08). */
+let tokenDaAba: string | null = null;
 
 const codigosFinais = new Set<number>(Object.values(CODIGO_FECHAMENTO));
 
 /**
  * Abre a conexão com a sala e devolve a função que a fecha. O PartySocket
  * reconecta sozinho (ARQ-09); a cada abertura, o token vai no RECONECTAR
- * (SALA-08), e o comando pendente é reenviado com o mesmo idComando.
+ * (SALA-08), com o código do link, se houver (SALA-09), e o comando pendente
+ * é reenviado com o mesmo idComando.
  */
 export function conectarSala(idSala: string): () => void {
 	useSala.setState(estadoInicialSala(idSala), true);
@@ -89,13 +100,28 @@ export function conectarSala(idSala: string): () => void {
 	const relogio = setInterval(bater, INTERVALO_PING);
 	// Ao voltar para a página, sem esperar a próxima batida.
 	document.addEventListener("visibilitychange", bater);
+	// Um link de reatribuição aberto na aba que já está na sala (SALA-09).
+	const abrirLink = () => {
+		if (lerCodigo(location.hash) !== null) {
+			socket.reconnect();
+		}
+	};
+	window.addEventListener("hashchange", abrirLink);
 
 	socket.addEventListener("open", () => {
 		ultimoSinal = Date.now();
-		const token = lerToken(idSala);
-		useSala.setState((estado) => abriu(estado, token !== null));
-		if (token !== null) {
-			enviar({ tipo: "RECONECTAR", token });
+		tokenDaAba = lerToken(idSala);
+		const token = tokenDaAba ?? undefined;
+		// Continua na URL até a resposta, para o pedido se repetir numa queda.
+		const codigo = lerCodigo(location.hash);
+		const link =
+			codigo === null
+				? undefined
+				: { codigo, token: tokenDoLink(idSala, codigo) };
+		const pedeAssento = token !== undefined || link !== undefined;
+		useSala.setState((estado) => abriu(estado, pedeAssento));
+		if (pedeAssento) {
+			enviar({ tipo: "RECONECTAR", token, link });
 		}
 		const { pendente } = useSala.getState();
 		if (pendente !== null) {
@@ -107,7 +133,7 @@ export function conectarSala(idSala: string): () => void {
 			return;
 		}
 		if (evento.code === CODIGO_FECHAMENTO.SALA_INDISPONIVEL) {
-			apagarToken(idSala);
+			apagarToken(idSala, tokenDaAba);
 		}
 		if (evento.code === CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL) {
 			recarregarUmaVez();
@@ -134,6 +160,7 @@ export function conectarSala(idSala: string): () => void {
 	return () => {
 		clearInterval(relogio);
 		document.removeEventListener("visibilitychange", bater);
+		window.removeEventListener("hashchange", abrirLink);
 		if (atual === socket) {
 			atual = null;
 		}
@@ -160,6 +187,20 @@ export function enviarComando(comando: ComandoCliente, versao?: number): void {
 	atual.send(JSON.stringify(pendente));
 }
 
+/** O líder pede um link novo para um assento (SALA-09). */
+export function pedirCodigo(jogador: IdJogador): void {
+	const mensagem: MensagemCliente = { tipo: "REATRIBUIR_ASSENTO", jogador };
+	atual?.send(JSON.stringify(mensagem));
+}
+
+/** O código já teve resposta, e sai da URL: recarregar não o usa de novo. */
+function esquecerCodigo(idSala: string): void {
+	if (lerCodigo(location.hash) !== null) {
+		history.replaceState(null, "", caminhoDaSala(idSala));
+		esquecerTokenDoLink(idSala);
+	}
+}
+
 /** O que cada mensagem faz fora do store: aparelho, toast e conexão. */
 function efeitos(
 	socket: PartySocket,
@@ -168,11 +209,21 @@ function efeitos(
 ): void {
 	switch (mensagem.tipo) {
 		case "SESSAO":
+			tokenDaAba = mensagem.token;
 			guardarToken(idSala, mensagem.token);
+			esquecerCodigo(idSala);
+			return;
+		case "CODIGO_ASSENTO":
 			return;
 		case "ERRO":
+			if (
+				mensagem.erro === "CODIGO_INVALIDO" ||
+				mensagem.erro === "APARELHO_COM_ASSENTO"
+			) {
+				esquecerCodigo(idSala);
+			}
 			if (mensagem.erro === "SESSAO_INVALIDA") {
-				apagarToken(idSala);
+				apagarToken(idSala, tokenDaAba);
 				// A conexão caiu depois de o servidor aceitar a saída.
 				if (saindoDaSala()) {
 					irAoInicio();
@@ -182,7 +233,7 @@ function efeitos(
 			avisar(mensagensDeErro[mensagem.erro]);
 			return;
 		case "SALA_INDISPONIVEL":
-			apagarToken(idSala);
+			apagarToken(idSala, tokenDaAba);
 			socket.close();
 			return;
 		case "VERSAO_INCOMPATIVEL":
@@ -216,7 +267,7 @@ function contarNovidade(idSala: string, visao: VisaoJogador): void {
 		return;
 	}
 	if (antes?.eu != null && visao.eu === null) {
-		apagarToken(idSala);
+		apagarToken(idSala, tokenDaAba);
 		if (saindoDaSala()) {
 			irAoInicio();
 			return;

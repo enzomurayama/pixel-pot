@@ -1005,10 +1005,8 @@ test("SALA-16: qualquer jogador sai da sala, no lobby e durante a partida, tamb�
 	await foraDaSala(beto);
 	await expect(ana.getByText("Você venceu a partida!")).toBeVisible();
 
-	// Só ela na sala: o canto tem só a saída.
-	await expect(
-		ana.getByRole("button", { name: "Controles do líder" }),
-	).toHaveCount(0);
+	// Só ela na sala: a saída fica nos controles, com o link do assento (SALA-09).
+	await ana.getByRole("button", { name: "Controles do líder" }).click();
 	await confirmar(
 		await abrirAcao(ana, "Sair da sala", "Sair da sala?"),
 		"Sair da sala",

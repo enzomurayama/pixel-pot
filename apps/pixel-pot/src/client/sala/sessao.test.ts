@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apagarToken, guardarToken, lerToken } from "./sessao.ts";
+import {
+	apagarToken,
+	esquecerTokenDoLink,
+	guardarToken,
+	lerToken,
+	tokenDoLink,
+} from "./sessao.ts";
 
 const ID_SALA = "AAAAAAAAAAAAAAAAAAAAAA";
 
@@ -18,7 +24,7 @@ function armazenamento(): Storage {
 }
 
 afterEach(() => {
-	apagarToken(ID_SALA);
+	apagarToken(ID_SALA, lerToken(ID_SALA));
 	vi.unstubAllGlobals();
 });
 
@@ -31,8 +37,29 @@ describe("SALA-08 token no aparelho", () => {
 		expect(lerToken(ID_SALA)).toBe("t1");
 		expect(localStorage.getItem(`pixel-pot:sessao:${ID_SALA}`)).toBe("t1");
 		expect(lerToken("BBBBBBBBBBBBBBBBBBBBBB")).toBeNull();
-		apagarToken(ID_SALA);
+		apagarToken(ID_SALA, "t1");
 		expect(lerToken(ID_SALA)).toBeNull();
+	});
+
+	it("SALA-09: não apaga o token que outra aba acabou de guardar", () => {
+		vi.stubGlobal("localStorage", armazenamento());
+		guardarToken(ID_SALA, "novo");
+
+		apagarToken(ID_SALA, "antigo");
+
+		expect(lerToken(ID_SALA)).toBe("novo");
+	});
+
+	it("SALA-09: o pedido repetido de um link leva o mesmo token, e outro link leva outro", () => {
+		vi.stubGlobal("localStorage", armazenamento());
+
+		const primeiro = tokenDoLink(ID_SALA, "c1");
+
+		expect(tokenDoLink(ID_SALA, "c1")).toBe(primeiro);
+		expect(tokenDoLink(ID_SALA, "c2")).not.toBe(primeiro);
+		const segundo = tokenDoLink(ID_SALA, "c2");
+		esquecerTokenDoLink(ID_SALA);
+		expect(tokenDoLink(ID_SALA, "c2")).not.toBe(segundo);
 	});
 
 	it("sem localStorage, o token dura na memória da aba", () => {
@@ -51,7 +78,7 @@ describe("SALA-08 token no aparelho", () => {
 		guardarToken(ID_SALA, "t1");
 
 		expect(lerToken(ID_SALA)).toBe("t1");
-		apagarToken(ID_SALA);
+		apagarToken(ID_SALA, "t1");
 		expect(lerToken(ID_SALA)).toBeNull();
 	});
 });

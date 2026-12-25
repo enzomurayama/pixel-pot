@@ -25,6 +25,10 @@ _Evite_: mesa
 **Visitante**:
 Quem abriu o link da **Sala** e ainda não tem **Assento**. Não faz nada além de entrar na sala; durante a **Partida**, não vê a **Mesa**. Diferente do **Espectador**, que é um jogador eliminado (ELI-05).
 
+**Link do assento**:
+O link de uso único, gerado pelo **Líder**, que passa um **Assento** a outro aparelho (SALA-09). Não é o link de convite, que só leva à **Sala**.
+_Evite_: link de reatribuição
+
 **Conectado**:
 O **Jogador** cujo celular o servidor sabe que está na **Sala** agora. O contrário é **desconectado**, ou offline (ARQ-09).
 

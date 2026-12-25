@@ -30,9 +30,17 @@ const CHAVE_LIMPEZA = "limpeza";
 export type Sessao = { token: string; idJogador: string };
 
 /**
+ * De onde veio cada linha de `sessoes`: o token de quem ganhou o assento por
+ * um comando, o de quem o recebeu por um link, ou o código do link, que só
+ * vale para ser trocado por um token (SALA-09).
+ */
+type TipoDeSessao = "ENTRADA" | "LINK" | "CODIGO";
+
+/**
  * As três tabelas do SQLite da sala (ARQ-11). O estado inteiro fica numa
  * linha só, regravada a cada comando; o log só recebe inserções; o token
- * nunca vai para o log. As tabelas só nascem em `criar`: um link para uma
+ * nunca vai para o log, nem o código de uso único da SALA-09, que fica junto
+ * dele em `sessoes`. As tabelas só nascem em `criar`: um link para uma
  * sala que não existe não deixa nada gravado.
  */
 export class Persistencia {
@@ -51,7 +59,7 @@ export class Persistencia {
 			"CREATE TABLE IF NOT EXISTS eventos (seq INTEGER PRIMARY KEY AUTOINCREMENT, id_comando TEXT NOT NULL UNIQUE, comando TEXT NOT NULL, agora INTEGER NOT NULL, semente INTEGER NOT NULL, conectados TEXT NOT NULL, partida INTEGER NOT NULL, versao INTEGER NOT NULL)",
 		);
 		sql.exec(
-			"CREATE TABLE IF NOT EXISTS sessoes (token TEXT PRIMARY KEY, id_jogador TEXT NOT NULL)",
+			"CREATE TABLE IF NOT EXISTS sessoes (token TEXT PRIMARY KEY, id_jogador TEXT NOT NULL, tipo TEXT NOT NULL)",
 		);
 	}
 
@@ -85,22 +93,70 @@ export class Persistencia {
 	jogadorDaSessao(token: string): string | null {
 		const linha = this.#storage.sql
 			.exec<{ id_jogador: string }>(
-				"SELECT id_jogador FROM sessoes WHERE token = ?",
+				"SELECT id_jogador FROM sessoes WHERE token = ? AND tipo <> 'CODIGO'",
 				token,
 			)
 			.toArray()[0];
 		return linha?.id_jogador ?? null;
 	}
 
-	/** O token da sessão de um jogador, ou null se ele não tem sessão. */
-	tokenDoJogador(idJogador: string): string | null {
+	/**
+	 * O token que o jogador recebeu ao entrar, ou null se ele não tem sessão ou
+	 * se o assento já passou a outro aparelho por um link (SALA-09).
+	 */
+	tokenDaEntrada(idJogador: string): string | null {
 		const linha = this.#storage.sql
 			.exec<{ token: string }>(
-				"SELECT token FROM sessoes WHERE id_jogador = ?",
+				"SELECT token FROM sessoes WHERE id_jogador = ? AND tipo = 'ENTRADA'",
 				idJogador,
 			)
 			.toArray()[0];
 		return linha?.token ?? null;
+	}
+
+	/** SALA-09: um código novo para o assento anula o anterior. */
+	guardarCodigo(codigo: string, idJogador: string): void {
+		this.#storage.transactionSync(() => {
+			this.#storage.sql.exec(
+				"DELETE FROM sessoes WHERE id_jogador = ? AND tipo = 'CODIGO'",
+				idJogador,
+			);
+			this.#guardarSessao({ token: codigo, idJogador }, "CODIGO");
+		});
+	}
+
+	/** O jogador do código de um link, ou null se ele já não vale (SALA-09). */
+	jogadorDoCodigo(codigo: string): string | null {
+		const linha = this.#storage.sql
+			.exec<{ id_jogador: string }>(
+				"SELECT id_jogador FROM sessoes WHERE token = ? AND tipo = 'CODIGO'",
+				codigo,
+			)
+			.toArray()[0];
+		return linha?.id_jogador ?? null;
+	}
+
+	/**
+	 * SALA-09: a sessão do link no lugar do código e do token antigo do
+	 * assento, que deixam de valer.
+	 */
+	trocarSessao(sessao: Sessao): void {
+		this.#storage.transactionSync(() => {
+			this.#storage.sql.exec(
+				"DELETE FROM sessoes WHERE id_jogador = ?",
+				sessao.idJogador,
+			);
+			this.#guardarSessao(sessao, "LINK");
+		});
+	}
+
+	#guardarSessao({ token, idJogador }: Sessao, tipo: TipoDeSessao): void {
+		this.#storage.sql.exec(
+			"INSERT INTO sessoes (token, id_jogador, tipo) VALUES (?, ?, ?)",
+			token,
+			idJogador,
+			tipo,
+		);
 	}
 
 	/** CONF-04: o comando já aplicado com este idComando, ou null. */
@@ -133,11 +189,7 @@ export class Persistencia {
 				evento.versao,
 			);
 			if (sessao !== undefined) {
-				sql.exec(
-					"INSERT INTO sessoes (token, id_jogador) VALUES (?, ?)",
-					sessao.token,
-					sessao.idJogador,
-				);
+				this.#guardarSessao(sessao, "ENTRADA");
 			}
 			sql.exec(
 				"DELETE FROM sessoes WHERE id_jogador NOT IN (SELECT value FROM json_each(?))",

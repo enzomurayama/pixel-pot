@@ -16,7 +16,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 12;
+export const VERSAO_PROTOCOLO = 13;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -107,8 +107,24 @@ export const esquemaMensagemCliente = z.discriminatedUnion("tipo", [
 	 */
 	z.object({
 		tipo: z.literal("RECONECTAR"),
-		token: z.string().min(1).max(64),
+		token: z.string().min(1).max(64).optional(),
+		/**
+		 * O código de uso único do link de reatribuição (SALA-09) e o token que o
+		 * aparelho criou para o assento. Se a resposta se perder numa queda, o
+		 * mesmo pedido, repetido, devolve o assento a ele.
+		 */
+		link: z
+			.object({
+				codigo: z.string().min(1).max(64),
+				token: z.string().min(32).max(64),
+			})
+			.optional(),
 	}),
+	/**
+	 * Um link novo para o assento de um jogador (SALA-09). Não é um comando do
+	 * engine: o código é segredo, e não pode ir para o log.
+	 */
+	z.object({ tipo: z.literal("REATRIBUIR_ASSENTO"), jogador: z.string() }),
 ]);
 
 const codigosErro = [
@@ -143,6 +159,8 @@ const codigosErro = [
 	"LIDER_PRESENTE",
 	"MENSAGEM_INVALIDA",
 	"SESSAO_INVALIDA",
+	"CODIGO_INVALIDO",
+	"APARELHO_COM_ASSENTO",
 ] as const satisfies readonly CodigoErro[];
 
 // Falha a compilação se faltar um código de erro do engine na lista acima.
@@ -222,6 +240,12 @@ export const esquemaMensagemServidor = z.discriminatedUnion("tipo", [
 	}),
 	/** O token da sessão, só para quem acabou de ganhar um assento (SALA-08). */
 	z.object({ tipo: z.literal("SESSAO"), token: z.string() }),
+	/** O código do link de reatribuição, só para o líder que o pediu (SALA-09). */
+	z.object({
+		tipo: z.literal("CODIGO_ASSENTO"),
+		jogador: z.string(),
+		codigo: z.string(),
+	}),
 	/** A versão do protocolo do cliente é outra: recarregar a página (ARQ-10). */
 	z.object({
 		tipo: z.literal("VERSAO_INCOMPATIVEL"),

@@ -7,6 +7,9 @@ import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Offline } from "../pecas/Offline.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
+import { caminhoDoAssento } from "../rotas.ts";
+import { useSala } from "../sala/loja.ts";
+import { CampoDeLink } from "./CampoDeLink.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
 import { controlesSobre, pedidoDeSairDaSala } from "./controles.tsx";
 
@@ -32,17 +35,15 @@ export function ControlesDoLider({
 }) {
 	const [aberto, setAberto] = useState<Aberto | null>(null);
 	const fechar = () => setAberto(null);
-	const jogadores = visao.jogadores.flatMap((jogador) => {
-		const controles = controlesSobre(visao, jogador);
-		return controles.length > 0 ? [{ jogador, controles }] : [];
-	});
+	const { jogadores } = visao;
+	const reatribuido = useSala(({ codigoDoAssento }) => codigoDoAssento);
 	const eliminado = (id: IdJogador) =>
 		visao.mesa?.lugares.find((lugar) => lugar.id === id)?.situacao ===
 		"ELIMINADO";
 	// A sala continua mudando com a lista aberta: quem saiu dela volta à lista.
 	const escolhido =
 		aberto?.tipo === "acoes"
-			? jogadores.find(({ jogador }) => jogador.id === aberto.id)
+			? jogadores.find(({ id }) => id === aberto.id)
 			: undefined;
 
 	return (
@@ -61,7 +62,7 @@ export function ControlesDoLider({
 						<>
 							<p className="text-center">Escolha um jogador.</p>
 							<div className="grid grid-cols-2 gap-x-2 deitado:grid-cols-4">
-								{jogadores.map(({ jogador }) => (
+								{jogadores.map((jogador) => (
 									<BotaoDoJogador
 										key={jogador.id}
 										jogador={jogador}
@@ -97,31 +98,33 @@ export function ControlesDoLider({
 						<>
 							<p className="texto-contorno flex min-w-0 items-center justify-center gap-2 text-ouro-claro text-titulo leading-none">
 								<Medalhao
-									apelido={escolhido.jogador.apelido}
-									cor={escolhido.jogador.cor}
-									eliminado={eliminado(escolhido.jogador.id)}
+									apelido={escolhido.apelido}
+									cor={escolhido.cor}
+									eliminado={eliminado(escolhido.id)}
 									className="sombra"
 								/>
-								<span className="truncate">{escolhido.jogador.apelido}</span>
+								<span className="truncate">{escolhido.apelido}</span>
 							</p>
-							{!escolhido.jogador.conectado && (
+							{!escolhido.conectado && (
 								<p className="text-balance text-center">
-									{escolhido.jogador.apelido} está offline. A liderança só passa
-									a quem está conectado.
+									{escolhido.apelido} está offline. A liderança só passa a quem
+									está conectado.
 								</p>
 							)}
-							<div className="grid gap-x-3 deitado:grid-cols-2">
-								{escolhido.controles.map(({ rotulo, cor, pedido }) => (
-									<Botao
-										key={rotulo}
-										cor={cor}
-										onClick={() =>
-											setAberto({ tipo: "pedido", pedido: pedido() })
-										}
-									>
-										{rotulo}
-									</Botao>
-								))}
+							<div className="grid gap-x-3 deitado:grid-cols-[auto_auto]">
+								{controlesSobre(visao, escolhido).map(
+									({ rotulo, cor, pedido }) => (
+										<Botao
+											key={rotulo}
+											cor={cor}
+											onClick={() =>
+												setAberto({ tipo: "pedido", pedido: pedido() })
+											}
+										>
+											{rotulo}
+										</Botao>
+									),
+								)}
 							</div>
 							<Botao
 								cor="cinza"
@@ -133,6 +136,9 @@ export function ControlesDoLider({
 					)}
 				</Dialogo>
 			)}
+			{aberto === null && reatribuido !== null && (
+				<LinkDoAssento visao={visao} {...reatribuido} />
+			)}
 			{aberto?.tipo === "pedido" && (
 				<Confirmacao
 					pedido={aberto.pedido}
@@ -141,5 +147,41 @@ export function ControlesDoLider({
 				/>
 			)}
 		</>
+	);
+}
+
+/** SALA-09: o link que o servidor gerou, para o líder mandar ao jogador. */
+function LinkDoAssento({
+	visao,
+	jogador,
+	codigo,
+}: {
+	visao: VisaoJogador;
+	jogador: IdJogador;
+	codigo: string;
+}) {
+	const dono = visao.jogadores.find(({ id }) => id === jogador);
+	const fechar = () => useSala.setState({ codigoDoAssento: null });
+	if (dono === undefined) {
+		return null;
+	}
+	const link = `${location.origin}${caminhoDoAssento(visao.idSala, codigo)}`;
+	return (
+		<Dialogo titulo="Link do assento" aoFechar={fechar}>
+			<p className="text-balance text-center">
+				{jogador === visao.eu
+					? "Abra este link só no seu outro aparelho."
+					: `Mande este link só para ${dono.apelido}.`}{" "}
+				Ele vale uma vez: quem o abrir primeiro fica com o assento.
+			</p>
+			<CampoDeLink
+				rotulo={`Link do assento de ${dono.apelido}`}
+				link={link}
+				compartilhar={`O seu assento na sala do Pixel Pot, ${dono.apelido}. O link vale uma vez só.`}
+			/>
+			<Botao cor="cinza" onClick={fechar}>
+				Fechar
+			</Botao>
+		</Dialogo>
 	);
 }
