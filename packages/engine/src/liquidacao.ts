@@ -1,4 +1,5 @@
 import { arredondar } from "./arredondamento.ts";
+import { comprasDa } from "./compras.ts";
 import type { Estado, IdJogador, ResultadoRodada, Valor } from "./estado.ts";
 import {
 	comecarRodada,
@@ -151,7 +152,13 @@ export function liquidar(
 		saldo: saldos.find(({ id }) => id === lugar.id)?.saldo ?? lugar.saldo,
 		eliminado: lugar.eliminado || eliminados.includes(lugar.id),
 	}));
-	const ultimaRodada = { numero, tipo, recebidos, eliminados };
+	const ultimaRodada = {
+		numero,
+		tipo,
+		recebidos,
+		eliminados,
+		compras: comprasDa(mesa.rodada),
+	};
 	if (vencedores.length > 0) {
 		return {
 			...estado,
@@ -159,12 +166,19 @@ export function liquidar(
 			mesa: { ...mesa, lugares, rodada: null, ultimaRodada, vencedores },
 		};
 	}
+	const { fase, ...comeco } = comecarRodada(
+		estado,
+		lugares,
+		proximaOrdem,
+		numero + 1,
+		agora,
+	);
 	return {
 		...estado,
-		fase: "APOSTAS",
+		fase,
 		mesa: {
 			...mesa,
-			...comecarRodada(lugares, proximaOrdem, numero + 1, configuracao, agora),
+			...comeco,
 			ultimaRodada,
 			vencedores,
 		},

@@ -42,6 +42,16 @@ export type CodigoErro =
 	/** O jogador não era eleitor quando a votação abriu. */
 	| "NAO_E_ELEITOR"
 	| "VOTO_JA_DADO"
+	/** A escolha é de uma fase de compras que já fechou (CONF-04). */
+	| "COMPRAS_ENCERRADAS"
+	/** Uma escolha por rodada (APR-04), ou sem saldo para escolher. */
+	| "JA_ESCOLHEU"
+	/** O aprimoramento não está ligado na sala. */
+	| "APRIMORAMENTO_INDISPONIVEL"
+	/** Depois do preço, o saldo ficaria abaixo do valor mínimo (APR-18). */
+	| "SALDO_NAO_COBRE_COMPRA"
+	/** Falta o alvo, sobra um, ou ele não é outro jogador da partida (APR-02). */
+	| "ALVO_INVALIDO"
 	/** O jogador do comando já foi eliminado ou não está na mesa. */
 	| "JOGADOR_FORA_DA_PARTIDA"
 	/** O jogador do comando não tem assento na sala. */

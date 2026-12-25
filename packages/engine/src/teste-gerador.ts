@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { proximoPrazo } from "./alarme.ts";
+import { prazoDoJogo, proximoPrazo } from "./alarme.ts";
 import { CATALOGO } from "./aprimoramentos.ts";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
@@ -11,7 +11,11 @@ import {
 	MINIMO_CONECTADOS,
 	type Votacao,
 } from "./estado.ts";
-import { acoesDeAposta, previaAbrirVotacao } from "./previas.ts";
+import {
+	acoesDeAposta,
+	previaAbrirVotacao,
+	previaDasCompras,
+} from "./previas.ts";
 import { aceito, type SemVersao } from "./teste-util.ts";
 import { visaoDoJogador } from "./visao.ts";
 
@@ -108,6 +112,8 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 				},
 			];
 		}
+		case "COMPRAS":
+			return escolhasPossiveis(estado, valor);
 		case "APOSTAS":
 			return estado.mesa?.rodada?.votacao
 				? votosPossiveis(estado.mesa.rodada.votacao, valor)
@@ -185,6 +191,40 @@ function controlesPossiveis(estado: Estado, valor: number): SemVersao[] {
 		);
 	}
 	return controles;
+}
+
+/** O que a pré-visualização diz que alguém pode escolher (APR-04, APR-18). */
+function escolhasPossiveis(estado: Estado, valor: number): SemVersao[] {
+	const faltam = estado.jogadores.flatMap(({ id }) => {
+		const { mesa, ...visao } = visaoDoJogador(estado, id);
+		const previa = previaDasCompras({ ...visao, mesa });
+		return previa && mesa?.compras
+			? [{ idJogador: id, compras: mesa.compras.id, previa }]
+			: [];
+	});
+	const um = faltam[valor % faltam.length];
+	if (um === undefined) {
+		throw new Error("a fase de compras não espera ninguém");
+	}
+	const { idJogador, compras, previa } = um;
+	const podem = previa.opcoes.filter(({ impedimento }) => impedimento === null);
+	const aprimoramento = podem[valor % podem.length]?.aprimoramento;
+	const alvo = previa.alvos[valor % previa.alvos.length] ?? null;
+	const comprar: SemVersao = {
+		tipo: "COMPRAR",
+		idJogador,
+		compras,
+		aprimoramento: aprimoramento?.id ?? "",
+		alvo: aprimoramento?.alvo === "UM_JOGADOR" ? alvo : null,
+	};
+	return [
+		comprar,
+		comprar,
+		comprar,
+		valor % 3 === 0
+			? { tipo: "TEMPO_ESGOTADO" }
+			: { tipo: "NAO_COMPRAR", idJogador, compras },
+	];
 }
 
 /** As ações que a pré-visualização promete a quem tem a vez (CONF-03). */
@@ -300,8 +340,8 @@ export function jogar({ jogadores, configuracao, passos }: Roteiro) {
 	/** Os prazos da presença que acabam antes do turno, como no alarme. */
 	const esperar = (vezes: number, semente: number) => {
 		for (let i = 0; i < vezes; i++) {
-			const { votacao, prazo } = atual().mesa?.rodada ?? {};
-			const doJogo = votacao?.prazo ?? prazo ?? Number.POSITIVE_INFINITY;
+			const doJogo =
+				prazoDoJogo(atual().mesa?.rodada) ?? Number.POSITIVE_INFINITY;
 			const proximo = proximoPrazo(atual());
 			// A folga deixa tempo para os comandos que ainda vêm neste turno.
 			if (proximo === null || proximo.horario + 1_000 > doJogo) {
@@ -320,8 +360,7 @@ export function jogar({ jogadores, configuracao, passos }: Roteiro) {
 			case "TEMPO_ESGOTADO": {
 				// Bem mais que os que cabem no maior tempo de turno.
 				esperar(20, semente);
-				const { votacao, prazo } = atual().mesa?.rodada ?? {};
-				agora = votacao?.prazo ?? prazo ?? agora;
+				agora = prazoDoJogo(atual().mesa?.rodada) ?? agora;
 				break;
 			}
 			default:

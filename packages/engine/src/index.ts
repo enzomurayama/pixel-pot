@@ -15,6 +15,7 @@ export type {
 	ComandoSistema,
 	Contexto,
 } from "./comandos.ts";
+export type { ImpedimentoDaCompra } from "./compras.ts";
 export {
 	CONFIGURACAO_PADRAO,
 	type Configuracao,
@@ -26,6 +27,8 @@ export {
 export { CORES_FICHA, type CorFicha } from "./cores.ts";
 export type { CodigoErro } from "./erros.ts";
 export {
+	type Compra,
+	type CompraRevelada,
 	type Estado,
 	esquemaEstado,
 	estadoInicial,
@@ -43,7 +46,9 @@ export { apelidoValido } from "./lobby.ts";
 export {
 	type AcoesDeAposta,
 	acoesDeAposta,
+	type OpcaoDeCompra,
 	type PreviaDaSaida,
+	type PreviaDasCompras,
 	type PreviaDaVotacao,
 	type PreviaDeAposta,
 	type PreviaDeSair,
@@ -51,6 +56,7 @@ export {
 	previaAnularRodada,
 	previaAumentar,
 	previaComecarJogo,
+	previaDasCompras,
 	previaDeclararVencedorDaPartida,
 	previaDeclararVencedores,
 	previaEliminar,
@@ -75,6 +81,8 @@ export {
 	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
 export {
+	type EfeitoACumprir,
+	type VisaoCompras,
 	type VisaoJogador,
 	type VisaoLugar,
 	type VisaoMesa,

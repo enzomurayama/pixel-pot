@@ -38,6 +38,12 @@ export const mensagensDeErro: Record<CodigoErro, string> = {
 	VOTACAO_ENCERRADA: "Essa votação já acabou.",
 	NAO_E_ELEITOR: "Você não estava conectado quando esta votação abriu.",
 	VOTO_JA_DADO: "Você já votou.",
+	COMPRAS_ENCERRADAS: "As compras desta rodada já fecharam.",
+	JA_ESCOLHEU: "Você já escolheu nesta rodada.",
+	APRIMORAMENTO_INDISPONIVEL: "Esse aprimoramento não está ligado nesta sala.",
+	SALDO_NAO_COBRE_COMPRA:
+		"Depois da compra, seu saldo precisa continuar maior ou igual ao valor mínimo.",
+	ALVO_INVALIDO: "Escolha como alvo outro jogador que ainda está na partida.",
 	JOGADOR_FORA_DA_PARTIDA: "Esse jogador não está mais na partida.",
 	JOGADOR_FORA_DA_SALA: "Esse jogador não está mais na sala.",
 	LIDER_NAO_SE_REMOVE: "Para sair, use o botão “Sair da sala”.",

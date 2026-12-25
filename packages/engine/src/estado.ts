@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado, ou nas tabelas da sala (ARQ-12). */
-export const VERSAO_ESQUEMA = 11;
+export const VERSAO_ESQUEMA = 12;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -28,6 +28,7 @@ export const esquemaJogador = z.object({
  */
 export const FASES = [
 	"LOBBY",
+	"COMPRAS",
 	"APOSTAS",
 	"AGUARDANDO_RODADA_REAL",
 	"RODADA_REAL",
@@ -81,12 +82,43 @@ export const esquemaVotacao = z.object({
 	),
 });
 
+/** O que um jogador comprou, e contra quem, se o aprimoramento pede um alvo. */
+export const esquemaCompra = z.object({
+	aprimoramento: z.string().min(1),
+	alvo: z.string().min(1).nullable(),
+});
+
+/**
+ * A fase de compras da rodada (APR-04). As escolhas são secretas até a
+ * revelação (APR-09), e ficam aqui também depois que ela fecha.
+ */
+export const esquemaCompras = z.object({
+	/** Diz a que fase um COMPRAR ou um NAO_COMPRAR pertence (CONF-04). */
+	id: z.number().int().nonnegative(),
+	/** O horário em que ela acaba (INA-01); null depois que ela fecha. */
+	prazo: z.number().int().nonnegative().nullable(),
+	/** Na ordem em que chegaram; a compra é null para quem não quis comprar. */
+	escolhas: z.array(
+		z.object({ id: z.string().min(1), compra: esquemaCompra.nullable() }),
+	),
+});
+
+/** Uma compra à vista de todos (APR-11). */
+export const esquemaCompraRevelada = esquemaCompra.extend({
+	comprador: z.string().min(1),
+});
+
 export const esquemaRodada = z.object({
 	/** A primeira rodada da partida é a 1. */
 	numero: z.number().int().positive(),
 	/** Na ordem de ação desta rodada: o primeiro age primeiro (ORD-03). */
 	participantes: z.array(esquemaParticipante),
-	/** O máximo da aposta de cada um, fixo durante a fase (APO-07). */
+	/** Null se nenhum aprimoramento está ativo (PERS-08). */
+	compras: esquemaCompras.nullable(),
+	/**
+	 * O máximo da aposta de cada um, fixo durante a fase de apostas (APO-07); 0
+	 * antes dela.
+	 */
 	teto: esquemaDinheiro,
 	/** De quem é a vez na fase de apostas; null fora dela. */
 	vez: z.string().min(1).nullable(),
@@ -116,6 +148,8 @@ export const esquemaResultadoRodada = z.object({
 	recebidos: z.array(esquemaValor),
 	/** Quem ficou abaixo do valor mínimo nesta liquidação (ELI-01). */
 	eliminados: z.array(z.string().min(1)),
+	/** As da rodada, à vista de todos, mesmo sem ter havido revelação (APR-11). */
+	compras: z.array(esquemaCompraRevelada),
 });
 
 /** Como acabou uma votação, sem os votos nem quem a abriu (INA-02). */
@@ -175,6 +209,8 @@ export type Jogador = z.infer<typeof esquemaJogador>;
 export type Valor = z.infer<typeof esquemaValor>;
 export type Lugar = z.infer<typeof esquemaLugar>;
 export type Participante = z.infer<typeof esquemaParticipante>;
+export type Compra = z.infer<typeof esquemaCompra>;
+export type CompraRevelada = z.infer<typeof esquemaCompraRevelada>;
 export type Votacao = z.infer<typeof esquemaVotacao>;
 export type ResultadoVotacao = z.infer<typeof esquemaResultadoVotacao>;
 export type Rodada = z.infer<typeof esquemaRodada>;

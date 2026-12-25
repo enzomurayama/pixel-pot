@@ -36,12 +36,19 @@ export function comecarJogo(
 		saldo: configuracao.saldoInicial,
 		eliminado: false,
 	}));
+	const { fase, ...comeco } = comecarRodada(
+		estado,
+		lugares,
+		ordem,
+		1,
+		contexto.agora,
+	);
 	return {
 		...estado,
-		fase: "APOSTAS",
+		fase,
 		partida: estado.partida + 1,
 		mesa: {
-			...comecarRodada(lugares, ordem, 1, configuracao, contexto.agora),
+			...comeco,
 			ultimaRodada: null,
 			ultimaVotacao: null,
 			vencedores: [],

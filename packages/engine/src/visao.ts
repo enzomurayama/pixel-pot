@@ -1,6 +1,15 @@
+import { CATALOGO } from "./aprimoramentos.ts";
+import {
+	compraDe,
+	comprasDa,
+	faltamEscolher,
+	gastoEmCompras,
+} from "./compras.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { CorFicha } from "./cores.ts";
 import type {
+	Compra,
+	CompraRevelada,
 	Estado,
 	Fase,
 	IdJogador,
@@ -10,10 +19,11 @@ import type {
 	ResultadoVotacao,
 	Rodada,
 } from "./estado.ts";
-import { maiorApostaDa, poteDa } from "./mesa.ts";
+import { ativosDa, maiorApostaDa, poteDa } from "./mesa.ts";
 
 export type VisaoLugar = {
 	id: IdJogador;
+	/** O dos outros, até a revelação, é o de antes das compras (APR-09). */
 	saldo: number;
 	/** O total apostado na fase de apostas, sem o ante (APO-12). */
 	aposta: number;
@@ -34,6 +44,24 @@ export type VisaoVotacao = {
 	votou: boolean;
 };
 
+/** A fase de compras aberta. */
+export type VisaoCompras = {
+	/** O que o COMPRAR e o NAO_COMPRAR levam de volta (CONF-04). */
+	id: number;
+	/** O horário do servidor em que ela acaba. */
+	prazo: number;
+	/** Quem já escolheu, sem dizer se comprou (APR-09), na ordem de ação. */
+	escolheram: IdJogador[];
+};
+
+/** Um efeito físico a cumprir antes da rodada real (APR-15). */
+export type EfeitoACumprir = {
+	aprimoramento: string;
+	/** Mais de um, se compraram o mesmo contra o mesmo alvo (APR-14). */
+	compradores: IdJogador[];
+	alvo: IdJogador | null;
+};
+
 export type VisaoMesa = {
 	/** O número da partida na sala, a partir de 1 (SALA-14). */
 	partida: number;
@@ -47,6 +75,14 @@ export type VisaoMesa = {
 	 */
 	ordem: IdJogador[];
 	pote: number;
+	/** Null fora da fase de compras. */
+	compras: VisaoCompras | null;
+	/** O que quem vê comprou nesta rodada; null se nada (ainda). */
+	minhaCompra: Compra | null;
+	/** As compras de todos, na ordem do catálogo; null até a revelação (APR-11). */
+	comprasReveladas: CompraRevelada[] | null;
+	/** Na ordem em que são cumpridos; vazia até a revelação (APR-15). */
+	efeitosACumprir: EfeitoACumprir[];
 	/** De quem é a vez nas apostas; null fora delas. */
 	vez: IdJogador | null;
 	/**
@@ -59,7 +95,7 @@ export type VisaoMesa = {
 	votacaoFeita: boolean;
 	/** Como acabou a última votação da partida; null antes dela. */
 	ultimaVotacao: ResultadoVotacao | null;
-	/** O máximo da aposta de cada um nesta rodada (APO-07). */
+	/** O máximo da aposta de cada um nesta rodada (APO-07); 0 nas compras. */
 	teto: number;
 	maiorAposta: number;
 	/** Como acabou a rodada anterior; null na primeira. */
@@ -129,17 +165,23 @@ export function visaoDoJogador(
 		configuracao: estado.configuracao,
 		mesa:
 			visivel && estado.mesa !== null
-				? visaoDaMesa(estado.mesa, estado.partida, idJogador)
+				? visaoDaMesa(estado, estado.mesa, idJogador)
 				: null,
 	};
 }
 
 function visaoDaMesa(
+	estado: Estado,
 	{ lugares, rodada, ultimaRodada, ultimaVotacao, vencedores, removidos }: Mesa,
-	partida: number,
 	idJogador: IdJogador | null,
 ): VisaoMesa {
+	const { partida, fase } = estado;
 	const participantes = rodada?.participantes ?? [];
+	// APR-11: as apostas fecharam, e as compras já estão à vista de todos.
+	const comprasReveladas =
+		rodada !== null && fase !== "COMPRAS" && fase !== "APOSTAS"
+			? comprasDa(rodada)
+			: null;
 	return {
 		partida,
 		rodada: rodada?.numero ?? ultimaRodada?.numero ?? 1,
@@ -147,7 +189,11 @@ function visaoDaMesa(
 			const participante = participantes.find((p) => p.id === id);
 			return {
 				id,
-				saldo,
+				// APR-09: o que alguém gastou só aparece para os outros na revelação.
+				saldo:
+					comprasReveladas !== null || id === idJogador || eliminado
+						? saldo
+						: saldo + gastoEmCompras(estado, id),
 				aposta: participante?.aposta ?? 0,
 				situacao: eliminado
 					? "ELIMINADO"
@@ -161,6 +207,10 @@ function visaoDaMesa(
 			.map(({ id }) => id)
 			.filter((id) => lugares.some((lugar) => lugar.id === id)),
 		pote: rodada === null ? 0 : poteDa(rodada),
+		compras: visaoDasCompras(estado),
+		minhaCompra: compraDe(rodada, idJogador),
+		comprasReveladas,
+		efeitosACumprir: efeitosACumprir(comprasReveladas ?? []),
 		vez: rodada?.vez ?? null,
 		prazo: rodada?.prazo ?? null,
 		votacao: visaoDaVotacao(rodada, idJogador),
@@ -172,6 +222,41 @@ function visaoDaMesa(
 		vencedores,
 		removidos,
 	};
+}
+
+function visaoDasCompras(estado: Estado): VisaoCompras | null {
+	const { rodada } = estado.mesa ?? {};
+	if (!rodada?.compras || rodada.compras.prazo === null) {
+		return null;
+	}
+	const { id, prazo } = rodada.compras;
+	const faltam = faltamEscolher(estado);
+	return {
+		id,
+		prazo,
+		escolheram: ativosDa(rodada)
+			.map((ativo) => ativo.id)
+			.filter((ativo) => !faltam.includes(ativo)),
+	};
+}
+
+/** Os efeitos físicos, uma vez cada um contra cada alvo (APR-14, APR-15). */
+function efeitosACumprir(compras: readonly CompraRevelada[]): EfeitoACumprir[] {
+	const efeitos: EfeitoACumprir[] = [];
+	for (const { aprimoramento, comprador, alvo } of compras) {
+		const fisico = CATALOGO.some(
+			({ id, efeito }) => id === aprimoramento && efeito.tipo === "FISICO",
+		);
+		const repetido = efeitos.find(
+			(outro) => outro.aprimoramento === aprimoramento && outro.alvo === alvo,
+		);
+		if (repetido) {
+			repetido.compradores.push(comprador);
+		} else if (fisico) {
+			efeitos.push({ aprimoramento, compradores: [comprador], alvo });
+		}
+	}
+	return efeitos;
 }
 
 function visaoDaVotacao(

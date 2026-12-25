@@ -56,7 +56,7 @@ export function ComecoDaRodada({
 				{ultimaRodada && (
 					<Resultado visao={visao} mesa={mesa} resultado={ultimaRodada} />
 				)}
-				{visao.fase === "APOSTAS" && (
+				{(visao.fase === "COMPRAS" || visao.fase === "APOSTAS") && (
 					<p className="text-ouro-claro">{lembreteDasCartas(rodada)}</p>
 				)}
 				<Ante visao={visao} mesa={mesa} />

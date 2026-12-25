@@ -1,6 +1,16 @@
-import type { Estado } from "./estado.ts";
+import type { Estado, Rodada } from "./estado.ts";
 import type { Prazo } from "./prazos.ts";
 import { prazosDaPresenca } from "./presenca.ts";
+
+/**
+ * O prazo do jogo que está correndo: o das compras, o do turno ou, com ele
+ * pausado, o da votação (INA-01, INA-02).
+ */
+export function prazoDoJogo(rodada: Rodada | null | undefined): number | null {
+	return (
+		rodada?.votacao?.prazo ?? rodada?.prazo ?? rodada?.compras?.prazo ?? null
+	);
+}
 
 /**
  * O prazo mais próximo guardado no estado, para o alarme único do servidor
@@ -8,9 +18,7 @@ import { prazosDaPresenca } from "./presenca.ts";
  * da presença.
  */
 export function proximoPrazo(estado: Estado): Prazo | null {
-	const { rodada } = estado.mesa ?? {};
-	// Com uma votação aberta, o turno está pausado, e o prazo é o dela (INA-02).
-	const doJogo = rodada?.votacao?.prazo ?? rodada?.prazo ?? null;
+	const doJogo = prazoDoJogo(estado.mesa?.rodada);
 	const prazos: Prazo[] = [
 		...(doJogo === null
 			? []

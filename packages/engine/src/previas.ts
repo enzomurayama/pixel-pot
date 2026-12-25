@@ -1,4 +1,10 @@
 import { type LimitesDoAumento, limitesDoAumento } from "./apostas.ts";
+import {
+	type Aprimoramento,
+	aprimoramentosAtivos,
+	precoDe,
+} from "./aprimoramentos.ts";
+import { type ImpedimentoDaCompra, impedimentoDaCompra } from "./compras.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { IdJogador, Valor } from "./estado.ts";
 import { dividirPote, fecharRodada } from "./liquidacao.ts";
@@ -12,7 +18,8 @@ import {
 /*
  * As pré-visualizações do modal de confirmação (CONF-03): funções puras
  * sobre a visão, que é tudo o que o cliente tem. Só mostram; quem decide é
- * o servidor (ARQ-02).
+ * o servidor (ARQ-02). Até a revelação, o saldo dos outros é o que quem vê
+ * conhece, sem as compras secretas.
  */
 
 export type SaldoPrevisto = { id: IdJogador; saldo: number };
@@ -29,6 +36,61 @@ export function previaComecarJogo(
 		id,
 		saldo: saldoInicial - valorMinimo,
 	}));
+}
+
+/** Um aprimoramento da fase de compras, com o que ele faz com o saldo. */
+export type OpcaoDeCompra = {
+	aprimoramento: Aprimoramento;
+	preco: number;
+	/** O saldo depois da compra; só vale sem impedimento. */
+	saldo: number;
+	/** Por que quem vê não pode comprar, ou null se pode (APR-18). */
+	impedimento: ImpedimentoDaCompra | null;
+};
+
+export type PreviaDasCompras = {
+	/** Todos os aprimoramentos ativos, na ordem do catálogo. */
+	opcoes: OpcaoDeCompra[];
+	/** Quem pode ser o alvo dos de "um jogador", na ordem da mesa (APR-16). */
+	alvos: IdJogador[];
+};
+
+/**
+ * O que quem vê pode escolher na fase de compras; null se a escolha não cabe a
+ * ele: fora da fase, já feita ou fora da partida.
+ */
+export function previaDasCompras({
+	eu,
+	mesa,
+	configuracao,
+}: Pick<
+	VisaoJogador,
+	"eu" | "mesa" | "configuracao"
+>): PreviaDasCompras | null {
+	const meu = mesa?.lugares.find(({ id }) => id === eu);
+	if (
+		mesa === null ||
+		mesa.compras === null ||
+		meu?.situacao !== "ATIVO" ||
+		mesa.compras.escolheram.includes(meu.id)
+	) {
+		return null;
+	}
+	const { valorMinimo } = configuracao;
+	return {
+		opcoes: aprimoramentosAtivos(configuracao).map((aprimoramento) => {
+			const preco = precoDe(aprimoramento, valorMinimo);
+			return {
+				aprimoramento,
+				preco,
+				saldo: meu.saldo - preco,
+				impedimento: impedimentoDaCompra(meu.saldo, aprimoramento, valorMinimo),
+			};
+		}),
+		alvos: mesa.lugares
+			.filter(({ id, situacao }) => id !== eu && situacao !== "ELIMINADO")
+			.map(({ id }) => id),
+	};
 }
 
 /** O que uma ação de aposta faz com o dinheiro de quem tem a vez. */

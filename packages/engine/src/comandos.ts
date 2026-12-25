@@ -13,6 +13,18 @@ export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "COMECAR_JOGO" }
 	/** Da sala, e não da rodada, que é o SAIR (SALA-16). */
 	| { tipo: "SAIR_DA_SALA" }
+	/**
+	 * O alvo é null, a não ser que o aprimoramento atinja um jogador (APR-02).
+	 * As duas escolhas dizem de qual fase de compras são, e valem enquanto ela
+	 * estiver aberta, mesmo com uma versao antiga (CONF-04).
+	 */
+	| {
+			tipo: "COMPRAR";
+			compras: number;
+			aprimoramento: string;
+			alvo: IdJogador | null;
+	  }
+	| { tipo: "NAO_COMPRAR"; compras: number }
 	| { tipo: "PASSAR" }
 	| { tipo: "COBRIR" }
 	/** O total apostado na fase depois da ação, sem o ante (APO-12). */

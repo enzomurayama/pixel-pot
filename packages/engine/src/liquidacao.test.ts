@@ -79,6 +79,7 @@ describe("VEN-02 o vencedor leva o pote", () => {
 			tipo: "VITORIA",
 			recebidos: [{ id: b, valor: 330 }],
 			eliminados: [],
+			compras: [],
 		});
 	});
 
@@ -152,6 +153,7 @@ describe("VEN-06 anular a rodada", () => {
 				{ id: c, valor: 110 },
 			],
 			eliminados: [],
+			compras: [],
 		});
 		expect(ordemDe(depois)).toEqual([b, c, a]);
 	});
@@ -181,6 +183,7 @@ describe("APO-09 vitória automática", () => {
 			tipo: "VITORIA_AUTOMATICA",
 			recebidos: [{ id: b, valor: 70 }],
 			eliminados: [],
+			compras: [],
 		});
 		expect(saldoDe(depois, b)).toBe(500 - 50 + 70 - 10);
 		expect(saldoDe(depois, c)).toBe(500 - 10 - 10);
@@ -481,6 +484,10 @@ describe("ARQ-07 a visão no FIM", () => {
 			],
 			ordem: [],
 			pote: 0,
+			compras: null,
+			minhaCompra: null,
+			comprasReveladas: null,
+			efeitosACumprir: [],
 			vez: null,
 			prazo: null,
 			votacao: null,
@@ -493,6 +500,7 @@ describe("ARQ-07 a visão no FIM", () => {
 				tipo: "VITORIA",
 				recebidos: [{ id: b, valor: 20 }],
 				eliminados: [a],
+				compras: [],
 			},
 			vencedores: [b],
 			removidos: [],

@@ -70,6 +70,13 @@ function OQueFazer({
 	mesa,
 	bloqueado,
 }: Omit<Props, "reconectando">): ReactNode {
+	if (visao.fase === "COMPRAS") {
+		return (
+			<Espera titulo="Fase de compras">
+				As apostas começam quando ela fechar
+			</Espera>
+		);
+	}
 	if (visao.fase !== "APOSTAS") {
 		return <RodadaReal visao={visao} mesa={mesa} bloqueado={bloqueado} />;
 	}

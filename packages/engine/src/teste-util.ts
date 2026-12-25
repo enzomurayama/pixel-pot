@@ -125,20 +125,19 @@ export function saldoDe(estado: Estado, id: IdJogador): number | undefined {
  * na ordem de ação. O valor mínimo é 10.
  */
 export function rodadaCom(...saldos: number[]): Estado {
-	const estado = partidaDe(saldos.length);
+	return comSaldos(partidaDe(saldos.length), ...saldos);
+}
+
+/** O mesmo, numa partida que já tem a configuração do teste. */
+export function comSaldos(estado: Estado, ...saldos: number[]): Estado {
 	const ordem = ordemDe(estado);
 	const lugares = ordem.map((id, i) => ({
 		id,
 		saldo: saldos[i] ?? 0,
 		eliminado: false,
 	}));
-	return {
-		...estado,
-		mesa: {
-			...mesaDe(estado),
-			...comecarRodada(lugares, ordem, 1, estado.configuracao, 1_000),
-		},
-	};
+	const { fase, ...comeco } = comecarRodada(estado, lugares, ordem, 1, 1_000);
+	return { ...estado, fase, mesa: { ...mesaDe(estado), ...comeco } };
 }
 
 type Acao =
@@ -200,4 +199,34 @@ export function vencendo(estado: Estado, ...vencedores: IdJogador[]): Estado {
 		idJogador: estado.idLider ?? "",
 		vencedores,
 	});
+}
+
+/** O jogador compra, contra o alvo se o aprimoramento pede um (APR-02). */
+export function comprando(
+	estado: Estado,
+	idJogador: IdJogador,
+	aprimoramento: string,
+	alvo: IdJogador | null = null,
+): Estado {
+	const compras = rodadaDe(estado).compras?.id ?? -1;
+	return aceito(estado, {
+		tipo: "COMPRAR",
+		idJogador,
+		compras,
+		aprimoramento,
+		alvo,
+	});
+}
+
+/** Cada um destes jogadores escolhe não comprar. */
+export function semComprar(estado: Estado, ...ids: IdJogador[]): Estado {
+	return ids.reduce(
+		(atual, idJogador) =>
+			aceito(atual, {
+				tipo: "NAO_COMPRAR",
+				idJogador,
+				compras: rodadaDe(atual).compras?.id ?? -1,
+			}),
+		estado,
+	);
 }
