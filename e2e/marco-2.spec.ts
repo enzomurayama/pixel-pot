@@ -1,11 +1,20 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
+	abrirAcao,
 	aparelho,
+	candidato,
+	comecar,
+	confirmar,
+	daVez,
+	declarar,
 	entrar,
 	jogadores,
+	jogar,
+	lerComeco,
 	salaCom,
 	semRolagem,
 	semRolagemLateral,
+	seuLugar,
 	test,
 } from "./ajuda.ts";
 
@@ -14,10 +23,6 @@ function outros(pagina: Page) {
 	return pagina
 		.getByLabel("Outros jogadores, na ordem da mesa")
 		.getByRole("listitem");
-}
-
-function seuLugar(pagina: Page) {
-	return pagina.getByRole("region", { name: "Seu lugar" });
 }
 
 function pote(pagina: Page) {
@@ -319,82 +324,6 @@ test("VIS-02: o jogo se declara escuro, e o tema do aparelho não muda as cores"
 	expect(escuro.colorScheme).toBe("dark only");
 });
 
-/** Quem tem a vez, pela placa "sua vez" do lugar dele. */
-async function daVez(paginas: readonly Page[]): Promise<Page> {
-	const naVez = async () => {
-		const vezes = await Promise.all(
-			paginas.map((pagina) =>
-				seuLugar(pagina).getByText("sua vez", { exact: true }).isVisible(),
-			),
-		);
-		return vezes.flatMap((vez, i) => (vez ? [i] : []));
-	};
-	await expect.poll(async () => (await naVez()).length).toBe(1);
-	return paginas[(await naVez())[0] ?? 0] as Page;
-}
-
-/** Toca numa ação e devolve o modal dela. */
-async function abrirAcao(
-	pagina: Page,
-	acao: string,
-	titulo: string,
-): Promise<Locator> {
-	await pagina.getByRole("button", { name: acao, exact: true }).click();
-	await expect(pagina.getByRole("alertdialog", { name: titulo })).toBeVisible();
-	// Pelo papel, e não pelo título, que muda com o valor do aumento.
-	return pagina.getByRole("alertdialog");
-}
-
-async function confirmar(modal: Locator, rotulo: string): Promise<void> {
-	await modal.getByRole("button", { name: rotulo, exact: true }).click();
-	await expect(modal).toHaveCount(0);
-}
-
-/**
- * O aviso do começo da partida, em todos os aparelhos: o lembrete das cartas
- * (VEN-05) e o ante, que sai sozinho do saldo (APO-11).
- */
-async function lerComeco(
-	paginas: readonly Page[],
-	{ ante, antes, depois } = { ante: 10, antes: 500, depois: 490 },
-): Promise<void> {
-	for (const pagina of paginas) {
-		const modal = pagina.getByRole("dialog", { name: "Começou a partida" });
-		await expect(modal).toContainText("Rodada 1: distribuam as cartas");
-		await expect(modal).toContainText(`cada um pôs ${ante} no pote.`);
-		await expect(modal).toContainText(
-			`Seu saldo foi de ${antes} para ${depois}.`,
-		);
-		await modal.getByRole("button", { name: "Continuar" }).click();
-		await expect(modal).toHaveCount(0);
-	}
-}
-
-/** O líder começa o jogo pelo modal, e todos leem o aviso do começo. */
-async function comecar(lider: Page, paginas: readonly Page[]): Promise<void> {
-	await confirmar(
-		await abrirAcao(
-			lider,
-			"Começar jogo",
-			`Começar com ${paginas.length} jogadores?`,
-		),
-		"Começar",
-	);
-	await lerComeco(paginas);
-}
-
-/** Confirma uma ação de aposta, e espera a vez sair de quem agiu. */
-async function jogar(
-	pagina: Page,
-	modal: Locator,
-	rotulo: string,
-): Promise<void> {
-	await confirmar(modal, rotulo);
-	await expect(
-		seuLugar(pagina).getByText("sua vez", { exact: true }),
-	).toHaveCount(0);
-}
-
 test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo depois dela", async ({
 	browser,
 }) => {
@@ -534,30 +463,6 @@ async function lerResultado(
 			);
 		}
 	}
-}
-
-/** O líder inicia a rodada real, marca quem venceu e confirma. */
-async function declarar(
-	lider: Page,
-	vencedores: readonly string[],
-	conferir: (modal: Locator) => Promise<void>,
-): Promise<void> {
-	await confirmar(
-		await abrirAcao(lider, "Iniciar rodada real", "Iniciar a rodada real?"),
-		"Iniciar",
-	);
-	const modal = await abrirAcao(lider, "Declarar vencedor", "Quem venceu?");
-	await expect(modal.getByRole("button", { name: "Declarar" })).toBeDisabled();
-	for (const vencedor of vencedores) {
-		await candidato(modal, vencedor).click();
-	}
-	await conferir(modal);
-	await confirmar(modal, "Declarar");
-}
-
-/** O botão de um jogador que pode ter vencido, com o saldo dele depois. */
-function candidato(modal: Locator, apelido: string): Locator {
-	return modal.getByRole("button", { name: apelido });
 }
 
 /** O líder abre os controles, escolhe um jogador e uma ação sobre ele. */

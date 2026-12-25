@@ -41,7 +41,10 @@ export function Mesa({
 	const assentos = eu === null ? outros : [eu, ...outros];
 	const pote = { valor: mesa.pote, assentos };
 	const seuLugar = eu !== null && (
-		<SeuLugar eu={eu} temTurno={mesa.vez !== null} />
+		<SeuLugar
+			eu={eu}
+			turno={mesa.vez === null ? null : mesa.votacao ? "pausado" : "correndo"}
+		/>
 	);
 	useAperto(raiz);
 

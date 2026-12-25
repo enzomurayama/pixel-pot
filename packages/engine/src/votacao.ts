@@ -15,8 +15,8 @@ import { sairDaRodada } from "./rodada.ts";
  * com o turno dele pausado até ela acabar.
  */
 
-/** Quanto dura uma votação em que nem todos votam. */
-const DURACAO_VOTACAO = 20_000;
+/** Quanto dura uma votação em que nem todos votam, em milissegundos. */
+export const DURACAO_VOTACAO = 20_000;
 
 /** SALA-10: o custo é guardado em múltiplos do valor mínimo. */
 export function custoDaVotacao({

@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { useSala } from "./loja.ts";
 
-/** O prazo do turno no relógio deste aparelho; null se não há turno. */
-export function usePrazo(): number | null {
+/** O tempo que corre: o do turno, ou o da votação que o pausou (INA-02). */
+export type QualPrazo = "turno" | "votacao";
+
+/** O horário em que ele acaba no relógio deste aparelho; null se não corre. */
+export function usePrazo(qual: QualPrazo): number | null {
 	return useSala(({ visao, desvio }) => {
-		const prazo = visao?.mesa?.prazo ?? null;
+		const mesa = visao?.mesa;
+		const prazo =
+			(qual === "turno" ? mesa?.prazo : mesa?.votacao?.prazo) ?? null;
 		return prazo === null ? null : prazo - desvio;
 	});
 }
@@ -15,11 +20,11 @@ export function segundosAte(horario: number, agora: number): number {
 }
 
 /**
- * Se o prazo do turno já acabou, sem esperar a visão do servidor (INA-03):
+ * Se esse prazo já acabou, sem esperar a visão do servidor (INA-03):
  * dali em diante ele recusa qualquer ação (INA-01).
  */
-export function useTempoEsgotado(): boolean {
-	const prazo = usePrazo();
+export function useTempoEsgotado(qual: QualPrazo): boolean {
+	const prazo = usePrazo(qual);
 	const [esgotado, setEsgotado] = useState<number | null>(null);
 	useEffect(() => {
 		if (prazo === null) {

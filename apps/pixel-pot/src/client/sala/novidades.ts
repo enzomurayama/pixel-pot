@@ -1,4 +1,5 @@
-import type { VisaoJogador } from "@pixel-pot/engine";
+import type { ResultadoVotacao, VisaoJogador } from "@pixel-pot/engine";
+import { nomes } from "../mesa/resultado.ts";
 
 /**
  * O que mudou para quem olha entre uma visão e a seguinte, e que a tela
@@ -39,4 +40,60 @@ export function novidade(
 	return podiaJogar || (seguidas && !porSaldo)
 		? "O líder eliminou você da partida."
 		: null;
+}
+
+/** Um recado sobre a votação, e se ele não pode se perder atrás de um modal. */
+export type RecadoDaVotacao = { texto: string; semFalta: boolean };
+
+/**
+ * O que mudou na votação para tirar da rodada (INA-02) entre uma visão e a
+ * seguinte: abriu, ou acabou. A quem a abriu, só o fim é novidade.
+ */
+export function novidadeDaVotacao(
+	antes: VisaoJogador | null,
+	depois: VisaoJogador,
+): RecadoDaVotacao | null {
+	const { mesa } = depois;
+	if (antes?.mesa == null || mesa === null) {
+		return null;
+	}
+	const { votacao, ultimaVotacao } = mesa;
+	if (votacao !== null && votacao.id !== antes.mesa.votacao?.id) {
+		return votacao.votou
+			? null
+			: {
+					texto: `Abriram uma votação para tirar ${nomes(depois, mesa, [votacao.alvo])} da rodada.`,
+					semFalta: false,
+				};
+	}
+	if (
+		ultimaVotacao === null ||
+		ultimaVotacao.id === antes.mesa.ultimaVotacao?.id
+	) {
+		return null;
+	}
+	const { alvo, resultado } = ultimaVotacao;
+	return {
+		texto: comoAcabou(
+			resultado,
+			nomes(depois, mesa, [alvo]),
+			alvo === depois.eu,
+		),
+		semFalta: true,
+	};
+}
+
+function comoAcabou(
+	resultado: ResultadoVotacao["resultado"],
+	alvo: string,
+	souEu: boolean,
+): string {
+	switch (resultado) {
+		case "PASSOU":
+			return `A votação passou: ${alvo} está fora da rodada, com as apostas de volta.`;
+		case "FALHOU":
+			return `A votação falhou: ${souEu ? "o turno ainda é seu" : `o turno ainda é de ${alvo}`}.`;
+		case "CANCELADA":
+			return `A votação para tirar ${alvo} foi cancelada.`;
+	}
 }

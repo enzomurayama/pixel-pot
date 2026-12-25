@@ -4,7 +4,7 @@ import {
 	type VisaoMesa,
 } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
-import { novidade } from "./novidades.ts";
+import { novidade, novidadeDaVotacao } from "./novidades.ts";
 
 const ana = { id: "ana", apelido: "Ana", cor: "rosa" } as const;
 const beto = { id: "beto", apelido: "Beto", cor: "lima" } as const;
@@ -96,5 +96,44 @@ describe("o que o líder fez com quem olha", () => {
 		expect(
 			novidade(antes, visao({ mesa: mesa("ELIMINADO", [], 490) }), false),
 		).toMatch(/eliminou você/);
+	});
+});
+
+describe("INA-02 o que houve com a votação", () => {
+	const aberta = { id: 7, alvo: "ana", prazo: 1, eleitor: true, votou: false };
+	const com = (campos: Partial<VisaoMesa>) =>
+		visao({ mesa: { ...mesa("ATIVO"), ...campos } });
+	const acabou = (resultado: "PASSOU" | "FALHOU" | "CANCELADA", alvo = "ana") =>
+		com({ ultimaVotacao: { id: 7, alvo, resultado } });
+
+	it("conta que abriu, uma vez, e não a quem abriu", () => {
+		const antes = com({});
+		const depois = com({ votacao: aberta });
+
+		expect(novidadeDaVotacao(antes, depois)).toEqual({
+			texto: "Abriram uma votação para tirar Ana da rodada.",
+			semFalta: false,
+		});
+		expect(novidadeDaVotacao(depois, depois)).toBeNull();
+		expect(
+			novidadeDaVotacao(antes, com({ votacao: { ...aberta, votou: true } })),
+		).toBeNull();
+		expect(novidadeDaVotacao(null, depois)).toBeNull();
+	});
+
+	it.each([
+		["PASSOU", "ana", /Ana está fora da rodada/],
+		["PASSOU", "beto", /você está fora da rodada/],
+		["FALHOU", "ana", /o turno ainda é de Ana/],
+		["FALHOU", "beto", /o turno ainda é seu/],
+		["CANCELADA", "ana", /foi cancelada/],
+	] as const)("conta que acabou: %s contra %s", (resultado, alvo, texto) => {
+		const depois = acabou(resultado, alvo);
+
+		const recado = novidadeDaVotacao(com({ votacao: aberta }), depois);
+
+		expect(recado?.texto).toMatch(texto);
+		expect(recado?.semFalta).toBe(true);
+		expect(novidadeDaVotacao(depois, depois)).toBeNull();
 	});
 });

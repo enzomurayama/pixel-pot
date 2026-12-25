@@ -7,13 +7,13 @@ import {
 	type VisaoJogador,
 	type VisaoMesa,
 } from "@pixel-pot/engine";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { dinheiro } from "../dinheiro.ts";
 import { Botao } from "../pecas/Botao.tsx";
-import { Placa } from "../pecas/Placa.tsx";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
 import { Depois } from "./Depois.tsx";
+import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { jogadorDe, nomes } from "./resultado.ts";
 
@@ -85,22 +85,6 @@ export function RodadaReal({ visao, mesa, bloqueado }: Props) {
 				/>
 			)}
 		</>
-	);
-}
-
-/** O que a mesa espera, no lugar das ações. */
-export function Espera({
-	titulo,
-	children,
-}: {
-	titulo: string;
-	children?: ReactNode;
-}) {
-	return (
-		<div className="m-auto flex max-w-full flex-col items-center gap-2 text-balance text-center text-legenda md:text-corpo">
-			<Placa cor="cinza">{titulo}</Placa>
-			{children}
-		</div>
 	);
 }
 

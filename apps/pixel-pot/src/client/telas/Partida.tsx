@@ -1,9 +1,15 @@
-import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
+import {
+	previaAbrirVotacao,
+	type VisaoJogador,
+	type VisaoMesa,
+} from "@pixel-pot/engine";
 import type { ReactNode } from "react";
 import { Acoes } from "../mesa/Acoes.tsx";
 import { ComecoDaRodada, useComecoDaRodada } from "../mesa/ComecoDaRodada.tsx";
+import { Espera } from "../mesa/Espera.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
-import { Espera, RodadaReal } from "../mesa/RodadaReal.tsx";
+import { RodadaReal } from "../mesa/RodadaReal.tsx";
+import { BotaoDaVotacao, VotacaoAberta } from "../mesa/Votacao.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Canto } from "./Canto.tsx";
 import { Fim } from "./Fim.tsx";
@@ -67,6 +73,19 @@ function OQueFazer({
 	if (visao.fase !== "APOSTAS") {
 		return <RodadaReal visao={visao} mesa={mesa} bloqueado={bloqueado} />;
 	}
+	const { votacao } = mesa;
+	if (votacao !== null) {
+		// Todos a acompanham, também quem não vota.
+		return (
+			<VotacaoAberta
+				key={votacao.id}
+				visao={visao}
+				mesa={mesa}
+				votacao={votacao}
+				bloqueado={bloqueado}
+			/>
+		);
+	}
 	switch (mesa.lugares.find(({ id }) => id === visao.eu)?.situacao) {
 		case "ATIVO":
 			// Um modal aberto não passa de uma rodada para a outra.
@@ -78,8 +97,22 @@ function OQueFazer({
 					bloqueado={bloqueado}
 				/>
 			);
-		case "SAIU":
-			return <Espera titulo="Você saiu da rodada" />;
+		case "SAIU": {
+			// INA-02: quem já saiu da rodada também pode abrir uma votação.
+			const previa = previaAbrirVotacao(visao);
+			return (
+				<Espera titulo="Você saiu da rodada" emLinha>
+					{previa && (
+						<BotaoDaVotacao
+							visao={visao}
+							mesa={mesa}
+							previa={previa}
+							bloqueado={bloqueado}
+						/>
+					)}
+				</Espera>
+			);
+		}
 		default:
 			// ELI-05: quem foi eliminado continua vendo a mesa.
 			return (
@@ -95,12 +128,17 @@ function OQueFazer({
 /** O que a seta e o ouro mostram, para o leitor de tela. */
 function deQuemEAVez(
 	{ eu, jogadores }: VisaoJogador,
-	{ vez }: VisaoMesa,
+	{ vez, votacao }: VisaoMesa,
 ): string {
 	if (vez === null) {
 		return "";
 	}
 	const apelido = jogadores.find(({ id }) => id === vez)?.apelido ?? "";
+	if (votacao !== null) {
+		return vez === eu
+			? "Seu turno está pausado por uma votação."
+			: `O turno de ${apelido} está pausado por uma votação.`;
+	}
 	return vez === eu ? "É a sua vez." : `É a vez de ${apelido}.`;
 }
 

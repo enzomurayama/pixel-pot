@@ -100,7 +100,7 @@ export function fechou(estado: EstadoSala, codigo: number): EstadoSala {
 function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
 	const { pendente } = estado;
 	const resolvido =
-		pendente !== null && visao !== null && visao.versao > pendente.versao;
+		pendente !== null && visao !== null && resolveu(pendente, visao);
 	return {
 		...estado,
 		visao,
@@ -108,6 +108,18 @@ function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
 		aguardandoAssento: false,
 		visaoDeVisitante: null,
 	};
+}
+
+/** O voto espera a vez dele: vale também depois dos votos dos outros (CONF-04). */
+function resolveu(
+	{ comando, versao }: ComandoPendente,
+	visao: VisaoJogador,
+): boolean {
+	if (comando.tipo !== "VOTAR") {
+		return visao.versao > versao;
+	}
+	const votacao = visao.mesa?.votacao;
+	return votacao?.id !== comando.votacao || votacao.votou;
 }
 
 /** Aplica uma mensagem do servidor ao estado do cliente. */

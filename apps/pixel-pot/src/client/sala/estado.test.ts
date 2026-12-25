@@ -50,6 +50,24 @@ const enzo = { id: "j1", apelido: "Enzo", cor: "azul" } as const;
 
 const entrar = { tipo: "ENTRAR", apelido: "Enzo" } as const;
 
+const mesaVazia: VisaoMesa = {
+	partida: 1,
+	rodada: 1,
+	lugares: [],
+	ordem: [],
+	pote: 0,
+	vez: null,
+	prazo: null,
+	votacao: null,
+	votacaoFeita: false,
+	ultimaVotacao: null,
+	teto: 0,
+	maiorAposta: 0,
+	ultimaRodada: null,
+	vencedores: [],
+	removidos: [],
+};
+
 describe("estado da sala no cliente", () => {
 	it("começa conectando, sem visão", () => {
 		const estado = estadoInicialSala(ID_SALA);
@@ -91,6 +109,32 @@ describe("estado da sala no cliente", () => {
 		const comando = montarComando(comVisao({ versao: 5 }), entrar, "c1", 3);
 
 		expect(comando?.versao).toBe(3);
+	});
+
+	it("CONF-04: o voto dos outros não resolve o meu, que ainda está a caminho", () => {
+		const votando = (versao: number, id: number | null, votou = false) =>
+			visao({
+				versao,
+				fase: "APOSTAS",
+				eu: "j1",
+				mesa: {
+					...mesaVazia,
+					votacao:
+						id === null
+							? null
+							: { id, alvo: "j2", prazo: 9, eleitor: true, votou },
+				},
+			});
+		const estado = comVisao(votando(5, 4));
+		const voto = { tipo: "VOTAR", votacao: 4, sim: true } as const;
+		const meu = { ...estado, pendente: montarComando(estado, voto, "c1") };
+		const chega = (nova: VisaoJogador) =>
+			receber(meu, { tipo: "VISAO", agora: 0, visao: nova }).pendente;
+
+		expect(chega(votando(6, 4))?.idComando).toBe("c1");
+		expect(chega(votando(7, 4, true))).toBeNull();
+		expect(chega(votando(7, null))).toBeNull();
+		expect(chega(votando(8, 7))).toBeNull();
 	});
 
 	it("uma visão mais nova resolve o pendente; a mesma versão não", () => {
@@ -205,24 +249,7 @@ describe("estado da sala no cliente", () => {
 	});
 
 	it("quem está sentado vê a partida, também quando a conexão cai", () => {
-		const mesa: VisaoMesa = {
-			partida: 1,
-			rodada: 1,
-			lugares: [],
-			ordem: [],
-			pote: 0,
-			vez: null,
-			prazo: null,
-			votacao: null,
-			votacaoFeita: false,
-			ultimaVotacao: null,
-			teto: 0,
-			maiorAposta: 0,
-			ultimaRodada: null,
-			vencedores: [],
-			removidos: [],
-		};
-		const estado = comVisao({ fase: "APOSTAS", eu: "j1", mesa });
+		const estado = comVisao({ fase: "APOSTAS", eu: "j1", mesa: mesaVazia });
 
 		expect(telaDaSala(estado)).toBe("partida");
 		expect(telaDaSala(fechou(estado, 1006))).toBe("partida");

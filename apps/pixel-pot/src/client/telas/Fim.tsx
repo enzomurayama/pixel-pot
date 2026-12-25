@@ -1,8 +1,8 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
 import { useState } from "react";
+import { Espera } from "../mesa/Espera.tsx";
 import { ListaDeSaldos } from "../mesa/ListaDeSaldos.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
-import { Espera } from "../mesa/RodadaReal.tsx";
 import { comoAcabou, frase, jogadorDe, nomes } from "../mesa/resultado.ts";
 import { Botao } from "../pecas/Botao.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";

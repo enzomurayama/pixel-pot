@@ -1,16 +1,14 @@
 import { CONFIGURACAO_PADRAO } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
-	type Campos,
 	faixaDo,
 	formularioDe,
-	lerCampos as lerCom,
+	lerCampos,
 	mudarCampo,
 } from "./configuracao.ts";
 
 const inicial = formularioDe(CONFIGURACAO_PADRAO);
 const padrao = inicial.campos;
-const lerCampos = (campos: Campos) => lerCom(campos, CONFIGURACAO_PADRAO);
 
 describe("SALA-15 formulário da configuração", () => {
 	it("começa com a configuração da sala, e a lê de volta", () => {
@@ -21,11 +19,13 @@ describe("SALA-15 formulário da configuração", () => {
 		});
 	});
 
-	it("SALA-10: mantém o custo da votação que já está na sala", () => {
-		expect(lerCom(padrao, { custoVotacao: 7 }).configuracao).toEqual({
-			...CONFIGURACAO_PADRAO,
-			custoVotacao: 7,
-		});
+	it("SALA-10: a ajuda do custo da votação diz o múltiplo e o valor", () => {
+		expect(faixaDo("custoVotacao", padrao)).toBe(
+			"De 1 a 20 vezes o valor mínimo (5x = 50)",
+		);
+		expect(faixaDo("custoVotacao", { ...padrao, custoVotacao: "" })).toBe(
+			"De 1 a 20 vezes o valor mínimo",
+		);
 	});
 
 	it("aceita os pontos de milhar", () => {
@@ -46,6 +46,8 @@ describe("SALA-15 formulário da configuração", () => {
 		["tempoTurno", "14"],
 		["tempoTurno", "181"],
 		["tempoTurno", "60,5"],
+		["custoVotacao", "0"],
+		["custoVotacao", "21"],
 	] as const)("acusa %s fora da faixa: %j", (campo, texto) => {
 		const lida = lerCampos({ ...padrao, [campo]: texto });
 		expect(lida.configuracao).toBeNull();

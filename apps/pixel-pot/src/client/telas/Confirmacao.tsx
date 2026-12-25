@@ -5,6 +5,7 @@ import { Contador } from "../mesa/Contador.tsx";
 import { Botao, type CorBotao } from "../pecas/Botao.tsx";
 import { Alerta } from "../pecas/Dialogo.tsx";
 import { enviarComando } from "../sala/conexao.ts";
+import type { QualPrazo } from "../sala/prazo.ts";
 
 /** Uma ação à espera da confirmação de quem a pediu (CONF-02). */
 export type Pedido = {
@@ -16,6 +17,8 @@ export type Pedido = {
 	rotulo: string;
 	cor: CorBotao;
 	comando: ComandoCliente;
+	/** Uma segunda resposta, ao lado da principal: o "não" de uma votação. */
+	outra?: { rotulo: string; cor: CorBotao; comando: ComandoCliente };
 	/**
 	 * A versão da visão de onde saiu o resumo. Vai no comando no lugar da
 	 * atual: se a sala mudou com o modal aberto, o servidor recusa (CONF-04).
@@ -30,23 +33,23 @@ export type Pedido = {
 export function Confirmacao({
 	pedido,
 	bloqueado,
-	noTurno = false,
+	contador,
 	aoFechar,
 	children,
 }: {
 	pedido: Pedido;
 	/** Não dá para enviar agora. */
 	bloqueado: boolean;
-	/** Uma ação da vez, que tem hora para acabar. */
-	noTurno?: boolean;
+	/** O tempo que a ação tem para ser confirmada, se tem. */
+	contador?: QualPrazo;
 	aoFechar: () => void;
 	/** Os campos de um pedido que se ajusta antes de confirmar. */
 	children?: ReactNode;
 }) {
-	const { titulo, resumo, rotulo, cor, comando, versao } = pedido;
+	const { titulo, resumo, rotulo, cor, comando, outra, versao } = pedido;
 
-	function confirmar() {
-		enviarComando(comando, versao);
+	function confirmar(escolhido: ComandoCliente) {
+		enviarComando(escolhido, versao);
 		aoFechar();
 	}
 
@@ -55,7 +58,7 @@ export function Confirmacao({
 			placa={
 				<span className="flex items-center gap-2">
 					Confirmar
-					{noTurno && <Contador />}
+					{contador && <Contador qual={contador} />}
 				</span>
 			}
 			aoFechar={aoFechar}
@@ -78,7 +81,20 @@ export function Confirmacao({
 					<AlertDialog.Cancel asChild>
 						<Botao cor="cinza">Voltar</Botao>
 					</AlertDialog.Cancel>
-					<Botao cor={cor} disabled={bloqueado} onClick={confirmar}>
+					{outra && (
+						<Botao
+							cor={outra.cor}
+							disabled={bloqueado}
+							onClick={() => confirmar(outra.comando)}
+						>
+							{outra.rotulo}
+						</Botao>
+					)}
+					<Botao
+						cor={cor}
+						disabled={bloqueado}
+						onClick={() => confirmar(comando)}
+					>
 						{rotulo}
 					</Botao>
 				</div>
