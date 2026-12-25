@@ -1,14 +1,17 @@
 import { CONFIGURACAO_PADRAO } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
+	type Campos,
 	faixaDo,
 	formularioDe,
-	lerCampos,
+	lerCampos as lerCamposCom,
+	mesmaConfiguracao,
 	mudarCampo,
 } from "./configuracao.ts";
 
 const inicial = formularioDe(CONFIGURACAO_PADRAO);
 const padrao = inicial.campos;
+const lerCampos = (campos: Campos) => lerCamposCom(campos, []);
 
 describe("SALA-15 formulário da configuração", () => {
 	it("começa com a configuração da sala, e a lê de volta", () => {
@@ -85,5 +88,22 @@ describe("SALA-15 formulário da configuração", () => {
 		expect(mudarCampo(daSala, "valorMinimo", "20").campos.saldoInicial).toBe(
 			"700",
 		);
+	});
+
+	it("mantém os aprimoramentos ligados na sala", () => {
+		const { configuracao } = lerCamposCom(padrao, ["seguro", "escudo"]);
+		expect(configuracao?.aprimoramentos).toEqual(["seguro", "escudo"]);
+	});
+
+	it("a mesma configuração, com os aprimoramentos em outra ordem", () => {
+		const com = (...aprimoramentos: string[]) => ({
+			...CONFIGURACAO_PADRAO,
+			aprimoramentos,
+		});
+		expect(
+			mesmaConfiguracao(com("seguro", "escudo"), com("escudo", "seguro")),
+		).toBe(true);
+		expect(mesmaConfiguracao(com("seguro"), com("escudo"))).toBe(false);
+		expect(mesmaConfiguracao(com("seguro"), com())).toBe(false);
 	});
 });

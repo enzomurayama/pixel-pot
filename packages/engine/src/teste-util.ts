@@ -66,6 +66,7 @@ export const configuracao: Configuracao = {
 	saldoInicial: 500,
 	tempoTurno: 60,
 	custoVotacao: 5,
+	aprimoramentos: [],
 };
 
 /** Uma sala de n jogadores (j1 é o líder), já configurada, ainda no lobby. */

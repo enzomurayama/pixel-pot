@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { proximoPrazo } from "./alarme.ts";
+import { CATALOGO } from "./aprimoramentos.ts";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import {
@@ -41,12 +42,12 @@ const configuracoes: fc.Arbitrary<Configuracao> = fc
 		tempoTurno: fc.integer({ min: 15, max: 180 }),
 		// Barata, para caber nos saldos pequenos.
 		custoVotacao: fc.integer({ min: 1, max: 4 }),
+		aprimoramentos: fc.subarray(CATALOGO.map(({ id }) => id)),
 	})
-	.map(({ valorMinimo, vezes, resto, tempoTurno, custoVotacao }) => ({
-		valorMinimo,
-		saldoInicial: valorMinimo * vezes + 1 + (resto % valorMinimo),
-		tempoTurno,
-		custoVotacao,
+	.map(({ vezes, resto, ...configuracao }) => ({
+		...configuracao,
+		saldoInicial:
+			configuracao.valorMinimo * vezes + 1 + (resto % configuracao.valorMinimo),
 	}));
 
 export const roteiros: fc.Arbitrary<Roteiro> = fc.record({
@@ -95,6 +96,9 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 						saldoInicial: 6 + (valor % 60),
 						tempoTurno: 30,
 						custoVotacao: 1 + (valor % 3),
+						aprimoramentos: CATALOGO.map(({ id }) => id).filter(
+							(_, i) => (valor >> i) % 2 === 1,
+						),
 					},
 				},
 				{

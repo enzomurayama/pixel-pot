@@ -768,7 +768,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - Até a E-29, o formulário da sala mantém os itens que já estão na configuração.
 - **Fora:** fase de compras (E-30); personalizados (E-37); telas (E-29).
 - **Pronto quando:** os itens comuns das PRs do `engine`.
-- **Status:** em andamento
+- **Status:** concluída ([PR #31](https://github.com/enzomurayama/pixel-pot/pull/31))
 
 ### E-29 · Catálogo no lobby
 
