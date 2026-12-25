@@ -440,6 +440,11 @@ describe("SALA-14 nova partida na mesma sala", () => {
 
 		expect(estado.partida).toBe(2);
 		expect(rodadaDe(estado).numero).toBe(1);
+		// As duas partidas têm uma rodada 1: a visão diz de qual delas é.
+		expect(visaoDoJogador(estado, "j1").mesa).toMatchObject({
+			partida: 2,
+			rodada: 1,
+		});
 		expect(mesaDe(estado).ultimaRodada).toBeNull();
 		expect(mesaDe(estado).lugares).toHaveLength(3);
 		for (const lugar of mesaDe(estado).lugares) {
@@ -468,6 +473,7 @@ describe("ARQ-07 a visão no FIM", () => {
 
 		expect(fase).toBe("FIM");
 		expect(mesa).toEqual({
+			partida: 1,
 			rodada: 1,
 			lugares: [
 				{ id: a, saldo: 5, aposta: 0, situacao: "ELIMINADO" },

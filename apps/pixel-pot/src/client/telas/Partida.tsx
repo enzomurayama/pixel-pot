@@ -28,7 +28,7 @@ export function Partida(props: Props) {
 
 /** A mesa e, no rodapé, o que quem olha pode fazer na fase. */
 function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
-	const comeco = useComecoDaRodada(mesa, ninguemAgiu(visao, mesa));
+	const comeco = useComecoDaRodada(visao, mesa);
 	return (
 		<Fundo semRolagem>
 			<h1 className="sr-only">Rodada {mesa.rodada}</h1>
@@ -90,19 +90,6 @@ function OQueFazer({
 				</Espera>
 			);
 	}
-}
-
-/** O começo de uma rodada, antes do primeiro lance. */
-function ninguemAgiu(
-	{ fase }: VisaoJogador,
-	{ vez, ordem, maiorAposta, lugares }: VisaoMesa,
-): boolean {
-	return (
-		fase === "APOSTAS" &&
-		vez === ordem[0] &&
-		maiorAposta === 0 &&
-		lugares.every(({ situacao }) => situacao !== "SAIU")
-	);
 }
 
 /** O que a seta e o ouro mostram, para o leitor de tela. */

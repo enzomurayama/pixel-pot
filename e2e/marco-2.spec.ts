@@ -773,6 +773,60 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 	});
 });
 
+test("APO-11: o aviso do ante espera cada aparelho ler, e só aparece uma vez", async ({
+	browser,
+}) => {
+	const { link, paginas } = await salaCom(browser, ["Enzo", "Beto", "Ana"]);
+	const [enzo, beto, ana] = paginas as [Page, Page, Page];
+	const aviso = (pagina: Page) =>
+		pagina.getByRole("dialog", { name: "Começou a partida" });
+	const comecarSemAna = async () => {
+		await confirmar(
+			await abrirAcao(enzo, "Começar jogo", "Começar com 3 jogadores?"),
+			"Começar",
+		);
+		await lerComeco([enzo, beto]);
+	};
+
+	// Ana não lê, e a página dela recarrega depois.
+	await comecarSemAna();
+	await expect(aviso(ana)).toBeVisible();
+	await ana.reload();
+	await lerComeco([ana]);
+
+	// Quem já leu não vê de novo.
+	const primeiro = await daVez(paginas);
+	await jogar(
+		primeiro,
+		await abrirAcao(primeiro, "Passar", "Passar a vez?"),
+		"Passar",
+	);
+	for (const pagina of paginas) {
+		await pagina.reload();
+		await expect(seuLugar(pagina)).toContainText("490");
+		await expect(aviso(pagina)).toHaveCount(0);
+	}
+
+	// Sem Ana, a partida acaba na rodada 1, e outra começa, na mesma rodada.
+	await ana.goto("about:blank");
+	await confirmar(
+		await controle(
+			enzo,
+			"Ana",
+			"Declarar vencedor da partida",
+			"Ana vence a partida?",
+		),
+		"Declarar",
+	);
+	await confirmar(
+		await abrirAcao(enzo, "Voltar ao lobby", "Voltar ao lobby?"),
+		"Ir ao lobby",
+	);
+	await comecarSemAna();
+	await ana.goto(link);
+	await lerComeco([ana]);
+});
+
 test("APO-09: quem fica só na rodada vence na hora, sem rodada real", async ({
 	browser,
 }) => {

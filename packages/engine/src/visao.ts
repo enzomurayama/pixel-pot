@@ -20,6 +20,8 @@ export type VisaoLugar = {
 };
 
 export type VisaoMesa = {
+	/** O número da partida na sala, a partir de 1 (SALA-14). */
+	partida: number;
 	/** O número da rodada na partida, a partir de 1; no FIM, o da última. */
 	rodada: number;
 	/** Na ordem sorteada, em que todos se sentam (ORD-01). */
@@ -85,19 +87,20 @@ export function visaoDoJogador(
 			? estado.jogadores.map(({ id, apelido, cor }) => ({ id, apelido, cor }))
 			: [],
 		configuracao: estado.configuracao,
-		mesa: visivel && estado.mesa !== null ? visaoDaMesa(estado.mesa) : null,
+		mesa:
+			visivel && estado.mesa !== null
+				? visaoDaMesa(estado.mesa, estado.partida)
+				: null,
 	};
 }
 
-function visaoDaMesa({
-	lugares,
-	rodada,
-	ultimaRodada,
-	vencedores,
-	removidos,
-}: Mesa): VisaoMesa {
+function visaoDaMesa(
+	{ lugares, rodada, ultimaRodada, vencedores, removidos }: Mesa,
+	partida: number,
+): VisaoMesa {
 	const participantes = rodada?.participantes ?? [];
 	return {
+		partida,
 		rodada: rodada?.numero ?? ultimaRodada?.numero ?? 1,
 		lugares: lugares.map(({ id, saldo, eliminado }) => {
 			const participante = participantes.find((p) => p.id === id);

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { assentosDe } from "./assentos.ts";
 
 const mesa: VisaoMesa = {
+	partida: 1,
 	rodada: 2,
 	lugares: [
 		{ id: "ana", saldo: 490, aposta: 0, situacao: "ATIVO" },
