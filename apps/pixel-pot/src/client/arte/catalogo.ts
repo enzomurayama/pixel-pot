@@ -41,6 +41,7 @@ export const catalogo = {
 		moeda: {},
 		"chave-lider": {},
 		porta: {},
+		"sem-sinal": {},
 		ampulheta: {},
 		espelho: {},
 		giro: {},

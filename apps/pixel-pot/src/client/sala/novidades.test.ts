@@ -4,7 +4,11 @@ import {
 	type VisaoMesa,
 } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
-import { novidade, novidadeDaVotacao } from "./novidades.ts";
+import {
+	novidade,
+	novidadeDaLideranca,
+	novidadeDaVotacao,
+} from "./novidades.ts";
 
 const ana = {
 	id: "ana",
@@ -173,5 +177,31 @@ describe("INA-02 o que houve com a votação", () => {
 		expect(
 			novidadeDaVotacao(com({ votacao: aberta }), depois, false)?.texto,
 		).toBe("A votação para tirar Ana falhou.");
+	});
+});
+
+describe("LID-02 a liderança de quem está offline", () => {
+	const livre = () => visao({ podeAssumirLideranca: true });
+
+	it("avisa uma vez que dá para assumir, também a quem abre a página depois", () => {
+		expect(novidadeDaLideranca(visao({}), livre(), true)).toEqual({
+			texto: expect.stringMatching(/está offline há mais de 2 minutos/),
+			semFalta: false,
+		});
+		expect(novidadeDaLideranca(null, livre(), true)).not.toBeNull();
+		expect(novidadeDaLideranca(livre(), livre(), true)).toBeNull();
+		expect(novidadeDaLideranca(livre(), visao({}), true)).toBeNull();
+	});
+
+	it("diz ao líder que volta que a liderança passou a outro", () => {
+		const antes = visao({ eu: "ana", idLider: "ana" });
+		const depois = visao({ eu: "ana", idLider: "beto" });
+
+		expect(novidadeDaLideranca(antes, depois, false)?.texto).toBe(
+			"Enquanto você estava offline, a liderança passou para Beto.",
+		);
+		// Foi ele quem passou: não é novidade.
+		expect(novidadeDaLideranca(antes, depois, true)).toBeNull();
+		expect(novidadeDaLideranca(antes, antes, false)).toBeNull();
 	});
 });

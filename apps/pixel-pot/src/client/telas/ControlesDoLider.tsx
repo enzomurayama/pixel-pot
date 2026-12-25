@@ -5,6 +5,7 @@ import { BotaoDoJogador } from "../mesa/BotaoDoJogador.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
+import { Offline } from "../pecas/Offline.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
 import { controlesSobre, pedidoDeSairDaSala } from "./controles.tsx";
@@ -71,6 +72,9 @@ export function ControlesDoLider({
 										{jogador.id === visao.eu && (
 											<span className="text-legenda">você</span>
 										)}
+										{!jogador.conectado && jogador.id !== visao.eu && (
+											<Offline comTexto />
+										)}
 									</BotaoDoJogador>
 								))}
 							</div>
@@ -100,6 +104,12 @@ export function ControlesDoLider({
 								/>
 								<span className="truncate">{escolhido.jogador.apelido}</span>
 							</p>
+							{!escolhido.jogador.conectado && (
+								<p className="text-balance text-center">
+									{escolhido.jogador.apelido} está offline. A liderança só passa
+									a quem está conectado.
+								</p>
+							)}
 							<div className="grid gap-x-3 deitado:grid-cols-2">
 								{escolhido.controles.map(({ rotulo, cor, pedido }) => (
 									<Botao

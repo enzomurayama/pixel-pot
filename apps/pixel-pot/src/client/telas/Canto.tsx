@@ -2,17 +2,20 @@ import type { VisaoJogador } from "@pixel-pot/engine";
 import { useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import { Botao } from "../pecas/Botao.tsx";
+import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
 import { ControlesDoLider } from "./ControlesDoLider.tsx";
-import { pedidoDeSairDaSala } from "./controles.tsx";
+import { pedidoDeAssumirLideranca, pedidoDeSairDaSala } from "./controles.tsx";
 
 type Props = { visao: VisaoJogador; bloqueado: boolean; className?: string };
 
 /**
  * O canto de cima, à direita, o mesmo em todas as telas da sala: a chave do
  * líder, com a saída da sala dentro, ou a porta, direto, para os outros e para
- * o líder sozinho na sala. Um visitante não tem nada ali.
+ * o líder sozinho na sala. Com o líder offline há 2 min, a porta dos outros dá
+ * lugar à chave, para assumir a liderança (LID-02). Um visitante não tem nada
+ * ali.
  */
 export function Canto(props: Props) {
 	const { eu, idLider, jogadores } = props.visao;
@@ -22,29 +25,59 @@ export function Canto(props: Props) {
 	return eu === idLider && jogadores.length > 1 ? (
 		<ControlesDoLider {...props} />
 	) : (
-		<Porta {...props} />
+		<PortaOuChave {...props} />
 	);
 }
 
-/** SALA-16: sair da sala, a qualquer momento. */
-function Porta({ visao, bloqueado, className }: Props) {
-	const [pedido, setPedido] = useState<Pedido | null>(null);
+/**
+ * SALA-16 e LID-02. O modal aberto é um pedido guardado: se o líder volta, só o
+ * botão muda, e o servidor recusa quem confirmar (CONF-04).
+ */
+function PortaOuChave({ visao, bloqueado, className }: Props) {
+	const [aberto, setAberto] = useState<"lideranca" | Pedido | null>(null);
+	const { podeAssumirLideranca: livre, jogadores, idLider } = visao;
+	const lider = jogadores.find(({ id }) => id === idLider)?.apelido;
+	const fechar = () => setAberto(null);
+	const sair = () => setAberto(pedidoDeSairDaSala(visao));
 	return (
 		<>
 			<Botao
-				cor="cinza"
-				aria-label="Sair da sala"
-				onClick={() => setPedido(pedidoDeSairDaSala(visao))}
+				cor={livre ? "azul" : "cinza"}
+				aria-label={livre ? "Assumir a liderança" : "Sair da sala"}
+				onClick={livre ? () => setAberto("lideranca") : sair}
 				className={cn("flex min-w-11 items-center justify-center", className)}
 			>
-				<Sprite nome="porta" caixa={10} className="sombra" />
-			</Botao>
-			{pedido !== null && (
-				<Confirmacao
-					pedido={pedido}
-					bloqueado={bloqueado}
-					aoFechar={() => setPedido(null)}
+				<Sprite
+					nome={livre ? "chave-lider" : "porta"}
+					caixa={10}
+					className="sombra"
 				/>
+			</Botao>
+			{aberto === "lideranca" && (
+				<Dialogo titulo="Liderança" aoFechar={fechar}>
+					<p className="text-balance text-center">
+						{livre
+							? `${lider} está offline há mais de 2 minutos.`
+							: `${lider} está na liderança.`}
+					</p>
+					{livre && (
+						<Botao
+							cor="azul"
+							onClick={() => setAberto(pedidoDeAssumirLideranca(visao))}
+						>
+							Assumir a liderança
+						</Botao>
+					)}
+					<Botao cor="vermelho" onClick={sair}>
+						Sair da sala
+					</Botao>
+					<Botao cor="cinza" onClick={fechar}>
+						Fechar
+					</Botao>
+				</Dialogo>
+			)}
+			{aberto !== null && aberto !== "lideranca" && (
+				<Confirmacao pedido={aberto} bloqueado={bloqueado} aoFechar={fechar} />
 			)}
 		</>
 	);

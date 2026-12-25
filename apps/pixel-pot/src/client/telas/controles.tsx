@@ -1,6 +1,5 @@
 import {
 	type IdJogador,
-	type Jogador,
 	type PreviaDaSaida,
 	previaDeclararVencedorDaPartida,
 	previaEliminar,
@@ -18,6 +17,8 @@ import type { Pedido } from "./Confirmacao.tsx";
  * INA-04, LID-03), a saída da sala, que é de todos (SALA-16), e o que o modal
  * de cada ação diz.
  */
+
+type Jogador = VisaoJogador["jogadores"][number];
 
 export type Controle = {
 	rotulo: string;
@@ -45,7 +46,8 @@ export function controlesSobre(
 	const jogando = naPartida(visao, id);
 	const outro = id !== visao.eu;
 	return [
-		...(outro
+		// LID-03: só a quem está conectado; o menu diz por quê.
+		...(outro && jogador.conectado
 			? [
 					{
 						rotulo: "Passar a liderança",
@@ -87,7 +89,32 @@ export function controlesSobre(
 	];
 }
 
-/** LID-01 e LID-03: quem está desconectado, o servidor recusa. */
+/** LID-02: quem confirma primeiro vira o líder de vez. */
+export function pedidoDeAssumirLideranca({
+	jogadores,
+	idLider,
+	versao,
+}: VisaoJogador): Pedido {
+	const lider = jogadores.find(({ id }) => id === idLider)?.apelido;
+	return {
+		titulo: "Assumir a liderança?",
+		resumo: (
+			<>
+				<p>
+					Você passa a controlar a sala e a partida no lugar de {lider}, e
+					continua na liderança se {lider} voltar.
+				</p>
+				<p>Nenhum saldo muda.</p>
+			</>
+		),
+		rotulo: "Assumir",
+		cor: "azul",
+		comando: { tipo: "ASSUMIR_LIDERANCA" },
+		versao,
+	};
+}
+
+/** LID-01 e LID-03. */
 function pedidoDePassarLideranca(
 	{ versao }: VisaoJogador,
 	{ id, apelido }: Jogador,

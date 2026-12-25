@@ -14,6 +14,8 @@ import {
 	type Estado,
 	estadoInicial,
 	type MensagemServidor,
+	PING,
+	PONG,
 	proximoPrazo,
 	VERSAO_ESQUEMA,
 	VERSAO_PROTOCOLO,
@@ -46,6 +48,9 @@ class Cliente {
 
 	constructor(readonly socket: WebSocket) {
 		socket.addEventListener("message", (evento) => {
+			if (evento.data === PONG) {
+				return;
+			}
 			const mensagem = JSON.parse(evento.data as string) as MensagemServidor;
 			const resolver = this.#esperando.shift();
 			if (resolver) {
@@ -945,6 +950,13 @@ describe("ARQ-08 o alarme único da sala", () => {
 		);
 	}
 
+	/** Todos os celulares abertos mandam ping, também com o relógio adiantado. */
+	async function comPingEmDia(idSala: string): Promise<void> {
+		await runInDurableObject(await stubDa(idSala), (sala: Sala) => {
+			vi.spyOn(sala, "ultimoSinal").mockImplementation(() => Date.now());
+		});
+	}
+
 	/** O que o alarme marcado vai fazer: o comando do prazo, ou a limpeza. */
 	async function tipoDoAlarme(idSala: string) {
 		return runInDurableObject(await stubDa(idSala), async (sala: Sala, ctx) => {
@@ -1017,6 +1029,7 @@ describe("ARQ-08 o alarme único da sala", () => {
 		const { enzo, ana } = await partidaComDois(idSala);
 		const { mesa } = await visaoDe(enzo);
 		await visaoDe(ana);
+		await comPingEmDia(idSala);
 
 		const agora = await dispararAte(idSala, "TEMPO_ESGOTADO");
 		expect(agora).toBe(mesa?.prazo);
@@ -1114,6 +1127,7 @@ describe("ARQ-08 o alarme único da sala", () => {
 		await sessaoDe(enzo);
 		await visaoDe(enzo);
 
+		await comPingEmDia(idSala);
 		const limpeza = await limpezaDa(idSala);
 		const agora = await dispararAte(idSala, "LIMPEZA");
 
@@ -1251,6 +1265,7 @@ describe("ARQ-08 o alarme único da sala", () => {
 		enzo.socket.close();
 		expect((await visaoDe(ana)).podeAssumirLideranca).toBe(false);
 
+		await comPingEmDia(idSala);
 		expect(await dispararAte(idSala, "LIDER_OFFLINE")).toBe(queda + 120_000);
 
 		// As verificações no caminho não acharam nada, e não mandaram visão.
@@ -1266,11 +1281,106 @@ describe("ARQ-08 o alarme único da sala", () => {
 		});
 	});
 
+	/** Manda o ping de verdade, e espera a resposta automática. */
+	async function pingar({ socket }: Cliente): Promise<void> {
+		const pong = new Promise((resolver) => {
+			socket.addEventListener("message", ({ data }) => {
+				if (data === PONG) {
+					resolver(data);
+				}
+			});
+		});
+		socket.send(PING);
+		await pong;
+	}
+
+	/** Enzo, o líder, e Ana no lobby, com as conexões abertas nesta hora. */
+	async function lobbyComDois(idSala: string, abertura = Date.now()) {
+		noHorario(abertura);
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		const ana = await conectar(idSala);
+		await visaoDe(ana);
+		vi.restoreAllMocks();
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		await visaoDe(ana);
+		ana.comando(1, { tipo: "ENTRAR", apelido: "Ana" });
+		await sessaoDe(ana);
+		await visaoDe(ana);
+		await visaoDe(enzo);
+		return { enzo, ana };
+	}
+
+	it("ARQ-09: quem fica mais de 30 s sem ping está offline, mesmo com o WebSocket aberto", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await lobbyComDois(idSala, Date.now() - 31_000);
+		// Enzo não mandou nenhum ping, e vale o horário da conexão dele.
+		await pingar(ana);
+
+		ana.comando(2, { tipo: "TROCAR_APELIDO", apelido: "Aninha" });
+
+		const conectados = async (cliente: Cliente) =>
+			(await visaoDe(cliente)).jogadores.map(({ conectado }) => conectado);
+		expect(await conectados(ana)).toEqual([false, true]);
+		expect(await conectados(enzo)).toEqual([false, true]);
+
+		// A presença é avaliada também a cada comando.
+		await pingar(enzo);
+		ana.comando(3, { tipo: "TROCAR_APELIDO", apelido: "Ana" });
+		expect(await conectados(ana)).toEqual([true, true]);
+	});
+
+	it("ARQ-09 e LID-02: o líder sem ping é substituído, e o ping dele não acorda o servidor", async () => {
+		const idSala = await criarSala();
+		const { enzo, ana } = await lobbyComDois(idSala);
+		const inicio = Date.now();
+		const eAna = await runInDurableObject(
+			await stubDa(idSala),
+			(sala: Sala) => {
+				const [, segunda] = (sala.persistencia.lerEstado() as Estado).jogadores;
+				const original = sala.ultimoSinal.bind(sala);
+				// Só Ana manda ping.
+				vi.spyOn(sala, "ultimoSinal").mockImplementation((conexao) =>
+					conexao.state?.idJogador === segunda?.id
+						? Date.now()
+						: original(conexao),
+				);
+				return segunda?.id;
+			},
+		);
+
+		// A queda leva até 60 s para ser notada, e depois são mais 2 min.
+		const liberada = await dispararAte(idSala, "LIDER_OFFLINE");
+		expect(liberada).toBeGreaterThanOrEqual(inicio + 149_000);
+		expect(liberada).toBeLessThanOrEqual(inicio + 181_000);
+		expect((await visaoDe(ana)).podeAssumirLideranca).toBe(false);
+		expect((await visaoDe(ana)).podeAssumirLideranca).toBe(true);
+
+		ana.comando(2, { tipo: "ASSUMIR_LIDERANCA" });
+		expect((await visaoDe(ana)).idLider).toBe(eAna);
+		const log = await logDa(idSala);
+		await pingar(enzo);
+		expect(await logDa(idSala)).toEqual(log);
+	});
+
+	it("ARQ-09: o ping é respondido também depois de o servidor acordar", async () => {
+		const idSala = await criarSala();
+		const cliente = await conectar(idSala);
+		await visaoDe(cliente);
+
+		await evictDurableObject(await stubDa(idSala));
+
+		await pingar(cliente);
+	});
+
 	it("ARQ-09: uma verificação que não muda nada marca a próxima, sem evento, visão nem atividade", async () => {
 		const idSala = await criarSala();
 		const { enzo, ana } = await partidaComDois(idSala);
 		await visaoDe(enzo);
 		await visaoDe(ana);
+		await comPingEmDia(idSala);
 		const log = await logDa(idSala);
 		const limpeza = await limpezaDa(idSala);
 

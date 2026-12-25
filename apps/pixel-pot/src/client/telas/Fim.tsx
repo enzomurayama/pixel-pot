@@ -114,7 +114,9 @@ export function Fim({
 								</Botao>
 							) : (
 								<Espera titulo={`Esperando ${lider?.apelido}`}>
-									Quem lidera a sala leva todos de volta ao lobby
+									{lider?.conectado === false
+										? `${lider.apelido} está offline`
+										: "Quem lidera a sala leva todos de volta ao lobby"}
 								</Espera>
 							)}
 						</footer>

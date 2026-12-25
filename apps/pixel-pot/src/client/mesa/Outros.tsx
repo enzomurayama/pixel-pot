@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
 import { Medalhao } from "../pecas/Medalhao.tsx";
+import { Offline } from "../pecas/Offline.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import type { Assento } from "./assentos.ts";
 import { useConsulta } from "./consulta.ts";
@@ -102,7 +103,7 @@ function Reserva({
  * apagado, e quem foi eliminado, riscado, só com o medalhão cinza.
  */
 function AssentoDoOutro({
-	assento: { apelido, cor, lider, saldo, aposta, situacao, vez },
+	assento: { apelido, cor, lider, conectado, saldo, aposta, situacao, vez },
 	className,
 }: {
 	assento: Assento;
@@ -139,6 +140,7 @@ function AssentoDoOutro({
 						className="sombra"
 					/>
 				)}
+				{!conectado && <Offline />}
 				<NomeRiscavel riscado={eliminado} falado={vez ? ", é a vez" : ""}>
 					{apelido}
 				</NomeRiscavel>

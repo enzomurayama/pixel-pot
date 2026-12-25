@@ -60,7 +60,10 @@ export {
 	esquemaVisao,
 	type MensagemCliente,
 	type MensagemServidor,
+	OFFLINE_DEPOIS,
 	PARAMETRO_VERSAO,
+	PING,
+	PONG,
 	VERSAO_PROTOCOLO,
 } from "./protocolo/index.ts";
 export {
