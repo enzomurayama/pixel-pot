@@ -642,7 +642,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Pronto quando:**
   - o teste do Marco 2 confere o aviso do ante em todos os aparelhos, na primeira rodada e nas seguintes, e a volta ao lobby pelo botão novo;
   - no deploy, com dois celulares: o aviso do ante aparece para todos a cada rodada, e as iniciais estão num tamanho bom.
-- **Status:** em andamento
+- **Status:** concluída ([PR #23](https://github.com/enzomurayama/pixel-pot/pull/23); conferência do dono pendente: no deploy, com dois celulares, o aviso do ante a cada rodada e o tamanho das iniciais)
 
 ---
 
