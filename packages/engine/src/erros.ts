@@ -33,7 +33,7 @@ export type CodigoErro =
 	| "JOGADOR_FORA_DA_PARTIDA"
 	/** O jogador do comando não tem assento na sala. */
 	| "JOGADOR_FORA_DA_SALA"
-	/** Para sair, o líder passa a liderança antes (INA-04). */
+	/** Para sair, o líder usa o SAIR_DA_SALA (INA-04, SALA-16). */
 	| "LIDER_NAO_SE_REMOVE"
 	/** A liderança só passa a quem está na sala e conectado (LID-03). */
 	| "NOVO_LIDER_DESCONECTADO"

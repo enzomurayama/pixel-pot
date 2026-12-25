@@ -1,6 +1,6 @@
 import type { Comando, Contexto } from "./comandos.ts";
 import type { CodigoErro } from "./erros.ts";
-import type { Estado, IdJogador } from "./estado.ts";
+import type { Estado, IdJogador, Jogador } from "./estado.ts";
 import { devolucoesDa, liquidar } from "./liquidacao.ts";
 import { emRodada } from "./mesa.ts";
 import { sairDaRodada } from "./rodada.ts";
@@ -77,11 +77,7 @@ function declararVencedor(
 		: "JOGADOR_FORA_DA_PARTIDA";
 }
 
-/**
- * INA-04: tira da sala e, durante a partida, da mesa, com o saldo. O que ele
- * pôs no pote fica no pote: por isso ele continua entre os participantes da
- * rodada em andamento.
- */
+/** INA-04: o líder tira outro jogador da sala. */
 function remover(
 	estado: Estado,
 	jogador: IdJogador,
@@ -90,21 +86,65 @@ function remover(
 	if (jogador === estado.idLider) {
 		return "LIDER_NAO_SE_REMOVE";
 	}
-	const { mesa, jogadores } = estado;
-	const removido = jogadores.find(({ id }) => id === jogador);
-	if (removido === undefined) {
-		return "JOGADOR_FORA_DA_SALA";
+	const removido = estado.jogadores.find(({ id }) => id === jogador);
+	return removido === undefined
+		? "JOGADOR_FORA_DA_SALA"
+		: tirarDaSala(estado, removido, agora);
+}
+
+/**
+ * SALA-16: qualquer jogador sai da sala quando quiser, com o mesmo efeito da
+ * remoção. Se era o líder, a liderança passa sozinha.
+ */
+export function sairDaSala(
+	estado: Estado,
+	{ idJogador }: Extract<Comando, { tipo: "SAIR_DA_SALA" }>,
+	{ agora, conectados }: Contexto,
+): Estado | CodigoErro {
+	const quemSai = estado.jogadores.find(({ id }) => id === idJogador);
+	if (quemSai === undefined) {
+		return "JOGADOR_INEXISTENTE";
 	}
+	const depois = tirarDaSala(estado, quemSai, agora);
+	if (depois.jogadores.length === 0) {
+		// Sem ninguém, não há quem leve a sala do FIM ao lobby: ela volta
+		// sozinha, e o próximo a entrar pelo link vira o líder (SALA-01).
+		return { ...depois, fase: "LOBBY", idLider: null, mesa: null };
+	}
+	return estado.idLider === idJogador
+		? { ...depois, idLider: herdeiro(depois.jogadores, conectados) }
+		: depois;
+}
+
+/**
+ * Quem recebe a liderança de um líder que saiu da sala: entre os conectados,
+ * quem está nela há mais tempo; sem nenhum conectado, o mais antigo de todos.
+ */
+function herdeiro(
+	jogadores: readonly Jogador[],
+	conectados: readonly IdJogador[],
+): IdJogador | null {
+	const conectado = jogadores.find(({ id }) => conectados.includes(id));
+	return (conectado ?? jogadores[0])?.id ?? null;
+}
+
+/**
+ * Tira da sala e, durante a partida, da mesa, com o saldo. O que ele pôs no
+ * pote fica no pote: por isso ele continua entre os participantes da rodada em
+ * andamento.
+ */
+function tirarDaSala(estado: Estado, quem: Jogador, agora: number): Estado {
+	const { mesa, jogadores } = estado;
 	const semEle: Estado = {
 		...estado,
-		jogadores: jogadores.filter(({ id }) => id !== jogador),
+		jogadores: jogadores.filter(({ id }) => id !== quem.id),
 		mesa: mesa && {
 			...mesa,
-			lugares: mesa.lugares.filter(({ id }) => id !== jogador),
-			removidos: [...mesa.removidos, removido],
+			lugares: mesa.lugares.filter(({ id }) => id !== quem.id),
+			removidos: [...mesa.removidos, quem],
 		},
 	};
-	return emRodada(semEle) ? sairDaRodada(semEle, jogador, agora) : semEle;
+	return emRodada(semEle) ? sairDaRodada(semEle, quem.id, agora) : semEle;
 }
 
 /** LID-03: só para quem está na sala e conectado, ativo ou eliminado. */

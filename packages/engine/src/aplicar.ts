@@ -1,6 +1,6 @@
 import { agir, esgotarTempo } from "./apostas.ts";
 import type { Comando, Contexto } from "./comandos.ts";
-import { controlarPartida } from "./controles.ts";
+import { controlarPartida, sairDaSala } from "./controles.ts";
 import type { CodigoErro } from "./erros.ts";
 import type { Estado } from "./estado.ts";
 import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
@@ -46,6 +46,8 @@ function executar(
 			return configurarSala(estado, comando);
 		case "COMECAR_JOGO":
 			return comecarJogo(estado, comando, contexto);
+		case "SAIR_DA_SALA":
+			return sairDaSala(estado, comando, contexto);
 		case "PASSAR":
 		case "COBRIR":
 		case "AUMENTAR":

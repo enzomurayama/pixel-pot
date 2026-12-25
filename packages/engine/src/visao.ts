@@ -44,7 +44,7 @@ export type VisaoMesa = {
 	/** Os vencedores da partida; vazio até o FIM (ELI-01, ELI-08). */
 	vencedores: IdJogador[];
 	/**
-	 * Quem o líder tirou da sala nesta partida. Não está em `jogadores` nem em
+	 * Quem saiu da sala nesta partida (INA-04, SALA-16). Não está em `jogadores` nem em
 	 * `lugares`, mas `ultimaRodada` e `vencedores` ainda podem citá-lo.
 	 */
 	removidos: Jogador[];

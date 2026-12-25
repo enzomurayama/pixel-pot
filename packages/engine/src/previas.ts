@@ -187,7 +187,7 @@ export function previaEliminar(
 	);
 }
 
-/** A prévia de remover um jogador da sala, sem ele na lista (INA-04). */
+/** A prévia de alguém deixar a sala, sem ele na lista (INA-04, SALA-16). */
 export function previaRemover(
 	visao: VisaoDaMesa,
 	jogador: IdJogador,

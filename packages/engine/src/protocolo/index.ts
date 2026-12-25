@@ -47,6 +47,7 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 		}),
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),
+	z.object({ tipo: z.literal("SAIR_DA_SALA") }),
 	z.object({ tipo: z.literal("PASSAR") }),
 	z.object({ tipo: z.literal("COBRIR") }),
 	z.object({ tipo: z.literal("AUMENTAR"), novoTotal: z.number() }),

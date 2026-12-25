@@ -31,6 +31,9 @@ const vencer = (jogador: IdJogador, idJogador = "j1") =>
 const passarLideranca = (jogador: IdJogador, idJogador = "j1") =>
 	({ tipo: "PASSAR_LIDERANCA", idJogador, jogador }) as const;
 
+const sairDaSala = (idJogador: IdJogador) =>
+	({ tipo: "SAIR_DA_SALA", idJogador }) as const;
+
 /**
  * Uma partida em que o líder não é nenhum dos três primeiros da ordem de
  * ação, com os nomes curtos deles.
@@ -407,5 +410,92 @@ describe("CONF-03 pré-visualização dos controles", () => {
 		const visao = visaoDoJogador(salaDe(2), "j1");
 
 		expect(previaRemover(visao, "j2")).toEqual({ saldos: [], vencedor: null });
+	});
+});
+
+describe("SALA-16 sair da sala", () => {
+	it("no lobby, ele perde o assento e pode entrar de novo pelo link", () => {
+		const depois = aceito(salaDe(3), sairDaSala("j2"));
+
+		expect(depois.jogadores.map(({ id }) => id)).toEqual(["j1", "j3"]);
+		expect(depois.idLider).toBe("j1");
+		expect(
+			mandar(depois, { tipo: "ENTRAR", idJogador: "j9", apelido: "P2" }).ok,
+		).toBe(true);
+	});
+
+	it("na partida, vale como a remoção: o pote fica, o saldo sai do jogo e a vez passa", () => {
+		const { estado, a, b } = comLiderNoFim(4);
+
+		const depois = aceito(estado, sairDaSala(a));
+
+		expect(depois).toEqual(aceito(estado, remover(a)));
+		expect(rodadaDe(depois).vez).toBe(b);
+		expect(visaoDoJogador(depois, "j1").mesa?.pote).toBe(40);
+		expect(visaoDoJogador(depois, a)).toMatchObject({ eu: null, mesa: null });
+		// SALA-07: só volta quando a sala estiver no lobby.
+		expect(
+			mandar(depois, { tipo: "ENTRAR", idJogador: "j9", apelido: "P9" }),
+		).toEqual({ ok: false, erro: "SALA_TRAVADA" });
+	});
+
+	it("APO-09: se sobra um só ativo, ele leva o pote e vence a partida", () => {
+		const depois = aceito(partidaDe(2), sairDaSala("j1"));
+
+		expect(depois).toMatchObject({ fase: "FIM", idLider: "j2" });
+		expect(mesaDe(depois)).toMatchObject({
+			vencedores: ["j2"],
+			lugares: [{ id: "j2", saldo: 510 }],
+		});
+	});
+
+	it("o eliminado e quem já saiu da rodada também saem da sala", () => {
+		const eliminado = aceito(partidaDe(4), eliminar("j2"));
+		expect(aceito(eliminado, sairDaSala("j2")).jogadores).toHaveLength(3);
+
+		const { estado, a } = comLiderNoFim(4);
+		const saiu = agindo(estado, "SAIR");
+		const depois = aceito(saiu, sairDaSala(a));
+		expect(rodadaDe(depois).vez).toBe(rodadaDe(saiu).vez);
+		expect(lugarDe(depois, a)).toBeUndefined();
+	});
+
+	it("se o líder sai, a liderança passa ao conectado há mais tempo na sala", () => {
+		const sala = partidaDe(4);
+
+		expect(
+			aceito(sala, sairDaSala("j1"), {
+				agora: 1_000,
+				conectados: ["j1", "j4", "j3"],
+			}).idLider,
+		).toBe("j3");
+		// Sem mais ninguém conectado, ao mais antigo: a sala nunca fica sem líder.
+		expect(
+			aceito(sala, sairDaSala("j1"), { agora: 1_000, conectados: ["j1"] })
+				.idLider,
+		).toBe("j2");
+	});
+
+	it("quando o último sai, a sala volta ao lobby, e quem entrar vira o líder", () => {
+		const fim = aceito(partidaDe(2), sairDaSala("j1"));
+
+		const vazia = aceito(fim, sairDaSala("j2"));
+
+		expect(vazia).toMatchObject({
+			fase: "LOBBY",
+			jogadores: [],
+			idLider: null,
+			mesa: null,
+		});
+		expect(
+			aceito(vazia, { tipo: "ENTRAR", idJogador: "j9", apelido: "P9" }).idLider,
+		).toBe("j9");
+	});
+
+	it("quem não tem assento não tem de onde sair", () => {
+		expect(mandar(salaDe(2), sairDaSala("visitante"))).toEqual({
+			ok: false,
+			erro: "JOGADOR_INEXISTENTE",
+		});
 	});
 });
