@@ -24,6 +24,7 @@ import {
 	type SaldoPrevisto,
 } from "./previas.ts";
 import { esquemaVisao } from "./protocolo/index.ts";
+import { compraDe } from "./resolucao.ts";
 import { jogar, roteiros } from "./teste-gerador.ts";
 import {
 	aceito,
@@ -75,6 +76,21 @@ function tiradoDoJogo(
 		default:
 			return 0;
 	}
+}
+
+/** O resultado da rodada que este comando acabou, se acabou alguma. */
+function acabouRodada(antes: Estado, depois: Estado) {
+	const resultado = depois.mesa?.ultimaRodada;
+	return resultado && resultado.numero === antes.mesa?.rodada?.numero
+		? resultado
+		: null;
+}
+
+/** O que o banco pagou de bônus com o comando (EFE-01). */
+function bonusPagos(antes: Estado, depois: Estado, id?: string): number {
+	return (acabouRodada(antes, depois)?.bonus ?? [])
+		.filter((bonus) => id === undefined || bonus.id === id)
+		.reduce((soma, { valor }) => soma + valor, 0);
 }
 
 const saldosDaMesa = ({ mesa }: Estado) =>
@@ -222,6 +238,30 @@ function gastoSecreto(antes: Estado, comando: SemVersao, id: string): number {
 }
 
 /**
+ * O bônus de uma vitória automática antes da revelação: a prévia só conta o de
+ * quem manda o comando, e sem saber se ele foi sabotado.
+ */
+function bonusSecreto(
+	antes: Estado,
+	comando: SemVersao,
+	depois: Estado,
+	id: string,
+): number {
+	if (antes.fase !== "COMPRAS" && antes.fase !== "APOSTAS") {
+		return 0;
+	}
+	const pagos = bonusPagos(antes, depois, id);
+	const resultado = acabouRodada(antes, depois);
+	const contava =
+		"idJogador" in comando &&
+		comando.idJogador === id &&
+		resultado?.tipo === "VITORIA_AUTOMATICA" &&
+		compraDe(antes.mesa?.rodada ?? null, id)?.aprimoramento === "pote-gordo";
+	const levou = resultado?.recebidos.find((outro) => outro.id === id)?.valor;
+	return contava ? pagos - Math.floor((levou ?? 0) / 5) : pagos;
+}
+
+/**
  * Alguém com uma compra secreta foi eliminado, ou deixou de vencer pelo maior
  * saldo: isso a prévia não prevê (CONF-03).
  */
@@ -230,32 +270,33 @@ function surpresaDasCompras(
 	comando: SemVersao,
 	depois: Estado,
 ): boolean {
-	const { ultimaRodada } = depois.mesa ?? {};
-	const acabou = ultimaRodada?.numero === antes.mesa?.rodada?.numero;
 	return (
-		acabou &&
-		(ultimaRodada?.eliminados.some((id) => gastoSecreto(antes, comando, id)) ??
-			false)
+		acabouRodada(antes, depois)?.eliminados.some((id) =>
+			gastoSecreto(antes, comando, id),
+		) ?? false
 	);
 }
 
 describe("propriedades de uma partida qualquer", () => {
-	it("o dinheiro total de cada partida é constante, com o que sai do jogo e o custo das votações e das compras", async () => {
+	it("APR-12: só o bônus de vitória cria dinheiro; o que sai do jogo é das eliminações, das votações e das compras", async () => {
 		await fc.assert(
 			fc.property(roteiros, (roteiro) => {
 				const { estados, aplicados } = jogar(roteiro);
 				let saiu = 0;
+				let criado = 0;
 				let esperado = 0;
 				aplicados.forEach(({ comando }, i) => {
 					const antes = estados[i] as Estado;
 					const { mesa, jogadores, configuracao } = estados[i + 1] as Estado;
 					if (comando.tipo === "COMECAR_JOGO") {
 						saiu = 0;
+						criado = 0;
 						esperado = jogadores.length * configuracao.saldoInicial;
 					}
 					saiu += tiradoDoJogo(antes, comando);
+					criado += bonusPagos(antes, estados[i + 1] as Estado);
 					if (mesa !== null) {
-						expect(dinheiroTotal(mesa) + saiu).toBe(esperado);
+						expect(dinheiroTotal(mesa) + saiu).toBe(esperado + criado);
 					}
 				});
 			}),
@@ -280,6 +321,36 @@ describe("propriedades de uma partida qualquer", () => {
 						}
 					}
 				}
+			}),
+		);
+	});
+
+	it("APR-12 e APR-13: o pote inteiro vai para os seguros e os vencedores", async () => {
+		await fc.assert(
+			fc.property(roteiros, (roteiro) => {
+				const { estados, aplicados } = jogar(roteiro);
+				aplicados.forEach((_, i) => {
+					const antes = estados[i] as Estado;
+					const resultado = acabouRodada(antes, estados[i + 1] as Estado);
+					const declarada =
+						aplicados[i]?.comando.tipo === "DECLARAR_VENCEDORES";
+					if (!resultado || !declarada || !antes.mesa?.rodada) {
+						return;
+					}
+					const { recebidos, seguros, bonus } = resultado;
+					const pago = [...recebidos, ...seguros].reduce(
+						(soma, { valor }) => soma + valor,
+						0,
+					);
+					expect(pago).toBe(poteDa(antes.mesa.rodada));
+					const venceram = recebidos.map(({ id }) => id);
+					for (const { id } of seguros) {
+						expect(venceram).not.toContain(id);
+					}
+					for (const { id } of bonus) {
+						expect(venceram).toContain(id);
+					}
+				});
 			}),
 		);
 	});
@@ -475,7 +546,10 @@ describe("propriedades de uma partida qualquer", () => {
 						for (const { id, saldo } of previa) {
 							expect(saldosDaMesa(depois)).toContainEqual({
 								id,
-								saldo: saldo - gastoSecreto(antes, comando, id),
+								saldo:
+									saldo -
+									gastoSecreto(antes, comando, id) +
+									bonusSecreto(antes, comando, depois, id),
 							});
 						}
 					}
@@ -484,17 +558,25 @@ describe("propriedades de uma partida qualquer", () => {
 		);
 	});
 
-	it("o gerador chega ao FIM, à nova partida e à rodada anulada", async () => {
+	it("o gerador chega ao FIM, à nova partida, à rodada anulada e aos dois efeitos que pagam", async () => {
 		const vistos = new Set<string>();
+		const pagos = { seguros: 0, bonus: 0 };
 		for (const roteiro of await fc.sample(roteiros, {
 			numRuns: 100,
 			seed: 1,
 		})) {
-			for (const { comando } of jogar(roteiro).aplicados) {
+			const { aplicados, estados } = jogar(roteiro);
+			for (const { comando } of aplicados) {
 				vistos.add(comando.tipo);
+			}
+			for (const { mesa } of estados) {
+				pagos.seguros += mesa?.ultimaRodada?.seguros.length ?? 0;
+				pagos.bonus += mesa?.ultimaRodada?.bonus.length ?? 0;
 			}
 		}
 
+		expect(pagos.seguros).toBeGreaterThan(0);
+		expect(pagos.bonus).toBeGreaterThan(0);
 		expect([...vistos].sort()).toEqual([
 			"ABRIR_VOTACAO",
 			"ANULAR_RODADA",

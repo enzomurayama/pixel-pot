@@ -78,6 +78,8 @@ describe("VEN-02 o vencedor leva o pote", () => {
 			numero: 1,
 			tipo: "VITORIA",
 			recebidos: [{ id: b, valor: 330 }],
+			seguros: [],
+			bonus: [],
 			eliminados: [],
 			compras: [],
 		});
@@ -152,6 +154,8 @@ describe("VEN-06 anular a rodada", () => {
 				{ id: b, valor: 10 },
 				{ id: c, valor: 110 },
 			],
+			seguros: [],
+			bonus: [],
 			eliminados: [],
 			compras: [],
 		});
@@ -182,6 +186,8 @@ describe("APO-09 vitória automática", () => {
 			numero: 1,
 			tipo: "VITORIA_AUTOMATICA",
 			recebidos: [{ id: b, valor: 70 }],
+			seguros: [],
+			bonus: [],
 			eliminados: [],
 			compras: [],
 		});
@@ -399,7 +405,7 @@ describe("ELI-08 ninguém sobra", () => {
 				ordem: ["b", "c"],
 				valorMinimo: 10,
 			},
-			[],
+			{ recebidos: [], seguros: [], bonus: [] },
 		);
 
 		expect(vencedores).toEqual(["b"]);
@@ -500,6 +506,8 @@ describe("ARQ-07 a visão no FIM", () => {
 				numero: 1,
 				tipo: "VITORIA",
 				recebidos: [{ id: b, valor: 20 }],
+				seguros: [],
+				bonus: [],
 				eliminados: [a],
 				compras: [],
 			},

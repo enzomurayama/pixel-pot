@@ -1,19 +1,37 @@
 import { arredondar } from "./arredondamento.ts";
-import type { Estado, IdJogador, ResultadoRodada, Valor } from "./estado.ts";
+import type {
+	CompraRevelada,
+	Estado,
+	IdJogador,
+	ResultadoRodada,
+	Valor,
+} from "./estado.ts";
 import {
+	ativosDa,
 	comecarRodada,
 	comVotacaoEncerrada,
 	type EstadoEmRodada,
 	poteDa,
 } from "./mesa.ts";
-import { comprasNoResultado } from "./resolucao.ts";
+import {
+	comprasDaRodada,
+	comprasNoResultado,
+	registroDe,
+} from "./resolucao.ts";
 
 /*
- * A liquidação (APR-13): (2) o pote é pago, (4) quem ficou abaixo do valor
- * mínimo é eliminado e (5) a ordem avança. Os seguros (1) e os bônus (3) são
- * efeitos e entram na E-33. A conta é uma função só, `fecharRodada`, que
- * serve ao estado e à pré-visualização do cliente (CONF-03).
+ * A liquidação (APR-13): (1) os seguros saem do pote, (2) o resto é dividido
+ * entre os vencedores, (3) o banco paga os bônus, (4) quem ficou abaixo do
+ * valor mínimo é eliminado e (5) a ordem avança. As contas são duas funções,
+ * `pagamentosDaVitoria` e `fecharRodada`, que servem ao estado e à
+ * pré-visualização do cliente (CONF-03).
  */
+
+/** Quem recebe o quê na liquidação, separado pela origem. */
+export type Pagamentos = Pick<
+	ResultadoRodada,
+	"recebidos" | "seguros" | "bonus"
+>;
 
 /** O que a conta da liquidação precisa saber da mesa. */
 export type ContasDaRodada = {
@@ -52,19 +70,72 @@ export function dividirPote(
 	}));
 }
 
+/** P% de um valor, para baixo (VEN-07), por efeito que paga alguma coisa. */
+function percentuais(
+	compras: readonly CompraRevelada[],
+	tipo: "SEGURO" | "BONUS_VITORIA",
+	baseDe: (id: IdJogador) => number | undefined,
+): Valor[] {
+	return compras.flatMap((compra) => {
+		const { efeito } = registroDe(compra);
+		return efeito.tipo === tipo
+			? compra.atingidos
+					.map((id) => ({
+						id,
+						valor: arredondar(
+							(baseDe(id) ?? 0) * efeito.percentual,
+							100,
+							"PARA_BAIXO",
+						),
+					}))
+					.filter(({ valor }) => valor > 0)
+			: [];
+	});
+}
+
 /**
- * Paga cada um, elimina e avança a ordem (APR-13, passos 2, 4 e 5). Com um
+ * Os passos 1 a 3 da liquidação: os seguros dos perdedores saem do pote, o
+ * resto é dividido entre os vencedores, e o banco paga os bônus sobre o que
+ * cada um levou (EFE-01, EFE-02, EFE-10).
+ */
+export function pagamentosDaVitoria(
+	{
+		pote,
+		ordem,
+		perdedores,
+	}: {
+		pote: number;
+		ordem: readonly IdJogador[];
+		/** Quem chegou ao fim da rodada sem vencer, com o que pôs no pote. */
+		perdedores: readonly Valor[];
+	},
+	vencedores: readonly IdJogador[],
+	compras: readonly CompraRevelada[],
+): Pagamentos {
+	const em = (lista: readonly Valor[]) => (id: IdJogador) =>
+		lista.find((outro) => outro.id === id)?.valor;
+	const seguros = percentuais(compras, "SEGURO", em(perdedores));
+	const resto = seguros.reduce((soma, { valor }) => soma - valor, pote);
+	const recebidos = dividirPote(resto, vencedores, ordem);
+	return {
+		recebidos,
+		seguros,
+		bonus: percentuais(compras, "BONUS_VITORIA", em(recebidos)),
+	};
+}
+
+/**
+ * Paga cada um, elimina e avança a ordem (APR-13, passos 4 e 5). Com um
  * vencedor da partida declarado pelo líder (ELI-07), ela acaba aqui.
  */
 export function fecharRodada(
 	{ lugares, ordem, valorMinimo }: ContasDaRodada,
-	recebidos: readonly Valor[],
+	pagamentos: Pagamentos,
 	vencedorDaPartida?: IdJogador,
 ): Fechamento {
 	const pagos = lugares.map((lugar) => ({
 		...lugar,
-		saldo:
-			lugar.saldo + (recebidos.find(({ id }) => id === lugar.id)?.valor ?? 0),
+		saldo: lugar.saldo + totalDe(pagamentos, lugar.id),
 	}));
 	const saldos = pagos.map(({ id, saldo }) => ({ id, saldo }));
 	const naPartida = pagos.filter(({ eliminado }) => !eliminado);
@@ -104,6 +175,16 @@ export function fecharRodada(
 	};
 }
 
+/** Tudo o que um jogador recebe na liquidação. */
+export function totalDe(
+	{ recebidos, seguros, bonus }: Pagamentos,
+	jogador: IdJogador,
+): number {
+	return [...recebidos, ...seguros, ...bonus]
+		.filter(({ id }) => id === jogador)
+		.reduce((soma, { valor }) => soma + valor, 0);
+}
+
 /**
  * ORD-02: a ordem avança no sentido horário, e quem agiu em segundo passa a
  * ser o primeiro. Os eliminados saem depois (ORD-04): se quem abriu a rodada
@@ -130,7 +211,7 @@ function idsMenos(
 export function liquidar(
 	estado: EstadoEmRodada,
 	tipo: ResultadoRodada["tipo"],
-	recebidos: Valor[],
+	pagamentos: Pagamentos,
 	agora: number,
 	vencedorDaPartida?: IdJogador,
 ): Estado {
@@ -144,7 +225,7 @@ export function liquidar(
 			ordem: participantes.map(({ id }) => id),
 			valorMinimo: configuracao.valorMinimo,
 		},
-		recebidos,
+		pagamentos,
 		vencedorDaPartida,
 	);
 	const lugares = mesa.lugares.map((lugar) => ({
@@ -155,9 +236,9 @@ export function liquidar(
 	const ultimaRodada = {
 		numero,
 		tipo,
-		recebidos,
+		...pagamentos,
 		eliminados,
-		compras: comprasNoResultado(estado),
+		compras: comprasNoResultado(estado, tipo === "ANULADA"),
 	};
 	if (vencedores.length > 0) {
 		return {
@@ -193,21 +274,33 @@ export function pagarPote(
 	agora: number,
 ): Estado {
 	const { rodada } = estado.mesa;
-	const ordem = rodada.participantes.map(({ id }) => id);
-	return liquidar(
-		estado,
-		tipo,
-		dividirPote(poteDa(rodada), vencedores, ordem),
-		agora,
+	const pagamentos = pagamentosDaVitoria(
+		{
+			pote: poteDa(rodada),
+			ordem: rodada.participantes.map(({ id }) => id),
+			perdedores: ativosDa(rodada)
+				.filter(({ id }) => !vencedores.includes(id))
+				.map(({ id, ante, aposta }) => ({ id, valor: ante + aposta })),
+		},
+		vencedores,
+		comprasDaRodada(estado),
 	);
+	return liquidar(estado, tipo, pagamentos, agora);
 }
 
 /**
  * VEN-06: cada um recebe de volta o ante e as apostas que pôs no pote. O de
  * quem foi removido da sala não tem para quem voltar, e sai do jogo.
  */
-export function devolucoesDa({ mesa }: EstadoEmRodada): Valor[] {
-	return mesa.rodada.participantes
-		.filter(({ id }) => mesa.lugares.some((lugar) => lugar.id === id))
-		.map(({ id, ante, aposta }) => ({ id, valor: ante + aposta }));
+export function devolucoesDa({ mesa }: EstadoEmRodada): Pagamentos {
+	return soDevolucoes(
+		mesa.rodada.participantes
+			.filter(({ id }) => mesa.lugares.some((lugar) => lugar.id === id))
+			.map(({ id, ante, aposta }) => ({ id, valor: ante + aposta })),
+	);
+}
+
+/** VEN-06: numa rodada anulada, não há seguro nem bônus. */
+export function soDevolucoes(recebidos: Valor[]): Pagamentos {
+	return { recebidos, seguros: [], bonus: [] };
 }

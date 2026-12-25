@@ -1,4 +1,8 @@
-import { type Aprimoramento, CATALOGO } from "./aprimoramentos.ts";
+import {
+	type Aprimoramento,
+	CATALOGO,
+	DINHEIRO_DO_EFEITO,
+} from "./aprimoramentos.ts";
 import type {
 	Compra,
 	CompraRevelada,
@@ -183,19 +187,25 @@ const JA_AGIU: ReadonlySet<Aprimoramento["efeito"]["tipo"]> = new Set([
 
 /**
  * As compras no resultado de uma rodada que acabou: sem a rodada real, os
- * efeitos físicos não chegaram a ser cumpridos.
+ * efeitos físicos não chegaram a ser cumpridos; na anulada, os que mexem em
+ * dinheiro não se aplicam (VEN-06).
  */
-export function comprasNoResultado(estado: EstadoEmRodada): CompraRevelada[] {
-	return comprasDaRodada(estado).map((compra) =>
-		estado.fase !== "RODADA_REAL" &&
-		registroDe(compra).efeito.tipo === "FISICO" &&
-		compra.atingidos.length > 0
+export function comprasNoResultado(
+	estado: EstadoEmRodada,
+	anulada: boolean,
+): CompraRevelada[] {
+	return comprasDaRodada(estado).map((compra) => {
+		const { tipo } = registroDe(compra).efeito;
+		const naoAgiu =
+			(tipo === "FISICO" && estado.fase !== "RODADA_REAL") ||
+			(DINHEIRO_DO_EFEITO[tipo] !== null && anulada);
+		return naoAgiu && compra.atingidos.length > 0
 			? { ...compra, situacao: "SEM_EFEITO", atingidos: [] }
-			: compra,
-	);
+			: compra;
+	});
 }
 
-function registroDe({ aprimoramento }: CompraRevelada): Aprimoramento {
+export function registroDe({ aprimoramento }: CompraRevelada): Aprimoramento {
 	return CATALOGO.find(({ id }) => id === aprimoramento) as Aprimoramento;
 }
 

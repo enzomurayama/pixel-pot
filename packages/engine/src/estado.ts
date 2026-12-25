@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado, ou nas tabelas da sala (ARQ-12). */
-export const VERSAO_ESQUEMA = 13;
+export const VERSAO_ESQUEMA = 14;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -168,6 +168,10 @@ export const esquemaResultadoRodada = z.object({
 	tipo: z.enum(["VITORIA", "EMPATE", "VITORIA_AUTOMATICA", "ANULADA"]),
 	/** Os vencedores com a parte do pote ou, na anulada, as devoluções. */
 	recebidos: z.array(esquemaValor),
+	/** O que cada seguro tirou do pote antes da divisão (EFE-02). */
+	seguros: z.array(esquemaValor),
+	/** O que o banco pagou a mais a cada vencedor (EFE-01). */
+	bonus: z.array(esquemaValor),
 	/** Quem ficou abaixo do valor mínimo nesta liquidação (ELI-01). */
 	eliminados: z.array(z.string().min(1)),
 	/** As da rodada, à vista de todos, mesmo sem ter havido revelação (APR-11). */

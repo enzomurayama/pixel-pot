@@ -42,6 +42,7 @@ export {
 	TAMANHO_MAXIMO_APELIDO,
 	VERSAO_ESQUEMA,
 } from "./estado.ts";
+export type { Pagamentos } from "./liquidacao.ts";
 export { apelidoValido } from "./lobby.ts";
 export {
 	type AcoesDeAposta,
@@ -52,6 +53,7 @@ export {
 	type PreviaDaVotacao,
 	type PreviaDeAposta,
 	type PreviaDeSair,
+	pagamentosPrevistos,
 	previaAbrirVotacao,
 	previaAnularRodada,
 	previaAumentar,

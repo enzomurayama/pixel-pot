@@ -6,8 +6,14 @@ import {
 } from "./aprimoramentos.ts";
 import { type ImpedimentoDaCompra, impedimentoDaCompra } from "./compras.ts";
 import type { Configuracao } from "./configuracao.ts";
-import type { IdJogador, Valor } from "./estado.ts";
-import { dividirPote, fecharRodada } from "./liquidacao.ts";
+import type { CompraRevelada, IdJogador } from "./estado.ts";
+import {
+	fecharRodada,
+	type Pagamentos,
+	pagamentosDaVitoria,
+	soDevolucoes,
+	totalDe,
+} from "./liquidacao.ts";
 import type { VisaoJogador, VisaoLugar } from "./visao.ts";
 import {
 	custoDaVotacao,
@@ -25,7 +31,7 @@ import {
 export type SaldoPrevisto = { id: IdJogador; saldo: number };
 
 /** O que as prévias da mesa leem da visão. */
-type VisaoDaMesa = Pick<VisaoJogador, "mesa" | "configuracao">;
+type VisaoDaMesa = Pick<VisaoJogador, "eu" | "mesa" | "configuracao">;
 
 /** O saldo de cada um depois de começar o jogo, já com o ante pago (APO-11). */
 export function previaComecarJogo(
@@ -230,7 +236,10 @@ export function previaAbrirVotacao({
 
 /** Como fica cada um depois da liquidação. */
 export type SaldoDaLiquidacao = SaldoPrevisto & {
-	/** Quanto recebe: a parte do pote ou, na anulação, a devolução. */
+	/**
+	 * Quanto recebe: a parte do pote, o seguro e o bônus ou, na anulação, a
+	 * devolução.
+	 */
 	recebe: number;
 	/** Fica abaixo do valor mínimo e sai da partida (ELI-01). */
 	eliminado: boolean;
@@ -241,16 +250,66 @@ export type SaldoDaLiquidacao = SaldoPrevisto & {
 /**
  * O saldo de cada um depois de declarar estes vencedores (VEN-02, VEN-04).
  * Se a partida continua, já com o ante da próxima rodada pago, que é cobrado
- * no mesmo comando.
+ * no mesmo comando. Conta os seguros e os bônus já revelados (EFE-01, EFE-02).
  */
 export function previaDeclararVencedores(
 	visao: VisaoDaMesa,
 	vencedores: readonly IdJogador[],
 ): SaldoDaLiquidacao[] {
-	const { mesa } = visao;
-	return mesa === null || vencedores.length === 0
+	return vencedores.length === 0
 		? []
-		: previaDaLiquidacao(visao, dividirPote(mesa.pote, vencedores, mesa.ordem));
+		: previaDaLiquidacao(visao, pagamentosPrevistos(visao, vencedores));
+}
+
+/**
+ * As compras que quem vê conhece: todas depois da revelação e, antes dela, só
+ * a dele, como se ninguém a tivesse sabotado (CONF-03, EFE-09).
+ */
+function comprasConhecidas({ eu, mesa }: VisaoDaMesa): CompraRevelada[] {
+	if (mesa?.comprasReveladas) {
+		return mesa.comprasReveladas;
+	}
+	return mesa?.minhaCompra && eu !== null
+		? [
+				{
+					...mesa.minhaCompra,
+					comprador: eu,
+					situacao: "VALE",
+					atingidos: [eu],
+				},
+			]
+		: [];
+}
+
+/** O que cada um recebe se estes vencerem a rodada (APR-13). */
+export function pagamentosPrevistos(
+	visao: VisaoDaMesa,
+	vencedores: readonly IdJogador[],
+): Pagamentos {
+	const { mesa, configuracao } = visao;
+	if (mesa === null) {
+		return soDevolucoes([]);
+	}
+	const { pote, ordem, lugares } = mesa;
+	return pagamentosDaVitoria(
+		{
+			pote,
+			ordem,
+			perdedores: lugares
+				.filter(
+					({ id, situacao }) =>
+						situacao === "ATIVO" &&
+						ordem.includes(id) &&
+						!vencedores.includes(id),
+				)
+				.map(({ id, aposta }) => ({
+					id,
+					valor: configuracao.valorMinimo + aposta,
+				})),
+		},
+		vencedores,
+		comprasConhecidas(visao),
+	);
 }
 
 /** O saldo de cada um depois de anular a rodada (VEN-06), como acima. */
@@ -259,13 +318,15 @@ export function previaAnularRodada(visao: VisaoDaMesa): SaldoDaLiquidacao[] {
 }
 
 /** O ante e a aposta de cada um que pagou a rodada (VEN-06). */
-function devolucoes({ mesa, configuracao }: VisaoDaMesa): Valor[] {
-	return (mesa?.lugares ?? [])
-		.filter(({ id }) => mesa?.ordem.includes(id))
-		.map(({ id, aposta }) => ({
-			id,
-			valor: configuracao.valorMinimo + aposta,
-		}));
+function devolucoes({ mesa, configuracao }: VisaoDaMesa): Pagamentos {
+	return soDevolucoes(
+		(mesa?.lugares ?? [])
+			.filter(({ id }) => mesa?.ordem.includes(id))
+			.map(({ id, aposta }) => ({
+				id,
+				valor: configuracao.valorMinimo + aposta,
+			})),
+	);
 }
 
 /**
@@ -344,7 +405,7 @@ function previaDaSaida(
 
 function previaDaLiquidacao(
 	{ mesa, configuracao }: VisaoDaMesa,
-	recebidos: readonly Valor[],
+	pagamentos: Pagamentos,
 	vencedorDaPartida?: IdJogador,
 ): SaldoDaLiquidacao[] {
 	if (mesa === null) {
@@ -361,13 +422,13 @@ function previaDaLiquidacao(
 			ordem: mesa.ordem,
 			valorMinimo,
 		},
-		recebidos,
+		pagamentos,
 		vencedorDaPartida,
 	);
 	return saldos.map(({ id, saldo }) => ({
 		id,
 		saldo: proximaOrdem.includes(id) ? saldo - valorMinimo : saldo,
-		recebe: recebidos.find((recebido) => recebido.id === id)?.valor ?? 0,
+		recebe: totalDe(pagamentos, id),
 		eliminado: eliminados.includes(id),
 		vence: vencedores.includes(id),
 	}));
