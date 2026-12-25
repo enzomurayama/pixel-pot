@@ -14,5 +14,6 @@ export function prazoDoTurno(
  * (ARQ-08); null se nada está para acabar.
  */
 export function proximoPrazo({ mesa }: Estado): number | null {
-	return mesa?.rodada?.prazo ?? null;
+	// Com uma votação aberta, o turno está pausado, e o prazo é o dela (INA-02).
+	return mesa?.rodada?.votacao?.prazo ?? mesa?.rodada?.prazo ?? null;
 }

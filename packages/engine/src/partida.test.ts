@@ -35,7 +35,12 @@ function configurar(mudancas: Partial<Configuracao>, idJogador = "j1") {
 
 describe("SALA-04, SALA-05 e SALA-06 o líder configura a sala", () => {
 	it("SALA-04, SALA-05 e SALA-06: define o saldo inicial, o valor mínimo e o tempo de turno", () => {
-		const nova = { valorMinimo: 20, saldoInicial: 2_000, tempoTurno: 90 };
+		const nova = {
+			valorMinimo: 20,
+			saldoInicial: 2_000,
+			tempoTurno: 90,
+			custoVotacao: 3,
+		};
 
 		const resultado = configurar(nova);
 
@@ -70,11 +75,12 @@ describe("SALA-04, SALA-05 e SALA-06 o líder configura a sala", () => {
 });
 
 describe("SALA-15 faixas e padrões da configuração", () => {
-	it("o padrão é mínimo 10, saldo de 50 vezes o mínimo e turno de 60 s", () => {
+	it("o padrão é mínimo 10, saldo de 50 vezes o mínimo, turno de 60 s e votação de 5 vezes o mínimo", () => {
 		expect(CONFIGURACAO_PADRAO).toEqual({
 			valorMinimo: 10,
 			saldoInicial: 500,
 			tempoTurno: 60,
+			custoVotacao: 5,
 		});
 		expect(saldoInicialPadrao(30)).toBe(1_500);
 	});
@@ -86,6 +92,8 @@ describe("SALA-15 faixas e padrões da configuração", () => {
 		["saldo de 1.000.000", { saldoInicial: 1_000_000 }],
 		["turno de 15 s", { tempoTurno: 15 }],
 		["turno de 180 s", { tempoTurno: 180 }],
+		["votação de 1 vez o mínimo", { custoVotacao: 1 }],
+		["votação de 20 vezes o mínimo", { custoVotacao: 20 }],
 	])("aceita %s", (_caso, mudancas) => {
 		expect(configurar(mudancas).ok).toBe(true);
 	});
@@ -101,6 +109,9 @@ describe("SALA-15 faixas e padrões da configuração", () => {
 		["saldo que não é número", { saldoInicial: Number.NaN }],
 		["turno de 14 s", { tempoTurno: 14 }],
 		["turno de 181 s", { tempoTurno: 181 }],
+		["votação de graça", { custoVotacao: 0 }],
+		["votação de 21 vezes o mínimo", { custoVotacao: 21 }],
+		["votação de 1,5 vez o mínimo", { custoVotacao: 1.5 }],
 	])("recusa %s", (_caso, mudancas) => {
 		expect(configurar(mudancas)).toEqual({
 			ok: false,

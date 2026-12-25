@@ -43,6 +43,7 @@ export function comecarJogo(
 		mesa: {
 			...comecarRodada(lugares, ordem, 1, configuracao, contexto.agora),
 			ultimaRodada: null,
+			ultimaVotacao: null,
 			vencedores: [],
 			removidos: [],
 		},

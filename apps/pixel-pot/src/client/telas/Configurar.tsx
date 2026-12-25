@@ -41,7 +41,7 @@ export function Configurar({
 		formularioDe(configuracao),
 	);
 	const { campos } = formulario;
-	const lida = lerCampos(campos);
+	const lida = lerCampos(campos, configuracao);
 	const [pedida, setPedida] = useState<Configuracao | null>(null);
 
 	useEffect(() => {

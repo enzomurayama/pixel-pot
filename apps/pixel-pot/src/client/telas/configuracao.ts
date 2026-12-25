@@ -12,7 +12,8 @@ import { dinheiro, inteiroDigitado } from "../dinheiro.ts";
  * o líder digitou, e a validação é a do engine (SALA-15).
  */
 
-export type Campo = keyof Configuracao;
+/** O custo da votação entra no formulário na E-24. */
+export type Campo = Exclude<keyof Configuracao, "custoVotacao">;
 export type Campos = Record<Campo, string>;
 
 export type Formulario = {
@@ -71,7 +72,8 @@ export function mesmaConfiguracao(a: Configuracao, b: Configuracao): boolean {
 	return (
 		a.valorMinimo === b.valorMinimo &&
 		a.saldoInicial === b.saldoInicial &&
-		a.tempoTurno === b.tempoTurno
+		a.tempoTurno === b.tempoTurno &&
+		a.custoVotacao === b.custoVotacao
 	);
 }
 
@@ -83,11 +85,16 @@ export type Leitura = {
 	saldoCurto: boolean;
 };
 
-export function lerCampos(campos: Campos): Leitura {
+/** O que o formulário não mostra continua como está na sala. */
+export function lerCampos(
+	campos: Campos,
+	{ custoVotacao }: Pick<Configuracao, "custoVotacao">,
+): Leitura {
 	const lida = esquemaConfiguracao.safeParse({
 		valorMinimo: inteiroDigitado(campos.valorMinimo),
 		saldoInicial: inteiroDigitado(campos.saldoInicial),
 		tempoTurno: inteiroDigitado(campos.tempoTurno),
+		custoVotacao,
 	});
 	return lida.success
 		? {

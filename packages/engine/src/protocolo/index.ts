@@ -2,7 +2,12 @@ import { z } from "zod";
 import { esquemaConfiguracao } from "../configuracao.ts";
 import { esquemaCorFicha } from "../cores.ts";
 import type { CodigoErro } from "../erros.ts";
-import { esquemaResultadoRodada, FASES, MAXIMO_JOGADORES } from "../estado.ts";
+import {
+	esquemaResultadoRodada,
+	esquemaResultadoVotacao,
+	FASES,
+	MAXIMO_JOGADORES,
+} from "../estado.ts";
 import type { VisaoJogador, VisaoMesa } from "../visao.ts";
 
 /*
@@ -11,7 +16,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 9;
+export const VERSAO_PROTOCOLO = 10;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -44,6 +49,7 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 			valorMinimo: z.number(),
 			saldoInicial: z.number(),
 			tempoTurno: z.number(),
+			custoVotacao: z.number(),
 		}),
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),
@@ -53,6 +59,12 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	z.object({ tipo: z.literal("AUMENTAR"), novoTotal: z.number() }),
 	z.object({ tipo: z.literal("MAXIMO") }),
 	z.object({ tipo: z.literal("SAIR") }),
+	z.object({ tipo: z.literal("ABRIR_VOTACAO") }),
+	z.object({
+		tipo: z.literal("VOTAR"),
+		votacao: z.number().int().nonnegative(),
+		sim: z.boolean(),
+	}),
 	z.object({ tipo: z.literal("INICIAR_RODADA_REAL") }),
 	z.object({
 		tipo: z.literal("DECLARAR_VENCEDORES"),
@@ -106,6 +118,13 @@ const codigosErro = [
 	"PRAZO_ESGOTADO",
 	"PRAZO_ABERTO",
 	"VENCEDOR_INVALIDO",
+	"VOTACAO_ABERTA",
+	"VOTACAO_JA_FEITA",
+	"SALDO_NAO_COBRE_VOTACAO",
+	"ALVO_NAO_ABRE_VOTACAO",
+	"VOTACAO_ENCERRADA",
+	"NAO_E_ELEITOR",
+	"VOTO_JA_DADO",
 	"JOGADOR_FORA_DA_PARTIDA",
 	"JOGADOR_FORA_DA_SALA",
 	"LIDER_NAO_SE_REMOVE",
@@ -142,6 +161,17 @@ const esquemaVisaoMesa = z.object({
 	pote: z.number(),
 	vez: z.string().nullable(),
 	prazo: z.number().nullable(),
+	votacao: z
+		.object({
+			id: z.number().int().nonnegative(),
+			alvo: z.string(),
+			prazo: z.number(),
+			eleitor: z.boolean(),
+			votou: z.boolean(),
+		})
+		.nullable(),
+	votacaoFeita: z.boolean(),
+	ultimaVotacao: esquemaResultadoVotacao.nullable(),
 	teto: z.number(),
 	maiorAposta: z.number(),
 	ultimaRodada: esquemaResultadoRodada.nullable(),

@@ -7,6 +7,8 @@ import type {
 	Jogador,
 	Mesa,
 	ResultadoRodada,
+	ResultadoVotacao,
+	Rodada,
 } from "./estado.ts";
 import { maiorApostaDa, poteDa } from "./mesa.ts";
 
@@ -17,6 +19,19 @@ export type VisaoLugar = {
 	aposta: number;
 	/** SAIU da rodada atual, ou ELIMINADO da partida. */
 	situacao: "ATIVO" | "SAIU" | "ELIMINADO";
+};
+
+/** A votação aberta, sem os votos nem o nome de quem a abriu (INA-02). */
+export type VisaoVotacao = {
+	/** O que o VOTAR leva de volta (CONF-04). */
+	id: number;
+	alvo: IdJogador;
+	/** O horário do servidor em que ela acaba. */
+	prazo: number;
+	/** Quem vê pode votar nela: era eleitor na abertura. */
+	eleitor: boolean;
+	/** Quem vê já votou; quem abriu já conta como "sim". */
+	votou: boolean;
 };
 
 export type VisaoMesa = {
@@ -34,8 +49,16 @@ export type VisaoMesa = {
 	pote: number;
 	/** De quem é a vez nas apostas; null fora delas. */
 	vez: IdJogador | null;
-	/** O horário do servidor em que o turno da vez acaba (INA-01). */
+	/**
+	 * O horário do servidor em que o turno da vez acaba (INA-01); null também
+	 * com ele pausado por uma votação.
+	 */
 	prazo: number | null;
+	votacao: VisaoVotacao | null;
+	/** Já houve uma votação neste turno: não dá para abrir outra (INA-02). */
+	votacaoFeita: boolean;
+	/** Como acabou a última votação da partida; null antes dela. */
+	ultimaVotacao: ResultadoVotacao | null;
 	/** O máximo da aposta de cada um nesta rodada (APO-07). */
 	teto: number;
 	maiorAposta: number;
@@ -89,14 +112,15 @@ export function visaoDoJogador(
 		configuracao: estado.configuracao,
 		mesa:
 			visivel && estado.mesa !== null
-				? visaoDaMesa(estado.mesa, estado.partida)
+				? visaoDaMesa(estado.mesa, estado.partida, idJogador)
 				: null,
 	};
 }
 
 function visaoDaMesa(
-	{ lugares, rodada, ultimaRodada, vencedores, removidos }: Mesa,
+	{ lugares, rodada, ultimaRodada, ultimaVotacao, vencedores, removidos }: Mesa,
 	partida: number,
+	idJogador: IdJogador | null,
 ): VisaoMesa {
 	const participantes = rodada?.participantes ?? [];
 	return {
@@ -122,10 +146,31 @@ function visaoDaMesa(
 		pote: rodada === null ? 0 : poteDa(rodada),
 		vez: rodada?.vez ?? null,
 		prazo: rodada?.prazo ?? null,
+		votacao: visaoDaVotacao(rodada, idJogador),
+		votacaoFeita: rodada?.votacaoFeita ?? false,
+		ultimaVotacao,
 		teto: rodada?.teto ?? 0,
 		maiorAposta: rodada === null ? 0 : maiorApostaDa(rodada),
 		ultimaRodada,
 		vencedores,
 		removidos,
+	};
+}
+
+function visaoDaVotacao(
+	rodada: Rodada | null,
+	idJogador: IdJogador | null,
+): VisaoVotacao | null {
+	if (rodada === null || rodada.votacao === null) {
+		return null;
+	}
+	const { id, alvo, prazo, eleitores } = rodada.votacao;
+	const eu = eleitores.find((eleitor) => eleitor.id === idJogador);
+	return {
+		id,
+		alvo,
+		prazo,
+		eleitor: eu !== undefined,
+		votou: eu !== undefined && eu.voto !== null,
 	};
 }

@@ -1,6 +1,11 @@
 import { arredondar } from "./arredondamento.ts";
 import type { Estado, IdJogador, ResultadoRodada, Valor } from "./estado.ts";
-import { comecarRodada, type EstadoEmRodada, poteDa } from "./mesa.ts";
+import {
+	comecarRodada,
+	comVotacaoEncerrada,
+	type EstadoEmRodada,
+	poteDa,
+} from "./mesa.ts";
 
 /*
  * A liquidação (APR-13): (2) o pote é pago, (4) quem ficou abaixo do valor
@@ -128,7 +133,9 @@ export function liquidar(
 	agora: number,
 	vencedorDaPartida?: IdJogador,
 ): Estado {
-	const { configuracao, mesa } = estado;
+	const { configuracao } = estado;
+	// INA-02: a rodada acaba com o turno do alvo, e a votação contra ele também.
+	const mesa = comVotacaoEncerrada(estado.mesa, "CANCELADA");
 	const { numero, participantes } = mesa.rodada;
 	const { saldos, eliminados, vencedores, proximaOrdem } = fecharRodada(
 		{

@@ -1,18 +1,21 @@
 import { z } from "zod";
 
-/** As faixas da configuração (SALA-15). O custo da votação entra na E-23. */
+/** As faixas da configuração (SALA-15). */
 export const FAIXAS_CONFIGURACAO = {
 	valorMinimo: { minimo: 1, maximo: 1_000 },
 	/** O mínimo do saldo inicial é o valor mínimo mais 1 (SALA-05). */
 	saldoInicial: { maximo: 1_000_000 },
 	/** Em segundos. */
 	tempoTurno: { minimo: 15, maximo: 180 },
+	/** Em múltiplos do valor mínimo. */
+	custoVotacao: { minimo: 1, maximo: 20 },
 } as const;
 
-const { valorMinimo, saldoInicial, tempoTurno } = FAIXAS_CONFIGURACAO;
+const { valorMinimo, saldoInicial, tempoTurno, custoVotacao } =
+	FAIXAS_CONFIGURACAO;
 
 /**
- * A configuração da sala (SALA-04 a SALA-06), com as faixas da SALA-15. É a
+ * A configuração da sala (SALA-04 a SALA-06 e SALA-10), com as faixas da SALA-15. É a
  * mesma validação no formulário do líder e no engine.
  */
 export const esquemaConfiguracao = z
@@ -26,6 +29,12 @@ export const esquemaConfiguracao = z
 		saldoInicial: z.number().int().positive().max(saldoInicial.maximo),
 		/** O tempo de turno, em segundos. */
 		tempoTurno: z.number().int().min(tempoTurno.minimo).max(tempoTurno.maximo),
+		/** O custo de abrir uma votação, em múltiplos do valor mínimo (SALA-10). */
+		custoVotacao: z
+			.number()
+			.int()
+			.min(custoVotacao.minimo)
+			.max(custoVotacao.maximo),
 	})
 	// SALA-05: quem começa precisa poder pagar o ante e continuar com saldo.
 	.refine((dados) => dados.saldoInicial > dados.valorMinimo, {
@@ -44,6 +53,7 @@ export const CONFIGURACAO_PADRAO: Configuracao = {
 	valorMinimo: 10,
 	saldoInicial: saldoInicialPadrao(10),
 	tempoTurno: 60,
+	custoVotacao: 5,
 };
 
 /**

@@ -29,6 +29,19 @@ export type CodigoErro =
 	| "PRAZO_ABERTO"
 	/** Vencedor que não está na rodada, repetido, ou nenhum (VEN-03). */
 	| "VENCEDOR_INVALIDO"
+	/** O turno está pausado por uma votação (INA-02). */
+	| "VOTACAO_ABERTA"
+	/** Já houve uma votação neste turno. */
+	| "VOTACAO_JA_FEITA"
+	/** Depois do custo, o saldo não cobriria o teto da rodada. */
+	| "SALDO_NAO_COBRE_VOTACAO"
+	/** A votação é contra o jogador da vez, e ele não pode abri-la. */
+	| "ALVO_NAO_ABRE_VOTACAO"
+	/** O voto é de uma votação que já acabou. */
+	| "VOTACAO_ENCERRADA"
+	/** O jogador não era eleitor quando a votação abriu. */
+	| "NAO_E_ELEITOR"
+	| "VOTO_JA_DADO"
 	/** O jogador do comando já foi eliminado ou não está na mesa. */
 	| "JOGADOR_FORA_DA_PARTIDA"
 	/** O jogador do comando não tem assento na sala. */

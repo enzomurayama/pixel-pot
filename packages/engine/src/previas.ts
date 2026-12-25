@@ -3,6 +3,11 @@ import type { Configuracao } from "./configuracao.ts";
 import type { IdJogador, Valor } from "./estado.ts";
 import { dividirPote, fecharRodada } from "./liquidacao.ts";
 import type { VisaoJogador, VisaoLugar } from "./visao.ts";
+import {
+	custoDaVotacao,
+	type ImpedimentoDaVotacao,
+	impedimentoDaVotacao,
+} from "./votacao.ts";
 
 /*
  * As pré-visualizações do modal de confirmação (CONF-03): funções puras
@@ -71,7 +76,10 @@ export function previaAumentar(
 	return { novoTotal, paga, saldo: meu.saldo - paga };
 }
 
-/** As ações de quem vê, se for a vez dele nas apostas; senão, null. */
+/**
+ * As ações de quem vê, se for a vez dele nas apostas; senão, null. Com o turno
+ * pausado por uma votação, também null (INA-02).
+ */
 export function acoesDeAposta(
 	visao: Pick<VisaoJogador, "eu" | "mesa" | "fase" | "configuracao">,
 ): AcoesDeAposta | null {
@@ -80,7 +88,7 @@ export function acoesDeAposta(
 		return null;
 	}
 	const meu = mesa.lugares.find(({ id }) => id === eu);
-	if (meu === undefined) {
+	if (meu === undefined || mesa.votacao !== null) {
 		return null;
 	}
 	const semPagar = { novoTotal: meu.aposta, paga: 0, saldo: meu.saldo };
@@ -113,6 +121,50 @@ function previaSair(
 		saldo: depois?.saldo ?? meu.saldo,
 		vencedor,
 		eliminado: depois?.eliminado ?? false,
+	};
+}
+
+/** O que abrir uma votação faz com o dinheiro de quem a abre (INA-02). */
+export type PreviaDaVotacao = {
+	/** O jogador da vez, contra quem ela seria. */
+	alvo: IdJogador;
+	custo: number;
+	/** O saldo depois de pagar o custo; só vale sem impedimento. */
+	saldo: number;
+	/** Por que quem vê não pode abrir agora, ou null se pode. */
+	impedimento: ImpedimentoDaVotacao | null;
+};
+
+/**
+ * A prévia de abrir uma votação contra o jogador da vez, ou null se ela não
+ * cabe a quem vê: fora das apostas, na própria vez ou fora da partida.
+ */
+export function previaAbrirVotacao({
+	eu,
+	mesa,
+	fase,
+	configuracao,
+}: Pick<
+	VisaoJogador,
+	"eu" | "mesa" | "fase" | "configuracao"
+>): PreviaDaVotacao | null {
+	const meu = mesa?.lugares.find(({ id }) => id === eu);
+	if (
+		fase !== "APOSTAS" ||
+		mesa === null ||
+		mesa.vez === null ||
+		mesa.vez === eu ||
+		meu === undefined ||
+		meu.situacao === "ELIMINADO"
+	) {
+		return null;
+	}
+	const custo = custoDaVotacao(configuracao);
+	return {
+		alvo: mesa.vez,
+		custo,
+		saldo: meu.saldo - custo,
+		impedimento: impedimentoDaVotacao(mesa, meu, custo),
 	};
 }
 

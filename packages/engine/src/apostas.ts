@@ -8,6 +8,7 @@ import {
 	maiorApostaDa,
 } from "./mesa.ts";
 import { passarAVez, sairDaRodada } from "./rodada.ts";
+import { esgotarVotacao } from "./votacao.ts";
 
 export type LimitesDoAumento = { minimo: number; maximo: number };
 
@@ -51,6 +52,10 @@ export function agir(
 	if (rodada.vez !== idJogador) {
 		return "NAO_E_SUA_VEZ";
 	}
+	// INA-02: o alvo de uma votação não age até ela acabar.
+	if (rodada.votacao !== null) {
+		return "VOTACAO_ABERTA";
+	}
 	if (rodada.prazo !== null && agora >= rodada.prazo) {
 		return "PRAZO_ESGOTADO";
 	}
@@ -87,7 +92,10 @@ export function agir(
 	}
 }
 
-/** INA-01: o tempo de quem tem a vez acabou, e ele sai da rodada. */
+/**
+ * INA-01: o tempo de quem tem a vez acabou, e ele sai da rodada. Com uma
+ * votação aberta, o tempo que acabou é o dela (INA-02).
+ */
 export function esgotarTempo(
 	estado: Estado,
 	{ agora }: Contexto,
@@ -95,7 +103,10 @@ export function esgotarTempo(
 	if (estado.fase !== "APOSTAS" || !emRodada(estado)) {
 		return "FORA_DA_FASE";
 	}
-	const { vez, prazo } = estado.mesa.rodada;
+	const { vez, prazo, votacao } = estado.mesa.rodada;
+	if (votacao !== null) {
+		return esgotarVotacao(estado, votacao, agora);
+	}
 	return vez !== null && prazo !== null && agora >= prazo
 		? sairDaRodada(estado, vez, agora)
 		: "PRAZO_ABERTO";

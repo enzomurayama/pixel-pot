@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado (ARQ-12). */
-export const VERSAO_ESQUEMA = 7;
+export const VERSAO_ESQUEMA = 8;
 
 /** A sala aceita de 2 a 10 jogadores (SALA-03). */
 export const MAXIMO_JOGADORES = 10;
@@ -64,6 +64,21 @@ export const esquemaParticipante = z.object({
 	agiu: z.boolean(),
 });
 
+/** Uma votação aberta para tirar da rodada o jogador da vez (INA-02). */
+export const esquemaVotacao = z.object({
+	/** Diz a que votação um VOTAR pertence (CONF-04). */
+	id: z.number().int().nonnegative(),
+	alvo: z.string().min(1),
+	/** O horário em que ela acaba, se nem todos votarem antes. */
+	prazo: z.number().int().nonnegative(),
+	/** O tempo que restava do turno do alvo, em milissegundos. */
+	restante: z.number().int().nonnegative(),
+	/** Fixados na abertura; o voto é null até ser dado, e é secreto. */
+	eleitores: z.array(
+		z.object({ id: z.string().min(1), voto: z.boolean().nullable() }),
+	),
+});
+
 export const esquemaRodada = z.object({
 	/** A primeira rodada da partida é a 1. */
 	numero: z.number().int().positive(),
@@ -73,8 +88,14 @@ export const esquemaRodada = z.object({
 	teto: esquemaDinheiro,
 	/** De quem é a vez na fase de apostas; null fora dela. */
 	vez: z.string().min(1).nullable(),
-	/** O horário em que o turno da vez acaba (INA-01); null sem turno. */
+	/**
+	 * O horário em que o turno da vez acaba (INA-01); null sem turno, ou com ele
+	 * pausado por uma votação.
+	 */
 	prazo: z.number().int().nonnegative().nullable(),
+	votacao: esquemaVotacao.nullable(),
+	/** Já houve uma votação no turno da vez: só pode uma (INA-02). */
+	votacaoFeita: z.boolean(),
 });
 
 /**
@@ -90,6 +111,13 @@ export const esquemaResultadoRodada = z.object({
 	eliminados: z.array(z.string().min(1)),
 });
 
+/** Como acabou uma votação, sem os votos nem quem a abriu (INA-02). */
+export const esquemaResultadoVotacao = z.object({
+	id: z.number().int().nonnegative(),
+	alvo: z.string().min(1),
+	resultado: z.enum(["PASSOU", "FALHOU", "CANCELADA"]),
+});
+
 export const esquemaMesa = z.object({
 	/** Na ordem sorteada, em que todos se sentam na vida real (ORD-01). */
 	lugares: z.array(esquemaLugar),
@@ -97,6 +125,8 @@ export const esquemaMesa = z.object({
 	rodada: esquemaRodada.nullable(),
 	/** Null até a primeira rodada acabar. */
 	ultimaRodada: esquemaResultadoRodada.nullable(),
+	/** Null até a primeira votação da partida acabar. */
+	ultimaVotacao: esquemaResultadoVotacao.nullable(),
 	/** Os vencedores da partida; vazio até o FIM. */
 	vencedores: z.array(z.string().min(1)),
 	/**
@@ -125,6 +155,8 @@ export type Jogador = z.infer<typeof esquemaJogador>;
 export type Valor = z.infer<typeof esquemaValor>;
 export type Lugar = z.infer<typeof esquemaLugar>;
 export type Participante = z.infer<typeof esquemaParticipante>;
+export type Votacao = z.infer<typeof esquemaVotacao>;
+export type ResultadoVotacao = z.infer<typeof esquemaResultadoVotacao>;
 export type Rodada = z.infer<typeof esquemaRodada>;
 export type ResultadoRodada = z.infer<typeof esquemaResultadoRodada>;
 export type Mesa = z.infer<typeof esquemaMesa>;

@@ -6,6 +6,7 @@ import type { Estado } from "./estado.ts";
 import { configurarSala, entrar, trocarApelido } from "./lobby.ts";
 import { comecarJogo, novaPartida } from "./partida.ts";
 import { controlarRodadaReal } from "./rodada-real.ts";
+import { abrirVotacao, votar } from "./votacao.ts";
 
 export type Resultado =
 	{ ok: true; estado: Estado } | { ok: false; erro: CodigoErro };
@@ -20,8 +21,9 @@ export function aplicar(
 	comando: Comando,
 	contexto: Contexto,
 ): Resultado {
-	// CONF-04: recusa o comando feito sobre um estado que já mudou.
-	if (comando.versao !== estado.versao) {
+	// CONF-04: recusa o comando feito sobre um estado que já mudou. O voto diz de
+	// qual votação é, e quem o confere é ela.
+	if (comando.tipo !== "VOTAR" && comando.versao !== estado.versao) {
 		return { ok: false, erro: "VERSAO_ANTIGA" };
 	}
 	const novo = executar(estado, comando, contexto);
@@ -54,6 +56,10 @@ function executar(
 		case "MAXIMO":
 		case "SAIR":
 			return agir(estado, comando, contexto);
+		case "ABRIR_VOTACAO":
+			return abrirVotacao(estado, comando, contexto);
+		case "VOTAR":
+			return votar(estado, comando, contexto);
 		case "INICIAR_RODADA_REAL":
 		case "DECLARAR_VENCEDORES":
 		case "ANULAR_RODADA":
