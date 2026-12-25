@@ -65,6 +65,8 @@ function mesa(
 			numero: 1,
 			tipo: "VITORIA",
 			recebidos: [],
+			seguros: [],
+			bonus: [],
 			eliminados,
 			compras: [],
 		},

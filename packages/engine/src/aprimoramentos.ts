@@ -31,6 +31,25 @@ export type Efeito =
 	| { tipo: "VOTO_DUPLO" }
 	| { tipo: "FISICO" };
 
+/**
+ * De onde sai e para quem vai o dinheiro de cada tipo de efeito (APR-12); null
+ * se ele não mexe em dinheiro. Só o bônus vem do banco: nenhum outro cria
+ * dinheiro.
+ */
+export const DINHEIRO_DO_EFEITO = {
+	BONUS_VITORIA: { origem: "BANCO", destino: "COMPRADOR" },
+	SEGURO: { origem: "POTE", destino: "COMPRADOR" },
+	BLOQUEAR_AUMENTO: null,
+	ESCUDO: null,
+	SABOTAGEM: null,
+	REFLEXO: null,
+	VOTO_DUPLO: null,
+	FISICO: null,
+} as const satisfies Record<
+	Efeito["tipo"],
+	{ origem: "POTE" | "BANCO"; destino: "COMPRADOR" } | null
+>;
+
 export type Aprimoramento = {
 	id: string;
 	nome: string;
