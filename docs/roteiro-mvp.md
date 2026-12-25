@@ -740,7 +740,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
 - **Pronto quando:**
   - testes do Durable Object: o código vale uma vez só e invalida o token antigo só ao ser usado; um código novo anula o anterior; só o líder gera; o código não aparece em `eventos`;
   - o teste do Marco 3 passa no CI: recarregar mantém o assento, e a reatribuição por link de uso único funciona.
-- **Status:** em andamento
+- **Status:** concluída ([PR #29](https://github.com/enzomurayama/pixel-pot/pull/29); conferência do dono pendente: no deploy, a troca entre dois celulares, com o menu de compartilhar, e o visual do link do assento)
 
 ---
 
