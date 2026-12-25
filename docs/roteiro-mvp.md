@@ -861,7 +861,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - o teste do Marco 4 cobre um cadeado, com o aviso só para o alvo, e um seguro ou um bônus na liquidação;
   - uma sala nova começa com o catálogo ligado;
   - no deploy: cada tipo de efeito aparece para quem deve, no momento certo.
-- **Status:** em andamento
+- **Status:** concluída ([PR #37](https://github.com/enzomurayama/pixel-pot/pull/37); conferência do dono pendente: a proposta visual dos efeitos e cada tipo de efeito para quem deve, no deploy)
 
 ### E-35 · Histórico da partida
 

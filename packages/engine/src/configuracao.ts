@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aprimoramentosValidos } from "./aprimoramentos.ts";
+import { aprimoramentosValidos, CATALOGO } from "./aprimoramentos.ts";
 
 /** As faixas da configuração (SALA-15). */
 export const FAIXAS_CONFIGURACAO = {
@@ -61,9 +61,8 @@ export const CONFIGURACAO_PADRAO: Configuracao = {
 	saldoInicial: saldoInicialPadrao(10),
 	tempoTurno: 60,
 	custoVotacao: 5,
-	// Tudo desligado até as telas do Marco 4 ficarem prontas; depois, o catálogo
-	// inteiro (PERS-01, E-34 do roteiro).
-	aprimoramentos: [],
+	// PERS-01: o catálogo inteiro, e o líder desliga o que não quer.
+	aprimoramentos: CATALOGO.map(({ id }) => id),
 };
 
 /**

@@ -11,7 +11,8 @@ import {
 
 const inicial = formularioDe(CONFIGURACAO_PADRAO);
 const padrao = inicial.campos;
-const lerCampos = (campos: Campos) => lerCamposCom(campos, []);
+const lerCampos = (campos: Campos) =>
+	lerCamposCom(campos, CONFIGURACAO_PADRAO.aprimoramentos);
 
 describe("SALA-15 formulário da configuração", () => {
 	it("começa com a configuração da sala, e a lê de volta", () => {

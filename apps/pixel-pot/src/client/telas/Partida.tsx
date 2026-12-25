@@ -9,6 +9,7 @@ import { ComecoDaRodada, useComecoDaRodada } from "../mesa/ComecoDaRodada.tsx";
 import { Compras } from "../mesa/Compras.tsx";
 import { Espera } from "../mesa/Espera.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
+import { AvisoDoBloqueio } from "../mesa/MinhaCompra.tsx";
 import { RodadaReal } from "../mesa/RodadaReal.tsx";
 import { BotaoDaVotacao, VotacaoAberta } from "../mesa/Votacao.tsx";
 import { Placa } from "../pecas/Placa.tsx";
@@ -59,8 +60,11 @@ function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
 					<OQueFazer visao={visao} mesa={mesa} bloqueado={bloqueado} />
 				</Rodape>
 			</Mesa>
-			{comeco.aberto && (
+			{/* Um aviso de cada vez: o começo da rodada vem primeiro. */}
+			{comeco.aberto ? (
 				<ComecoDaRodada visao={visao} mesa={mesa} aoFechar={comeco.fechar} />
+			) : (
+				<AvisoDoBloqueio visao={visao} mesa={mesa} />
 			)}
 		</Fundo>
 	);

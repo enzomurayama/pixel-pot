@@ -359,7 +359,10 @@ describe("ARQ-04 e ARQ-11 log de eventos e formato da persistência", () => {
 /** Dois jogadores sentados, com o líder primeiro, e o jogo começado. */
 async function partidaComDois(
 	idSala: string,
-	/** Os ligados na sala: com algum, a rodada começa pelas compras. */
+	/**
+	 * Os ligados na sala: nenhum, a não ser que o teste trate de compras. Com
+	 * algum, a rodada começa por elas.
+	 */
 	aprimoramentos: string[] = [],
 ) {
 	const enzo = await conectar(idSala);
@@ -373,15 +376,11 @@ async function partidaComDois(
 	const deAna = await sessaoDe(ana);
 	await visaoDe(ana);
 	await visaoDe(enzo);
-	if (aprimoramentos.length > 0) {
-		const configuracao = { ...CONFIGURACAO_PADRAO, aprimoramentos };
-		enzo.comando(2, { tipo: "CONFIGURAR_SALA", configuracao });
-		await visaoDe(enzo);
-		const { versao } = await visaoDe(ana);
-		enzo.comando(versao, { tipo: "COMECAR_JOGO" });
-	} else {
-		enzo.comando(2, { tipo: "COMECAR_JOGO" });
-	}
+	const configuracao = { ...CONFIGURACAO_PADRAO, aprimoramentos };
+	enzo.comando(2, { tipo: "CONFIGURAR_SALA", configuracao });
+	await visaoDe(enzo);
+	const { versao } = await visaoDe(ana);
+	enzo.comando(versao, { tipo: "COMECAR_JOGO" });
 	return { enzo, ana, tokens: { enzo: deEnzo, ana: deAna } };
 }
 
@@ -409,6 +408,7 @@ describe("ARQ-04 a partida no log de eventos", () => {
 		).toEqual([
 			[0, "ENTRAR"],
 			[0, "ENTRAR"],
+			[0, "CONFIGURAR_SALA"],
 			[1, "COMECAR_JOGO"],
 		]);
 	});
@@ -1085,7 +1085,7 @@ describe("SALA-09 reatribuir um assento", () => {
 		expect(gravado).not.toContain(primeiro);
 		expect(gravado).not.toContain(segundo);
 
-		enzo.comando(3, { tipo: "REMOVER_JOGADOR", jogador: deAna });
+		enzo.comando(4, { tipo: "REMOVER_JOGADOR", jogador: deAna });
 		await visaoDe(enzo);
 		const tarde = await abrirLink(idSala, segundo);
 		expect(await tarde.proxima()).toEqual(erro("CODIGO_INVALIDO"));
@@ -1129,7 +1129,7 @@ describe("Visitante", () => {
 			mesa: null,
 			jogadores: [],
 		});
-		visitante.comando(3, { tipo: "ENTRAR", apelido: "Zé" });
+		visitante.comando(4, { tipo: "ENTRAR", apelido: "Zé" });
 		expect(await visitante.proxima()).toMatchObject({
 			tipo: "ERRO",
 			erro: "SALA_TRAVADA",
@@ -1297,7 +1297,7 @@ describe("ARQ-08 o alarme único da sala", () => {
 
 		expect(JSON.parse(ultimo.comando)).toEqual({
 			tipo: "TEMPO_ESGOTADO",
-			versao: 3,
+			versao: 4,
 		});
 		expect(ultimo.id_comando).toMatch(/^[0-9a-f-]{36}$/);
 	});

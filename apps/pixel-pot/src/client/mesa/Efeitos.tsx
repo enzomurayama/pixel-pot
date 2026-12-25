@@ -1,6 +1,7 @@
 import type {
 	CompraRevelada,
 	EfeitoACumprir,
+	Pagamentos,
 	VisaoJogador,
 	VisaoMesa,
 } from "@pixel-pot/engine";
@@ -14,8 +15,11 @@ import {
 	aprimoramentoDe,
 	comprasSecretas,
 	foraDaLista,
+	naoValeu,
 	nomeDoAprimoramento,
+	pagosPelosEfeitos,
 	quemContraQuem,
+	quemCumpre,
 } from "./compras.ts";
 import { useLidoNoAparelho } from "./lido.ts";
 
@@ -94,6 +98,7 @@ export function BotaoDasCompras({
 /** Um efeito físico: o que ele faz, quem o comprou e contra quem. */
 function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
 	const { aprimoramento: id, compradores, alvo } = efeito;
+	const cumpre = quemCumpre(visao, mesa, efeito);
 	return (
 		<Moldura
 			nome="carta"
@@ -105,6 +110,7 @@ function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
 				<span className="text-vermelho-sombra">{nomeDoAprimoramento(id)}</span>
 			</h3>
 			<p>{quemContraQuem(visao, mesa, compradores, alvo)}</p>
+			{cumpre !== "" && <p>{cumpre}</p>}
 			<p>{aprimoramentoDe(id)?.descricao}</p>
 		</Moldura>
 	);
@@ -144,8 +150,10 @@ export function ListaDeCompras({
 		>
 			{compras.map((compra) => {
 				const { aprimoramento, alvo } = compra;
-				const compradores =
-					"comprador" in compra ? [compra.comprador] : compra.compradores;
+				const revelada = "comprador" in compra;
+				const compradores = revelada ? [compra.comprador] : compra.compradores;
+				const problema = revelada ? naoValeu(compra.situacao) : null;
+				const cumpre = revelada ? "" : quemCumpre(visao, mesa, compra);
 				return (
 					<li
 						key={`${aprimoramento} ${alvo} ${compradores}`}
@@ -157,11 +165,39 @@ export function ListaDeCompras({
 								{nomeDoAprimoramento(aprimoramento)}:
 							</span>{" "}
 							{quemContraQuem(visao, mesa, compradores, alvo)}
+							{problema && (
+								<span className="text-marfim-sombra"> ({problema})</span>
+							)}
+							{cumpre && `. ${cumpre}`}
 						</span>
 					</li>
 				);
 			})}
 		</ul>
+	);
+}
+
+/** Quem recuperou um seguro e quem ganhou um bônus, numa linha cada um. */
+export function PagosPelosEfeitos({
+	visao,
+	mesa,
+	pagamentos,
+	previsto = false,
+}: DaMesa & {
+	pagamentos: Pick<Pagamentos, "seguros" | "bonus">;
+	/** Num modal que ainda não foi confirmado. */
+	previsto?: boolean;
+}) {
+	const frases = pagosPelosEfeitos(visao, mesa, pagamentos, previsto);
+	return (
+		frases.length > 0 && (
+			// Podem ser oito: no tamanho da lista das compras, para caber.
+			<div className="flex flex-col gap-1 text-legenda text-ouro-claro">
+				{frases.map((frase) => (
+					<p key={frase}>{frase}</p>
+				))}
+			</div>
+		)
 	);
 }
 

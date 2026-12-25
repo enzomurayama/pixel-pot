@@ -41,6 +41,7 @@ export const catalogo = {
 		moeda: {},
 		"chave-lider": {},
 		porta: {},
+		recibo: {},
 		"sem-sinal": {},
 		ampulheta: {},
 		// Um por aprimoramento do catálogo (pecas/aprimoramentos.ts), provisórios

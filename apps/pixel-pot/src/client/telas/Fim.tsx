@@ -1,6 +1,6 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
 import { useState } from "react";
-import { ListaDeCompras } from "../mesa/Efeitos.tsx";
+import { ListaDeCompras, PagosPelosEfeitos } from "../mesa/Efeitos.tsx";
 import { Espera } from "../mesa/Espera.tsx";
 import { ListaDeSaldos } from "../mesa/ListaDeSaldos.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
@@ -89,6 +89,11 @@ export function Fim({
 									Rodada {ultimaRodada.numero}
 								</p>
 								<p>{comoAcabou(visao, mesa, ultimaRodada)}</p>
+								<PagosPelosEfeitos
+									visao={visao}
+									mesa={mesa}
+									pagamentos={ultimaRodada}
+								/>
 								{ultimaRodada.compras.length > 0 && (
 									<ListaDeCompras
 										visao={visao}

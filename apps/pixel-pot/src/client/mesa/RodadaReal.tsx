@@ -1,6 +1,8 @@
 import {
 	type IdJogador,
 	type Jogador,
+	type Pagamentos,
+	pagamentosPrevistos,
 	previaAnularRodada,
 	previaDeclararVencedores,
 	type SaldoDaLiquidacao,
@@ -13,7 +15,11 @@ import { Botao } from "../pecas/Botao.tsx";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
 import { Depois } from "./Depois.tsx";
-import { BotaoDasCompras, EfeitosEmLista } from "./Efeitos.tsx";
+import {
+	BotaoDasCompras,
+	EfeitosEmLista,
+	PagosPelosEfeitos,
+} from "./Efeitos.tsx";
 import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { jogadorDe, nomes } from "./resultado.ts";
@@ -159,6 +165,24 @@ function pedidoDeAnular(visao: VisaoJogador, mesa: VisaoMesa): Pedido {
 	};
 }
 
+/** Os seguros saem do pote antes de ele ir para os vencedores (EFE-02). */
+function paraQuemVai(
+	quem: string,
+	empate: boolean,
+	{ recebidos, seguros }: Pagamentos,
+): string {
+	const valor = dinheiro(
+		recebidos.reduce((soma, recebido) => soma + recebido.valor, 0),
+	);
+	const resto = seguros.length > 0;
+	if (empate) {
+		return `Empate: ${quem} dividem ${resto ? "o resto do pote, " : ""}${valor}.`;
+	}
+	return resto
+		? `O resto do pote, ${valor}, vai para ${quem}.`
+		: `O pote de ${valor} vai para ${quem}.`;
+}
+
 /**
  * VEN-02 e VEN-04: o líder marca quem venceu, um ou vários, e cada botão passa
  * a mostrar o saldo com que o jogador fica depois da liquidação.
@@ -180,6 +204,7 @@ function Declarar({
 	const vencedores = candidatos.filter((id) => marcados.includes(id));
 	const empate = vencedores.length > 1;
 	const saldos = previaDeclararVencedores(visao, vencedores);
+	const pagamentos = pagamentosPrevistos(visao, vencedores);
 
 	return (
 		<Confirmacao
@@ -190,11 +215,25 @@ function Declarar({
 						<p>Se empatou, marque todos os vencedores.</p>
 					) : (
 						<>
+							<PagosPelosEfeitos
+								visao={visao}
+								mesa={mesa}
+								pagamentos={{ ...pagamentos, bonus: [] }}
+								previsto
+							/>
 							<p>
-								{empate
-									? `Empate: ${nomes(visao, mesa, vencedores)} dividem ${dinheiro(mesa.pote)}.`
-									: `O pote de ${dinheiro(mesa.pote)} vai para ${nomes(visao, mesa, vencedores)}.`}
+								{paraQuemVai(
+									nomes(visao, mesa, vencedores),
+									empate,
+									pagamentos,
+								)}
 							</p>
+							<PagosPelosEfeitos
+								visao={visao}
+								mesa={mesa}
+								pagamentos={{ ...pagamentos, seguros: [] }}
+								previsto
+							/>
 							{/* Quem saiu da rodada não está nos botões. */}
 							<Depois
 								visao={visao}
