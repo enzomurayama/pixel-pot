@@ -709,7 +709,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
   - os itens comuns das PRs do `engine` e das que mexem no servidor;
   - testes do Durable Object: cada tipo de prazo dispara o comando certo, sem erro no alarme, e a verificação de presença não adia a limpeza da sala (SALA-13);
   - um comando feito com a `versao` de antes de uma mudança de presença é aceito.
-- **Status:** em andamento
+- **Status:** concluída ([PR #27](https://github.com/enzomurayama/pixel-pot/pull/27))
 
 ### E-26 · Presença por ping
 
