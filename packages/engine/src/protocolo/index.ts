@@ -20,7 +20,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 18;
+export const VERSAO_PROTOCOLO = 19;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -188,6 +188,7 @@ const codigosErro = [
 	"SESSAO_INVALIDA",
 	"CODIGO_INVALIDO",
 	"APARELHO_COM_ASSENTO",
+	"LINK_BLOQUEADO",
 ] as const satisfies readonly CodigoErro[];
 
 // Falha a compilação se faltar um código de erro do engine na lista acima.

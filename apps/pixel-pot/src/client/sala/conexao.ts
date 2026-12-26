@@ -1,6 +1,7 @@
 import {
 	CODIGO_FECHAMENTO,
 	type ComandoCliente,
+	comprasEmSigilo,
 	esquemaMensagemServidor,
 	type IdJogador,
 	type MensagemCliente,
@@ -167,6 +168,14 @@ export function conectarSala(idSala: string): () => void {
 			contarNovidade(idSala, lida.data.visao);
 		}
 		useSala.setState((estado) => receber(estado, lida.data, Date.now()));
+		// SALA-09: as apostas fecharam, e o link, ainda na URL, já abre.
+		if (
+			lida.data.tipo === "VISAO" &&
+			useSala.getState().linkBloqueado &&
+			!comprasEmSigilo(lida.data.visao.fase)
+		) {
+			socket.reconnect();
+		}
 	});
 
 	return () => {
@@ -242,6 +251,13 @@ function efeitos(
 					irAoInicio();
 					return;
 				}
+			}
+			// Sem um assento, quem diz que o link espera é a tela.
+			if (
+				mensagem.erro === "LINK_BLOQUEADO" &&
+				useSala.getState().aguardandoAssento
+			) {
+				return;
 			}
 			avisar(mensagensDeErro[mensagem.erro]);
 			return;

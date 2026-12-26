@@ -878,14 +878,37 @@ describe("SALA-08 token da sessão", () => {
 });
 
 describe("SALA-09 reatribuir um assento", () => {
-	/** Uma partida de dois, com quem lidera, o outro e o id dele. */
-	async function preparar() {
+	/** Uma partida de dois nas apostas, com quem lidera, o outro e o id dele. */
+	async function nasApostas() {
 		const idSala = await criarSala();
 		const { enzo, ana, tokens } = await partidaComDois(idSala);
-		const { jogadores, eu } = await visaoDe(enzo);
+		const { jogadores, eu, mesa } = await visaoDe(enzo);
 		await visaoDe(ana);
 		const deAna = jogadores.find(({ id }) => id !== eu)?.id ?? "";
-		return { idSala, enzo, ana, tokens, deEnzo: eu ?? "", deAna };
+		const vez = mesa?.vez;
+		return { idSala, enzo, ana, tokens, deEnzo: eu ?? "", deAna, vez };
+	}
+
+	/** Os dois passam, e o link volta a abrir. */
+	async function fecharApostas({
+		enzo,
+		ana,
+		deEnzo,
+		vez,
+	}: Awaited<ReturnType<typeof nasApostas>>) {
+		const ordem = vez === deEnzo ? [enzo, ana] : [ana, enzo];
+		for (const [i, cliente] of ordem.entries()) {
+			cliente.comando(4 + i, { tipo: "PASSAR" });
+			await visaoDe(enzo);
+			await visaoDe(ana);
+		}
+	}
+
+	/** O mesmo, com as apostas já fechadas: o link abre. */
+	async function preparar() {
+		const partida = await nasApostas();
+		await fecharApostas(partida);
+		return partida;
 	}
 
 	async function pedirCodigo(lider: Cliente, jogador: string) {
@@ -945,6 +968,58 @@ describe("SALA-09 reatribuir um assento", () => {
 		const devolta = await conectar(idSala);
 		await visaoDe(devolta);
 		devolta.enviar({ tipo: "RECONECTAR", token });
+		expect((await visaoDe(devolta)).eu).toBe(deAna);
+	});
+
+	it("APR-09: nas apostas o link não abre, e continua valendo para depois", async () => {
+		const partida = await nasApostas();
+		const { idSala, enzo, ana, tokens, deAna } = partida;
+		const codigo = await pedirCodigo(enzo, deAna);
+
+		const curioso = await abrirLink(idSala, codigo);
+
+		expect(await curioso.proxima()).toEqual(erro("LINK_BLOQUEADO"));
+		curioso.socket.close();
+		// Quem tem o assento não perde nada, nem o token.
+		ana.enviar({ tipo: "RECONECTAR", token: tokens.ana });
+		expect((await visaoDe(ana)).eu).toBe(deAna);
+
+		await fecharApostas(partida);
+		const novo = await abrirLink(idSala, codigo);
+		await sessaoDe(novo);
+		expect((await visaoDe(novo)).eu).toBe(deAna);
+	});
+
+	it("APR-09: nas compras o link não abre, nem para o assento do líder", async () => {
+		const idSala = await criarSala();
+		const { enzo } = await partidaComDois(idSala, ["carta-aberta"]);
+		const { fase, jogadores } = await visaoDe(enzo);
+		expect(fase).toBe("COMPRAS");
+		expect(jogadores).toHaveLength(2);
+
+		for (const { id } of jogadores) {
+			const codigo = await pedirCodigo(enzo, id);
+			const curioso = await abrirLink(idSala, codigo);
+			expect(await curioso.proxima()).toEqual(erro("LINK_BLOQUEADO"));
+		}
+	});
+
+	it("se a resposta se perde e a rodada seguinte começa, o aparelho que já usou o link fica com o assento", async () => {
+		const { idSala, enzo, ana, deEnzo, deAna } = await preparar();
+		const codigo = await pedirCodigo(enzo, deAna);
+		const criado = crypto.randomUUID();
+		const caiu = await abrirLink(idSala, codigo, undefined, criado);
+		await sessaoDe(caiu);
+		await visaoDe(caiu);
+		await visaoDe(ana);
+		enzo.comando(6, { tipo: "INICIAR_RODADA_REAL" });
+		expect((await visaoDe(enzo)).fase).toBe("RODADA_REAL");
+		enzo.comando(7, { tipo: "DECLARAR_VENCEDORES", vencedores: [deEnzo] });
+		expect((await visaoDe(enzo)).fase).toBe("APOSTAS");
+
+		const devolta = await abrirLink(idSala, codigo, undefined, criado);
+
+		expect(await sessaoDe(devolta)).toBe(criado);
 		expect((await visaoDe(devolta)).eu).toBe(deAna);
 	});
 
@@ -1086,7 +1161,7 @@ describe("SALA-09 reatribuir um assento", () => {
 		expect(gravado).not.toContain(primeiro);
 		expect(gravado).not.toContain(segundo);
 
-		enzo.comando(4, { tipo: "REMOVER_JOGADOR", jogador: deAna });
+		enzo.comando(6, { tipo: "REMOVER_JOGADOR", jogador: deAna });
 		await visaoDe(enzo);
 		const tarde = await abrirLink(idSala, segundo);
 		expect(await tarde.proxima()).toEqual(erro("CODIGO_INVALIDO"));

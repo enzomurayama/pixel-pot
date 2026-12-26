@@ -161,6 +161,10 @@ function pedidoDeReatribuir(
 					aparelho, com o mesmo saldo. O aparelho antigo só sai quando o link
 					for aberto.
 				</p>
+				<p>
+					Durante as compras e as apostas, ele não abre: espera as apostas da
+					rodada fecharem.
+				</p>
 				<p>Um link novo anula o anterior. Nenhum saldo muda.</p>
 			</>
 		),

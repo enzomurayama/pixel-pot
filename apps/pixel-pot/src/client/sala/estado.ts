@@ -35,6 +35,8 @@ export type EstadoSala = {
 	 */
 	aguardandoAssento: boolean;
 	visaoDeVisitante: VisaoJogador | null;
+	/** O link do assento espera as apostas fecharem para abrir (SALA-09). */
+	linkBloqueado: boolean;
 	/** O código que o líder pediu para um assento, à vista só dele (SALA-09). */
 	codigoDoAssento: { jogador: IdJogador; codigo: string } | null;
 };
@@ -62,6 +64,7 @@ export function estadoInicialSala(idSala: string): EstadoSala {
 		pendente: null,
 		aguardandoAssento: false,
 		visaoDeVisitante: null,
+		linkBloqueado: false,
 		codigoDoAssento: null,
 	};
 }
@@ -73,6 +76,7 @@ export function abriu(estado: EstadoSala, pedeAssento: boolean): EstadoSala {
 		conexao: "aberta",
 		aguardandoAssento: pedeAssento,
 		visaoDeVisitante: null,
+		linkBloqueado: false,
 		desvioMedido: false,
 	};
 }
@@ -167,6 +171,11 @@ export function receber(
 			return { ...mostrar(estado, mensagem.visao), ...relogio };
 		}
 		case "ERRO":
+			if (mensagem.erro === "LINK_BLOQUEADO") {
+				const { aguardandoAssento, visaoDeVisitante, visao } = estado;
+				const vista = aguardandoAssento ? (visaoDeVisitante ?? visao) : visao;
+				return { ...mostrar(estado, vista), linkBloqueado: true };
+			}
 			// O token ou o código não vale mais: a pessoa segue como visitante.
 			if (
 				estado.aguardandoAssento &&

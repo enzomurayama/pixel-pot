@@ -3,6 +3,7 @@ import {
 	CODIGO_FECHAMENTO,
 	type CodigoErro,
 	type Comando,
+	comprasEmSigilo,
 	type Estado,
 	esquemaEstado,
 	esquemaMensagemCliente,
@@ -281,7 +282,9 @@ export class Sala extends Server {
 	/**
 	 * SALA-09: o aparelho do link fica com o assento, na sessão que ele criou. O
 	 * antigo o perde na hora, mesmo conectado, e vira visitante. Um aparelho que
-	 * já tem outro assento na sala não gasta o link, senão perderia o dele.
+	 * já tem outro assento na sala não gasta o link, senão perderia o dele. Com
+	 * as compras em sigilo, o link espera: aberto pelo líder, que o gerou, ele
+	 * mostraria a compra do dono do assento (APR-09).
 	 * Devolve o motivo da recusa, ou null.
 	 */
 	async #abrirLink(
@@ -299,6 +302,9 @@ export class Sala extends Server {
 		}
 		if (atual !== null && atual !== idJogador) {
 			return "APARELHO_COM_ASSENTO";
+		}
+		if (repetido === null && comprasEmSigilo(estado.fase)) {
+			return "LINK_BLOQUEADO";
 		}
 		if (repetido === null) {
 			this.persistencia.trocarSessao({ token, idJogador });

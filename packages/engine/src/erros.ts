@@ -71,4 +71,6 @@ export type CodigoErro =
 	/** Do servidor: o link de reatribuição já foi usado ou anulado (SALA-09). */
 	| "CODIGO_INVALIDO"
 	/** Do servidor: o aparelho que abriu o link já tem outro assento na sala. */
-	| "APARELHO_COM_ASSENTO";
+	| "APARELHO_COM_ASSENTO"
+	/** Do servidor: o link vale, mas não abre antes da revelação (SALA-09). */
+	| "LINK_BLOQUEADO";

@@ -111,7 +111,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | **Sala e lobby** | | | | |
 | `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07, VIS-07 |
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
-| `RECONECTAR(token, link)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer | Não | SALA-08, SALA-09 |
+| `RECONECTAR(token, link)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer; o link, fora de `COMPRAS` e `APOSTAS` | Não | SALA-08, SALA-09 |
 | `SAIR_DA_SALA` | Jogador sentado, também o líder ou um eliminado | Qualquer | Sim | SALA-16 |
 | `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
 | `COMECAR_JOGO` | Líder | `LOBBY` | Sim, com o resumo dos aprimoramentos ativos | SALA-11, CONF-02 |
@@ -164,6 +164,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - O link não expira com o tempo. Um link novo para o mesmo assento anula o anterior.
   - Vale para qualquer assento, também o de um eliminado e o do próprio líder. Por isso o líder tem os controles, com a saída da sala dentro deles (SALA-16), mesmo sozinho na sala.
   - Um aparelho que já tem **outro** assento na sala não pode usar o link: é recusado, fica com o assento que tem, e o link continua valendo.
+  - Durante as fases de **compras e de apostas**, o link **não abre**: é recusado, continua valendo, e quem o abriu entra quando as apostas fecharem. Sem isso, o líder abriria o link de um jogador em outro navegador e veria a compra secreta dele (APR-09). Vale para qualquer assento e também com os aprimoramentos desligados. O token do próprio aparelho (SALA-08) funciona em qualquer fase. **[Decidido]** (dono, 26/12/2026)
 - **SALA-10** Ao criar a sala, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
 - **SALA-11** O líder só pode começar o jogo com pelo menos **2 jogadores conectados**. **[Decidido]**
 - **SALA-12** O ID da sala no link de convite é **aleatório e longo**, impossível de adivinhar. **[Decidido]**

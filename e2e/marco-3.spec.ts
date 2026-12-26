@@ -261,7 +261,17 @@ test("Marco 3: uma votação em que todos votam tira o alvo da rodada, e outra f
 
 		const novo = await aparelho(browser);
 		await novo.goto(link);
-		// O que já foi lido fica no aparelho antigo.
+		// APR-09: com as compras em sigilo, o link espera, e o assento é do antigo.
+		await expect(novo.getByText("Seu assento está guardado")).toBeVisible();
+		await semRolagem(novo);
+		await expect(seuLugar(antigo)).toBeVisible();
+		await jogar(
+			rico,
+			await abrirAcao(rico, "Passar", "Passar a vez?"),
+			"Passar",
+		);
+		// As apostas fecharam: ele entra sozinho, e o que já foi lido fica no
+		// aparelho antigo.
 		await lerFim([novo], 1);
 		await expect(seuLugar(novo)).toContainText("Ana");
 		await expect(seuLugar(novo)).toContainText(`saldo${saldo}`);
