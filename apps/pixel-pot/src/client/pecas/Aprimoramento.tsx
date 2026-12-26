@@ -2,6 +2,7 @@ import type { Aprimoramento } from "@pixel-pot/engine";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils.ts";
 import { iconeDe, precoPorExtenso } from "./aprimoramentos.ts";
+import { Rolagem } from "./Dialogo.tsx";
 import { Moldura } from "./Moldura.tsx";
 import { Sprite } from "./Sprite.tsx";
 
@@ -90,23 +91,31 @@ export function ListaDeCartas({
 	);
 }
 
-/** Só o ícone e o nome de cada um: o resumo de uma lista, num modal. */
+/** O ícone, o nome e o que faz cada um: o resumo de uma lista, num modal. */
 export function ListaDeAprimoramentos({
 	aprimoramentos,
 }: {
 	aprimoramentos: readonly Aprimoramento[];
 }) {
 	return (
-		<ul
-			aria-label="Aprimoramentos ligados"
-			className="flex flex-wrap justify-center gap-x-3 gap-y-2 text-legenda leading-none"
+		<Rolagem
+			rotulo="O que cada aprimoramento faz"
+			className="max-h-[calc(100dvh-var(--spacing)*128)] min-h-24 deitado:max-h-[calc(100dvh-var(--spacing)*72)]"
 		>
-			{aprimoramentos.map((aprimoramento) => (
-				<li key={aprimoramento.id} className="flex items-center gap-1">
-					<IconeDoAprimoramento id={aprimoramento.id} className="sombra" />
-					{aprimoramento.nome}
-				</li>
-			))}
-		</ul>
+			<ul
+				aria-label="Aprimoramentos ligados"
+				className="grid gap-2 text-wrap text-left text-legenda leading-tight deitado:grid-cols-2"
+			>
+				{aprimoramentos.map(({ id, nome, descricao }) => (
+					<li key={id} className="flex items-start gap-2">
+						<IconeDoAprimoramento id={id} className="sombra" />
+						<div className="min-w-0">
+							<p className="text-ouro-claro">{nome}</p>
+							<p>{descricao}</p>
+						</div>
+					</li>
+				))}
+			</ul>
+		</Rolagem>
 	);
 }

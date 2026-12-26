@@ -10,7 +10,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import { IconeDoAprimoramento } from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
-import { Dialogo } from "../pecas/Dialogo.tsx";
+import { Dialogo, Rolagem } from "../pecas/Dialogo.tsx";
 import { Moldura } from "../pecas/Moldura.tsx";
 import {
 	aprimoramentoDe,
@@ -19,6 +19,7 @@ import {
 	naoValeu,
 	nomeDoAprimoramento,
 	pagosPelosEfeitos,
+	porAprimoramento,
 	quemContraQuem,
 	quemCumpre,
 	quemEstaNaPartida,
@@ -56,11 +57,9 @@ export function BotaoDasCompras({
 			{(aberto || !lido) && (
 				<Dialogo titulo="Compras da rodada" aoFechar={fechar}>
 					{/* Só o meio rola, e o botão fica sempre à vista. */}
-					<section
-						aria-label="O que cada um comprou"
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: rola pelo teclado
-						tabIndex={0}
-						className="contorno-de-foco flex max-h-[calc(100dvh-var(--spacing)*44)] flex-col gap-3 overflow-y-auto overscroll-contain deitado:max-h-[calc(100dvh-var(--spacing)*34)]"
+					<Rolagem
+						rotulo="O que cada um comprou"
+						className="flex max-h-[calc(100dvh-var(--spacing)*44)] flex-col gap-3 deitado:max-h-[calc(100dvh-var(--spacing)*36)]"
 					>
 						{mesa.efeitosACumprir.length > 0 && (
 							<>
@@ -87,7 +86,7 @@ export function BotaoDasCompras({
 								compras={outras}
 							/>
 						)}
-					</section>
+					</Rolagem>
 					<Botao cor="azul" onClick={fechar}>
 						Continuar
 					</Botao>
@@ -118,19 +117,27 @@ function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
 	);
 }
 
-/** Os mesmos efeitos, numa linha cada um, no modal do líder (APR-15). */
+/** Os mesmos efeitos, em letra menor, no modal do líder (APR-15). */
 export function EfeitosEmLista({ visao, mesa }: DaMesa) {
 	return (
-		<ListaDeCompras
-			visao={visao}
-			mesa={mesa}
-			rotulo="Efeitos a cumprir"
-			compras={mesa.efeitosACumprir}
-		/>
+		<Rolagem
+			rotulo="O que cumprir antes de iniciar"
+			className="max-h-[calc(100dvh-var(--spacing)*92)] min-h-24 deitado:max-h-[calc(100dvh-var(--spacing)*64)]"
+		>
+			<ListaDeCompras
+				visao={visao}
+				mesa={mesa}
+				rotulo="Efeitos a cumprir"
+				compras={mesa.efeitosACumprir}
+			/>
+		</Rolagem>
 	);
 }
 
-/** Cada compra numa linha: o ícone, o nome, quem comprou e contra quem. */
+/**
+ * Cada aprimoramento comprado, com o ícone, o nome, quem comprou, contra quem e
+ * o que ele faz. Os compradores do mesmo ficam juntos, uma linha cada um.
+ */
 export function ListaDeCompras({
 	visao,
 	mesa,
@@ -145,42 +152,69 @@ export function ListaDeCompras({
 	naPartida?: readonly IdJogador[];
 	className?: string;
 }) {
+	const linha = (compra: CompraRevelada | EfeitoACumprir) => (
+		<LinhaDaCompra
+			key={`${compra.alvo} ${"comprador" in compra ? compra.comprador : compra.compradores}`}
+			visao={visao}
+			mesa={mesa}
+			compra={compra}
+			naPartida={naPartida}
+		/>
+	);
 	return (
 		<ul
 			aria-label={rotulo}
 			className={cn(
-				"grid gap-2 text-left text-legenda leading-tight deitado:grid-cols-2",
+				"grid gap-2 text-wrap text-left text-legenda leading-tight deitado:grid-cols-2",
 				className,
 			)}
 		>
-			{compras.map((compra) => {
-				const { aprimoramento, alvo } = compra;
-				const revelada = "comprador" in compra;
-				const compradores = revelada ? [compra.comprador] : compra.compradores;
-				const problema = revelada ? naoValeu(compra.situacao) : null;
-				const cumpre = revelada
-					? ""
-					: quemCumpre(visao, mesa, compra, naPartida);
+			{porAprimoramento(compras).map((iguais) => {
+				const { aprimoramento } = iguais[0];
 				return (
-					<li
-						key={`${aprimoramento} ${alvo} ${compradores}`}
-						className="flex items-start gap-2"
-					>
+					<li key={aprimoramento} className="flex items-start gap-2">
 						<IconeDoAprimoramento id={aprimoramento} className="sombra" />
-						<span className="min-w-0">
-							<span className="text-ouro-claro">
-								{nomeDoAprimoramento(aprimoramento)}:
-							</span>{" "}
-							{quemContraQuem(visao, mesa, compradores, alvo)}
-							{problema && (
-								<span className="text-marfim-sombra"> ({problema})</span>
+						<div className="min-w-0">
+							<p>
+								<span className="text-ouro-claro">
+									{nomeDoAprimoramento(aprimoramento)}:
+								</span>{" "}
+								{iguais.length === 1 && linha(iguais[0])}
+							</p>
+							{iguais.length > 1 && (
+								<div className="flex flex-col *:block">{iguais.map(linha)}</div>
 							)}
-							{cumpre && `. ${cumpre}`}
-						</span>
+							<p className="text-marfim-sombra">
+								{aprimoramentoDe(aprimoramento)?.descricao}
+							</p>
+						</div>
 					</li>
 				);
 			})}
 		</ul>
+	);
+}
+
+/** Quem comprou, contra quem e, se não foi como o previsto, o que houve. */
+function LinhaDaCompra({
+	visao,
+	mesa,
+	compra,
+	naPartida,
+}: DaMesa & {
+	compra: CompraRevelada | EfeitoACumprir;
+	naPartida: readonly IdJogador[];
+}) {
+	const revelada = "comprador" in compra;
+	const compradores = revelada ? [compra.comprador] : compra.compradores;
+	const problema = revelada ? naoValeu(compra.situacao) : null;
+	const cumpre = revelada ? "" : quemCumpre(visao, mesa, compra, naPartida);
+	return (
+		<span>
+			{quemContraQuem(visao, mesa, compradores, compra.alvo)}
+			{problema && <span className="text-marfim-sombra"> ({problema})</span>}
+			{cumpre && `. ${cumpre}`}
+		</span>
 	);
 }
 

@@ -18,7 +18,7 @@ import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
 import { Contador } from "./Contador.tsx";
-import { minhaEscolha, quemFalta } from "./compras.ts";
+import { aprimoramentoDe, minhaEscolha, quemFalta } from "./compras.ts";
 import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { jogadorDe, nomes } from "./resultado.ts";
@@ -64,10 +64,17 @@ export function Compras({
 				}
 			>
 				{previa === null ? (
-					<p>
-						{minhaEscolha(visao, mesa, compras)}{" "}
-						{quemFalta(visao, mesa, compras)}
-					</p>
+					<div>
+						<p>
+							{minhaEscolha(visao, mesa, compras)}{" "}
+							{quemFalta(visao, mesa, compras)}
+						</p>
+						{mesa.minhaCompra && (
+							<p className="text-legenda text-marfim-sombra">
+								{aprimoramentoDe(mesa.minhaCompra.aprimoramento)?.descricao}
+							</p>
+						)}
+					</div>
 				) : (
 					<div className="flex gap-3">
 						<Botao

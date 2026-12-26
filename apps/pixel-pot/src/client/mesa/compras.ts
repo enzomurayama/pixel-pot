@@ -30,6 +30,25 @@ export function nomeDoAprimoramento(id: string): string {
 	return aprimoramentoDe(id)?.nome ?? "Aprimoramento";
 }
 
+/**
+ * As compras seguidas do mesmo aprimoramento, juntas: a descrição dele aparece
+ * uma vez só. Elas chegam na ordem do catálogo, e as iguais, lado a lado.
+ */
+export function porAprimoramento<T extends { aprimoramento: string }>(
+	compras: readonly T[],
+): [T, ...T[]][] {
+	const grupos: [T, ...T[]][] = [];
+	for (const compra of compras) {
+		const ultimo = grupos.at(-1);
+		if (ultimo?.[0].aprimoramento === compra.aprimoramento) {
+			ultimo.push(compra);
+		} else {
+			grupos.push([compra]);
+		}
+	}
+	return grupos;
+}
+
 /** "Ana", "Ana e você" ou "Ana contra Beto". */
 export function quemContraQuem(
 	visao: Quem,

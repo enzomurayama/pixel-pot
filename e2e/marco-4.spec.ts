@@ -14,6 +14,14 @@ import {
 	test,
 } from "./ajuda.ts";
 
+/** O que cada aprimoramento faz, que aparece junto do nome dele (APR-19). */
+const DESCRICAO = {
+	seguro: "Se você perder a rodada, recupera 20% do que pôs no pote.",
+	descarte: "Você descarta até 2 cartas da mão e compra o mesmo número.",
+	carta:
+		"O jogador escolhido joga a rodada real com uma carta da mão, à escolha dele, virada para cima.",
+};
+
 test("PERS-01: o líder liga e desliga aprimoramentos, os preços seguem o valor mínimo, e o modal de começar mostra os ativos", async ({
 	browser,
 }) => {
@@ -70,7 +78,10 @@ test("PERS-01: o líder liga e desliga aprimoramentos, os preços seguem o valor
 		modal
 			.getByRole("list", { name: "Aprimoramentos ligados" })
 			.getByRole("listitem"),
-	).toHaveText(["Seguro", "Descarte e compra"]);
+	).toHaveText([
+		`Seguro${DESCRICAO.seguro}`,
+		`Descarte e compra${DESCRICAO.descarte}`,
+	]);
 });
 
 /** Escolhe um aprimoramento na loja e devolve o modal de confirmação. */
@@ -116,6 +127,8 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 	await expect(ana.locator("main")).toContainText(
 		"Você comprou Carta aberta contra Beto.",
 	);
+	await expect(ana.locator("main")).toContainText(DESCRICAO.carta);
+	await semRolagem(ana);
 	await expect(seuLugar(ana)).toContainText("475");
 	await expect(doBeto).toBeVisible();
 	await confirmar(doBeto, "Comprar");
@@ -163,9 +176,10 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 		await expect(banners.getByRole("listitem")).toHaveCount(1);
 		await expect(banners).toContainText("Carta aberta");
 		await expect(banners).toContainText(efeito);
+		await expect(banners).toContainText(DESCRICAO.carta);
 		await expect(
 			revelacao.getByRole("list", { name: "Outras compras" }),
-		).toHaveText(seguro);
+		).toHaveText(`${seguro}${DESCRICAO.seguro}`);
 		await semRolagemLateral(pagina);
 		await revelacao.getByRole("button", { name: "Continuar" }).click();
 		await expect(revelacao).toHaveCount(0);
@@ -190,7 +204,7 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 	);
 	await expect(
 		iniciar.getByRole("list", { name: "Efeitos a cumprir" }),
-	).toHaveText("Carta aberta: Ana contra Beto");
+	).toHaveText(`Carta aberta: Ana contra Beto${DESCRICAO.carta}`);
 	await confirmar(iniciar, "Iniciar");
 	await expect(
 		enzo.getByRole("button", { name: "Declarar vencedor" }),
@@ -206,19 +220,22 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 		[ana, "Você contra Beto", "Seguro: Beto"],
 		[beto, "Ana contra você", "Seguro: Você"],
 	] as const) {
-		await pagina
-			.getByRole("dialog", { name: "Fim da rodada 1" })
-			.getByRole("button", { name: "Continuar" })
-			.click();
+		const fim = pagina.getByRole("dialog", { name: "Fim da rodada 1" });
+		await expect(
+			fim.getByRole("list", { name: "Compras da rodada" }),
+		).toHaveText(
+			`${seguro}${DESCRICAO.seguro}Carta aberta: ${carta}${DESCRICAO.carta}`,
+		);
+		await fim.getByRole("button", { name: "Continuar" }).click();
 		await pagina.getByRole("button", { name: "Histórico" }).click();
 		const rodada = pagina
 			.getByRole("dialog", { name: "Histórico" })
 			.getByRole("region", { name: "Rodada 1" });
 		await expect(
 			rodada.getByRole("list", { name: "Efeitos com as cartas" }),
-		).toHaveText(`Carta aberta: ${carta}`);
+		).toHaveText(`Carta aberta: ${carta}${DESCRICAO.carta}`);
 		await expect(rodada.getByRole("list", { name: "Compras" })).toHaveText(
-			seguro,
+			`${seguro}${DESCRICAO.seguro}`,
 		);
 		await expect(rodada).toContainText("Ninguém apostou além do ante de 10.");
 		await semRolagemLateral(pagina);
