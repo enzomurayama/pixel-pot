@@ -1,6 +1,6 @@
 # Guia visual do Pixel Pot
 
-**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). No protótipo visual (E-06, concluído em 24/12/2026), o dono escolheu a paleta **AAP-64** e a fonte **Jersey 10** e tomou as decisões da [seção 8](#8-decisões-do-protótipo-visual-e-06), que valem sobre o resto deste guia onde os dois divergirem. Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). O app de verdade usa cores provisórias no `tema.css` até a E-13 aplicar as finais (VIS-04).
+**Estado:** aprovado pelo dono em 23/12/2026 como ponto de partida (E-05). No protótipo visual (E-06, concluído em 24/12/2026), o dono escolheu a paleta **AAP-64** e a fonte **Jersey 10** e tomou as decisões da [seção 8](#8-decisões-do-protótipo-visual-e-06), que valem sobre o resto deste guia onde os dois divergirem. Nada aqui é definitivo: ajustes visuais e decisões de design podem mudar a qualquer momento, com o aval do dono (VIS-06). As cores e a fonte finais estão no `tema.css` desde a E-13 (VIS-04).
 
 Este guia fixa um só padrão para toda a arte e todas as telas: referências, paleta e fonte, a grade dos sprites, o layout da mesa, as regras de estilo e as decisões do protótipo. As regras citadas pelos IDs estão na [especificação](especificacao-projeto.md), seção 11.
 
@@ -21,7 +21,7 @@ Servem para estudar soluções, não para copiar: nenhum sprite, carta, tela ou 
 
 ## 2. Paleta
 
-**Escolhida: a [AAP-64](https://lospec.com/palette-list/aap-64)** (Adigun A. Polack, 64 cores), pelo dono, em 24/12/2026. Nenhuma das três candidatas abaixo agradou: o dono pediu outras opções, mais vivas e já usadas em jogos, e escolheu a AAP-64 entre elas. As rampas por material (feltro, mogno, ouro, couro, cinza, marfim) e as 10 cores de ficha estão no `tema.css` da branch `prototype/visual`, e entram no app na E-13. Há duas cores fora da AAP-64, aceitas pelo dono (seção 8): o brilho do tapete de fundo, `#4a3a5e`, porque a paleta não tem um roxo tão perto do fundo, e o risco do nome eliminado, `#a8a294`, porque ela não tem um cinza neutro (os cinzas dela puxam para o azul).
+**Escolhida: a [AAP-64](https://lospec.com/palette-list/aap-64)** (Adigun A. Polack, 64 cores), pelo dono, em 24/12/2026. Nenhuma das três candidatas abaixo agradou: o dono pediu outras opções, mais vivas e já usadas em jogos, e escolheu a AAP-64 entre elas. As rampas por material (feltro, mogno, ouro, couro, cinza, marfim) e as 10 cores de ficha estão no `tema.css` do app. Há duas cores fora da AAP-64, aceitas pelo dono (seção 8): o brilho do tapete de fundo, `#4a3a5e`, porque a paleta não tem um roxo tão perto do fundo, e o risco do nome eliminado, `#a8a294`, porque ela não tem um cinza neutro (os cinzas dela puxam para o azul).
 
 ### Candidatas da E-05 (recusadas)
 
