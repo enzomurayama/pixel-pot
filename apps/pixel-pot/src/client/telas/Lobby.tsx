@@ -308,7 +308,8 @@ function TrocarApelido({
 
 /**
  * SALA-02: o apelido, de 1 a 12 caracteres. O campo avisa e não envia um
- * apelido longo demais, em vez de cortá-lo; o servidor é quem valida.
+ * apelido longo demais ou com algo invisível, em vez de mudá-lo; o servidor é
+ * quem valida.
  */
 function FormularioApelido({
 	rotulo,
@@ -329,7 +330,8 @@ function FormularioApelido({
 	const id = useId();
 	const [apelido, setApelido] = useState(inicial);
 	const pronto = apelido.trim().normalize("NFC");
-	const longo = pronto !== "" && !apelidoValido(pronto);
+	const invalido = pronto !== "" && !apelidoValido(pronto);
+	const longo = Array.from(pronto).length > TAMANHO_MAXIMO_APELIDO;
 
 	function enviar(evento: FormEvent) {
 		evento.preventDefault();
@@ -343,7 +345,7 @@ function FormularioApelido({
 				id={id}
 				className="campo"
 				autoComplete="nickname"
-				aria-invalid={longo}
+				aria-invalid={invalido}
 				aria-describedby={`${id}-ajuda`}
 				value={apelido}
 				onChange={({ target }) => setApelido(target.value)}
@@ -352,13 +354,15 @@ function FormularioApelido({
 				id={`${id}-ajuda`}
 				aria-live="polite"
 				className={
-					longo
+					invalido
 						? "text-legenda text-ouro-claro"
 						: "text-legenda text-marfim-sombra"
 				}
 			>
-				{longo
-					? `Longo demais: use até ${TAMANHO_MAXIMO_APELIDO} caracteres.`
+				{invalido
+					? longo
+						? `Longo demais: use até ${TAMANHO_MAXIMO_APELIDO} caracteres.`
+						: "Tem um caractere invisível: apague tudo e digite de novo."
 					: `Até ${TAMANHO_MAXIMO_APELIDO} caracteres`}
 			</p>
 			<div className={aoVoltar ? "grid grid-cols-2 gap-3" : "flex flex-col"}>
@@ -370,7 +374,7 @@ function FormularioApelido({
 				<Botao
 					type="submit"
 					cor="azul"
-					disabled={bloqueado || pronto === "" || longo}
+					disabled={bloqueado || pronto === "" || invalido}
 				>
 					{botao}
 				</Botao>

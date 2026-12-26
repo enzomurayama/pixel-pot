@@ -20,27 +20,57 @@ function normalizar(apelido: string): string {
 	return apelido.normalize("NFC");
 }
 
-/** SALA-02: de 1 a 12 caracteres, sem espaços no começo nem no fim. */
+/**
+ * O que ocupa um caractere e não aparece na tela: controles, quebras de linha,
+ * marcas de direção, espaços sem largura e os dois sinais vazios, do coreano
+ * e do braille.
+ */
+const INVISIVEL =
+	/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u;
+const INVISIVEIS = new RegExp(INVISIVEL, "gu");
+
+/** Um emoji com o que o completa: o tom de pele, a variação e a junção. */
+const EMOJI =
+	/\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f|\u200d)*/gu;
+
+/**
+ * SALA-02: de 1 a 12 caracteres, sem espaços no começo nem no fim, e sem
+ * caracteres invisíveis, a não ser os que fazem parte de um emoji.
+ */
 export function apelidoValido(apelido: string): boolean {
 	const tamanho = Array.from(apelido).length;
 	return (
 		tamanho >= 1 &&
 		tamanho <= TAMANHO_MAXIMO_APELIDO &&
-		apelido.trim() === apelido
+		apelido.trim() === apelido &&
+		!INVISIVEL.test(apelido.replace(EMOJI, ""))
 	);
 }
 
-/** SALA-02: único na sala, sem diferenciar maiúsculas de minúsculas. */
+/**
+ * O que se vê de um apelido, para comparar dois: sem os invisíveis e com os
+ * espaços seguidos como um só, que é como a tela os mostra.
+ */
+function naTela(apelido: string): string {
+	return normalizar(apelido)
+		.replace(INVISIVEIS, "")
+		.replace(/\s+/gu, " ")
+		.toLowerCase();
+}
+
+/**
+ * SALA-02: único na sala, sem diferenciar maiúsculas de minúsculas nem o que
+ * a tela não mostra.
+ */
 function apelidoEmUso(
 	estado: Estado,
 	apelido: string,
 	ignorar?: IdJogador,
 ): boolean {
-	const procurado = normalizar(apelido).toLowerCase();
+	const procurado = naTela(apelido);
 	return estado.jogadores.some(
 		(jogador) =>
-			jogador.id !== ignorar &&
-			normalizar(jogador.apelido).toLowerCase() === procurado,
+			jogador.id !== ignorar && naTela(jogador.apelido) === procurado,
 	);
 }
 

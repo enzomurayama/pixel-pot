@@ -150,7 +150,8 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **SALA-01** Um jogador cria a sala, vira o líder e recebe um **link de convite** para enviar aos outros. **[Decidido]**
 - **SALA-02** Quem abre o link entra **naquela sala**, informando só um apelido, sem login. **[Decidido]**
   - O apelido tem de 1 a 12 caracteres, sem espaços no começo e no fim. (Era de 16; o dono baixou para 12 no protótipo visual em 24/12/2026, para o nome caber na mesa.)
-  - É único na sala, sem diferenciar maiúsculas de minúsculas: se "Enzo" já está sentado, "enzo" é recusado.
+  - Não tem caracteres invisíveis, a não ser os que fazem parte de um emoji. **[Decidido]** (dono, 26/12/2026, depois da revisão do projeto)
+  - É único na sala, sem diferenciar maiúsculas de minúsculas: se "Enzo" já está sentado, "enzo" é recusado. Dois apelidos que só diferem em algo que a tela não mostra, como um espaço a mais no meio, também contam como iguais.
   - Pode ser trocado no lobby (`TROCAR_APELIDO`), mas não durante a partida. **[Decidido]**
 - **SALA-03** A sala aceita de **2 a 10 jogadores**. **[Decidido]**
 - **SALA-04** Ao criar a sala, o líder define o **saldo inicial** de cada jogador (faixa e padrão em SALA-15). **[Decidido]**
