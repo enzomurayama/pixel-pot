@@ -73,6 +73,51 @@ describe("SALA-02 entrar só com um apelido", () => {
 		expect(resultado).toEqual({ ok: false, erro: "APELIDO_INVALIDO" });
 	});
 
+	it.each([
+		["só com um caractere invisível", "\u200b"],
+		["com um invisível no fim", "Enzo\u200b"],
+		["com um invisível no meio", "En\u00adzo"],
+		["que inverte o texto", "\u202eoznE"],
+		["com quebra de linha", "En\nzo"],
+		["com o espaço vazio do braille", "\u2800"],
+		["com o espaço vazio do coreano", "\u3164"],
+		["com meio par de um emoji", "\ud83d"],
+		["com uma variação depois de uma letra", "Enzo\ufe0f"],
+		["com texto escondido numa bandeira", "\u{1f3f4}\u{e0061}\u{e007f}"],
+	])("recusa o apelido %s", (_caso, apelido) => {
+		const resultado = entrar(salaCom(), "j1", apelido);
+
+		expect(resultado).toEqual({ ok: false, erro: "APELIDO_INVALIDO" });
+	});
+
+	it.each([
+		["com variação de cor", "Ana \u2764\ufe0f"],
+		["com tom de pele", "Ana \u{1f44d}\u{1f3fd}"],
+		["composto", "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}"],
+		["de tecla", "Ana 1\ufe0f\u20e3"],
+		["em forma de texto", "Ana \u2764\ufe0e"],
+		[
+			"de bandeira do Reino Unido",
+			"\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}",
+		],
+	])("aceita um emoji %s", (_caso, apelido) => {
+		const resultado = entrar(salaCom(), "j1", apelido);
+
+		expect(resultado.ok && resultado.estado.jogadores[0]?.apelido).toBe(
+			apelido,
+		);
+	});
+
+	it.each([
+		["um emoji com e sem variação de cor", "Ana \u2764", "Ana \u2764\ufe0f"],
+		["um espaço e dois", "Ana Lu", "Ana  Lu"],
+		["um espaço comum e um que não quebra", "Ana Lu", "Ana\u00a0Lu"],
+	])("recusa apelidos iguais na tela: %s", (_caso, primeiro, segundo) => {
+		const resultado = entrar(salaCom(primeiro), "j2", segundo);
+
+		expect(resultado).toEqual({ ok: false, erro: "APELIDO_EM_USO" });
+	});
+
 	it("aceita espaços no meio do apelido", () => {
 		const resultado = entrar(salaCom(), "j1", "Ana Lu");
 

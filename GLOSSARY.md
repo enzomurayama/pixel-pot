@@ -20,7 +20,7 @@ O **Líder** depois de **Eliminado**: não aposta, mas mantém os controles da *
 _Evite_: mesa
 
 **Espectador**:
-**Jogador** **Eliminado** que não é o **Líder**: continua na **Sala**, vê a **Mesa** e não tem comandos (ELI-05).
+**Jogador** **Eliminado** que não é o **Líder**: continua na **Sala** e vê a **Mesa**, sem comandos além de **Sair da sala** e de assumir a liderança quando ela fica livre (ELI-05).
 
 **Visitante**:
 Quem abriu o link da **Sala** e ainda não tem **Assento**. Não faz nada além de entrar na sala; durante a **Partida**, não vê a **Mesa**. Diferente do **Espectador**, que é um jogador eliminado (ELI-05).

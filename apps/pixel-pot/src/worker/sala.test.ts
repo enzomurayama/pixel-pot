@@ -19,11 +19,12 @@ import {
 	proximoPrazo,
 	VERSAO_ESQUEMA,
 	VERSAO_PROTOCOLO,
+	VISITANTES_DEMAIS,
 } from "@pixel-pot/engine";
 import { getServerByName } from "partyserver";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Limpeza } from "./persistencia.ts";
-import type { Sala } from "./sala.ts";
+import { MAXIMO_VISITANTES, type Sala } from "./sala.ts";
 
 const BASE = "http://localhost";
 
@@ -1089,6 +1090,77 @@ describe("SALA-09 reatribuir um assento", () => {
 		await visaoDe(enzo);
 		const tarde = await abrirLink(idSala, segundo);
 		expect(await tarde.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+	});
+});
+
+describe("Limites contra o abuso de uma sala", () => {
+	it("visitantes demais: sai um visitante, nunca quem tem assento nem quem chega", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const fechados: number[] = [];
+		const visitantes: Cliente[] = [];
+		for (let i = 0; i < MAXIMO_VISITANTES; i++) {
+			const visitante = await conectar(idSala);
+			visitante.fechamento.then((codigo) => fechados.push(codigo));
+			visitantes.push(visitante);
+		}
+		expect(fechados).toEqual([]);
+
+		// Com a sala cheia de visitantes, quem tem assento ainda volta a ele.
+		const volta = await conectar(idSala);
+		await visaoDe(volta);
+		await Promise.race(visitantes.map(({ fechamento }) => fechamento));
+		volta.enviar({ tipo: "RECONECTAR", token });
+
+		expect((await visaoDe(volta)).eu).not.toBeNull();
+		expect(fechados).toEqual([VISITANTES_DEMAIS]);
+		enzo.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zo" });
+		expect((await visaoDe(enzo)).jogadores[0]?.apelido).toBe("Zo");
+	});
+
+	it("visitantes demais: sai o mais antigo, seja qual for o id que o cliente escolheu", async () => {
+		const idSala = await criarSala();
+		const fechados: string[] = [];
+		const abrir = async (nome: string, id: string) => {
+			const cliente = await conectar(
+				idSala,
+				`?v=${VERSAO_PROTOCOLO}&_pk=${id}`,
+			);
+			cliente.fechamento.then(() => fechados.push(nome));
+			await visaoDe(cliente);
+			return cliente;
+		};
+		// O id imita a etiqueta da abertura, com um horário no futuro.
+		const falso = await abrir("falso", "aberta:99999999999999");
+		await scheduler.wait(5);
+		for (let i = 1; i < MAXIMO_VISITANTES; i++) {
+			await abrir("repetido", "x");
+		}
+		await scheduler.wait(5);
+
+		await abrir("amigo", "y");
+		await falso.fechamento;
+		await abrir("repetido", "x");
+		await vi.waitFor(() => expect(fechados).toHaveLength(2));
+
+		expect(fechados).toEqual(["falso", "repetido"]);
+	});
+
+	it("uma mensagem grande demais é recusada", async () => {
+		const cliente = await conectar(await criarSala());
+		await visaoDe(cliente);
+
+		cliente.comando(0, { tipo: "ENTRAR", apelido: "z".repeat(20_000) });
+
+		expect(await cliente.proxima()).toEqual({
+			tipo: "ERRO",
+			idComando: null,
+			erro: "MENSAGEM_INVALIDA",
+		});
 	});
 });
 

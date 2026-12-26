@@ -10,7 +10,7 @@ import {
  */
 export const mensagensDeErro: Record<CodigoErro, string> = {
 	VERSAO_ANTIGA: "A sala mudou antes do seu pedido. Confira e tente de novo.",
-	APELIDO_INVALIDO: `O apelido precisa ter de 1 a ${TAMANHO_MAXIMO_APELIDO} caracteres, sem espaço no começo nem no fim.`,
+	APELIDO_INVALIDO: `O apelido precisa ter de 1 a ${TAMANHO_MAXIMO_APELIDO} caracteres, sem espaço no começo nem no fim e sem caracteres invisíveis.`,
 	APELIDO_EM_USO: "Já tem alguém com esse apelido na sala.",
 	SALA_CHEIA: "A sala está cheia: são no máximo 10 jogadores.",
 	JOGADOR_JA_SENTADO: "Você já tem um assento nesta sala.",

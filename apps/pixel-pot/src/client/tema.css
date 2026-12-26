@@ -174,55 +174,6 @@
 }
 
 /*
- * Apelidos dos tokens do shadcn/ui e do 8bitcn para os nomes do jogo. Os
- * componentes de components/ui usam estes nomes; para mudar o visual, mude as
- * variáveis do @theme acima, não os apelidos.
- */
-:root {
-	--background: var(--color-feltro-sombra);
-	--foreground: var(--color-marfim);
-	--card: var(--color-feltro);
-	--card-foreground: var(--color-marfim);
-	--popover: var(--color-feltro-sombra);
-	--popover-foreground: var(--color-marfim);
-	--primary: var(--color-ouro);
-	--primary-foreground: var(--color-contorno);
-	--secondary: var(--color-cinza);
-	--secondary-foreground: var(--color-marfim);
-	--muted: var(--color-feltro-sombra);
-	--muted-foreground: var(--color-marfim-sombra);
-	--accent: var(--color-ouro);
-	--accent-foreground: var(--color-contorno);
-	--destructive: var(--color-vermelho-sombra);
-	--border: var(--color-contorno);
-	--input: var(--color-contorno);
-	--ring: var(--color-ouro-claro);
-	/* A fonte "retro" do 8bitcn segue a fonte do jogo. */
-	--font-press-start-2p: var(--font-sans);
-}
-
-@theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--color-card: var(--card);
-	--color-card-foreground: var(--card-foreground);
-	--color-popover: var(--popover);
-	--color-popover-foreground: var(--popover-foreground);
-	--color-primary: var(--primary);
-	--color-primary-foreground: var(--primary-foreground);
-	--color-secondary: var(--secondary);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--color-muted: var(--muted);
-	--color-muted-foreground: var(--muted-foreground);
-	--color-accent: var(--accent);
-	--color-accent-foreground: var(--accent-foreground);
-	--color-destructive: var(--destructive);
-	--color-border: var(--border);
-	--color-input: var(--input);
-	--color-ring: var(--ring);
-}
-
-/*
  * O pixel da arte (guia visual, seção 4): 2 px no celular, 3 no tablet e 4 no
  * monitor grande. A altura conta, porque a mesa cabe inteira na tela. Estes
  * valores são o reserva: o pecas/pixel.ts põe no lugar o tamanho que é

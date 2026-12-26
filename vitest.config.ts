@@ -32,8 +32,6 @@ export default defineConfig({
 			exclude: [
 				"**/*.test.ts",
 				"**/teste-*.ts",
-				// Os componentes do 8bitcn e do shadcn são copiados, não escritos aqui.
-				"apps/pixel-pot/src/client/components/**",
 				"apps/pixel-pot/src/client/lib/**",
 			],
 			reporter: ["text", "html"],
