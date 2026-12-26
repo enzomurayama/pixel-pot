@@ -344,15 +344,15 @@ export class Sala extends Server {
 
 	/**
 	 * SALA-09: as compras foram reveladas, e os links que esperavam abrem, na
-	 * ordem em que chegaram. É o servidor que os abre, no mesmo passo: se cada
-	 * aparelho pedisse de novo, um que demorasse de propósito veria a compra da
-	 * rodada seguinte (APR-09).
+	 * ordem em que chegaram; uma conexão morta não gasta o dela. É o servidor
+	 * que os abre, no mesmo passo: se cada aparelho pedisse de novo, um que
+	 * demorasse de propósito veria a compra da rodada seguinte (APR-09).
 	 */
 	async #abrirOsQueEsperam(antes: Estado, depois: Estado): Promise<void> {
 		if (!acabouOSigilo(antes, depois)) {
 			return;
 		}
-		const esperas = Array.from(this.getConnections<EstadoConexao>())
+		const esperas = this.#conexoesVivas()
 			.flatMap((conexao) => {
 				const espera = conexao.state?.espera;
 				return espera ? [{ conexao, ...espera }] : [];
@@ -563,18 +563,20 @@ export class Sala extends Server {
 		return { tipo: "ok", estado: lido.data };
 	}
 
+	/** Os jogadores com uma conexão que dá sinal de vida (ARQ-09). */
+	#conectados(): IdJogador[] {
+		return [...new Set(this.#conexoesVivas().map(idJogadorDe))];
+	}
+
 	/**
-	 * Os jogadores com sinal de vida nos últimos 30 s (ARQ-09). Um celular
+	 * As conexões com sinal de vida nos últimos 30 s (ARQ-09). Um celular
 	 * bloqueado nem sempre fecha o WebSocket.
 	 */
-	#conectados(): IdJogador[] {
+	#conexoesVivas(): Conexao[] {
 		const agora = Date.now();
-		const ids = new Set(
-			Array.from(this.getConnections<EstadoConexao>())
-				.filter((c) => agora - this.ultimoSinal(c) <= OFFLINE_DEPOIS)
-				.map(idJogadorDe),
+		return Array.from(this.getConnections<EstadoConexao>()).filter(
+			(conexao) => agora - this.ultimoSinal(conexao) <= OFFLINE_DEPOIS,
 		);
-		return [...ids];
 	}
 
 	/** O horário do último ping ou, antes do primeiro, o da conexão. */

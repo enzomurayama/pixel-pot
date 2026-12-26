@@ -1059,6 +1059,33 @@ describe("SALA-09 reatribuir um assento", () => {
 		expect(await resposta(outro)).toEqual(erro("CODIGO_INVALIDO"));
 	});
 
+	it("uma conexão que já não dá sinal não gasta o link de quem ainda espera", async () => {
+		const partida = await nasApostas();
+		const { idSala, enzo, deAna } = partida;
+		const codigo = await pedirCodigo(enzo, deAna);
+		const morta = await abrirLink(idSala, codigo);
+		expect(await morta.proxima()).toEqual(erro("LINK_BLOQUEADO"));
+		await runInDurableObject(await stubDa(idSala), (sala: Sala) => {
+			const [antiga] = Array.from(sala.getConnections()).filter(
+				(conexao) => "espera" in (conexao.state ?? {}),
+			);
+			const original = sala.ultimoSinal.bind(sala);
+			vi.spyOn(sala, "ultimoSinal").mockImplementation((conexao) =>
+				conexao === antiga ? 0 : original(conexao),
+			);
+		});
+		const criado = crypto.randomUUID();
+		const viva = await abrirLink(idSala, codigo, undefined, criado);
+		expect(await viva.proxima()).toEqual(erro("LINK_BLOQUEADO"));
+
+		await fecharApostas(partida);
+
+		await visaoDe(viva);
+		await visaoDe(viva);
+		expect(await sessaoDe(viva)).toBe(criado);
+		expect((await visaoDe(viva)).eu).toBe(deAna);
+	});
+
 	it("quem espera com um link que foi trocado por outro não entra", async () => {
 		const partida = await nasApostas();
 		const { idSala, enzo, deAna } = partida;
@@ -1493,6 +1520,7 @@ describe("ARQ-08 o alarme único da sala", () => {
 		const link = { codigo, token: crypto.randomUUID() };
 		novo.enviar({ tipo: "RECONECTAR", link });
 		expect(await novo.proxima()).toMatchObject({ erro: "LINK_BLOQUEADO" });
+		await comPingEmDia(idSala);
 
 		await dispararAte(idSala, "TEMPO_ESGOTADO");
 
