@@ -1,4 +1,4 @@
-import { CONFIGURACAO_PADRAO } from "@pixel-pot/engine";
+import { CONFIGURACAO_PADRAO, type Personalizado } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
 	type Campos,
@@ -9,10 +9,20 @@ import {
 	mudarCampo,
 } from "./configuracao.ts";
 
+const TROCA: Personalizado = {
+	id: "personalizado-1",
+	nome: "Troca",
+	descricao: "Todos trocam uma carta.",
+	precoMultiplo: 1,
+	alvo: "TODOS",
+	efeito: { tipo: "FISICO" },
+	icone: "dado",
+	cor: "azul",
+};
+
 const inicial = formularioDe(CONFIGURACAO_PADRAO);
 const padrao = inicial.campos;
-const lerCampos = (campos: Campos) =>
-	lerCamposCom(campos, CONFIGURACAO_PADRAO.aprimoramentos);
+const lerCampos = (campos: Campos) => lerCamposCom(campos, CONFIGURACAO_PADRAO);
 
 describe("SALA-15 formulário da configuração", () => {
 	it("começa com a configuração da sala, e a lê de volta", () => {
@@ -91,9 +101,36 @@ describe("SALA-15 formulário da configuração", () => {
 		);
 	});
 
-	it("mantém os aprimoramentos ligados na sala", () => {
-		const { configuracao } = lerCamposCom(padrao, ["seguro", "escudo"]);
-		expect(configuracao?.aprimoramentos).toEqual(["seguro", "escudo"]);
+	it("mantém os aprimoramentos da sala: os ligados e os personalizados", () => {
+		const daSala = {
+			aprimoramentos: ["seguro", TROCA.id],
+			personalizados: [TROCA],
+		};
+		expect(lerCamposCom(padrao, daSala).configuracao).toMatchObject(daSala);
+	});
+
+	it("não é a mesma configuração se um personalizado mudou", () => {
+		const com = (...personalizados: Personalizado[]) => ({
+			...CONFIGURACAO_PADRAO,
+			personalizados,
+		});
+		const outra = { ...TROCA, id: "personalizado-2", nome: "Outra" };
+		expect(mesmaConfiguracao(com(TROCA), com({ ...TROCA }))).toBe(true);
+		for (const mudancas of [
+			{ nome: "Troca dupla" },
+			{ descricao: "Outra coisa." },
+			{ precoMultiplo: 2 },
+			{ icone: "raio" as const },
+		]) {
+			expect(
+				mesmaConfiguracao(
+					com(TROCA),
+					com({ ...TROCA, ...mudancas } as Personalizado),
+				),
+			).toBe(false);
+		}
+		expect(mesmaConfiguracao(com(TROCA), com())).toBe(false);
+		expect(mesmaConfiguracao(com(TROCA, outra), com(outra, TROCA))).toBe(false);
 	});
 
 	it("a mesma configuração, com os aprimoramentos em outra ordem", () => {

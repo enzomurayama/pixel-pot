@@ -1,9 +1,4 @@
-import {
-	type Aprimoramento,
-	aprimoramentosAtivos,
-	CATALOGO,
-	precoDe,
-} from "./aprimoramentos.ts";
+import { type Aprimoramento, precoDe } from "./aprimoramentos.ts";
 import type { Comando, Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { CodigoErro } from "./erros.ts";
@@ -14,6 +9,7 @@ import {
 	type EstadoEmRodada,
 	emRodada,
 } from "./mesa.ts";
+import { aprimoramentoDaSala, aprimoramentosAtivos } from "./personalizados.ts";
 import { compraDe, resolverCompras } from "./resolucao.ts";
 
 /*
@@ -215,7 +211,7 @@ function fecharCompras(estado: EstadoEmRodada, agora: number): Estado {
 					compras: compras && {
 						...compras,
 						prazo: null,
-						resolvidas: resolverCompras(mesa),
+						resolvidas: resolverCompras(configuracao, mesa),
 					},
 				},
 				mesa.lugares,
@@ -232,8 +228,7 @@ export function gastoEmCompras(
 	jogador: IdJogador,
 ): number {
 	const compra = compraDe(mesa?.rodada ?? null, jogador);
-	const aprimoramento = CATALOGO.find(({ id }) => id === compra?.aprimoramento);
-	return aprimoramento === undefined
-		? 0
-		: precoDe(aprimoramento, configuracao.valorMinimo);
+	const aprimoramento =
+		compra && aprimoramentoDaSala(configuracao, compra.aprimoramento);
+	return !aprimoramento ? 0 : precoDe(aprimoramento, configuracao.valorMinimo);
 }

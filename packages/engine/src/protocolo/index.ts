@@ -12,6 +12,10 @@ import {
 	FASES,
 	MAXIMO_JOGADORES,
 } from "../estado.ts";
+import {
+	esquemaPersonalizado,
+	LIMITES_DO_PERSONALIZADO,
+} from "../personalizados.ts";
 import type { VisaoJogador, VisaoMesa } from "../visao.ts";
 
 /*
@@ -20,7 +24,7 @@ import type { VisaoJogador, VisaoMesa } from "../visao.ts";
  */
 
 /** Versão do protocolo de mensagens entre o cliente e o servidor (ARQ-10). */
-export const VERSAO_PROTOCOLO = 19;
+export const VERSAO_PROTOCOLO = 20;
 
 /**
  * O id da sala no link de convite: 128 bits aleatórios em base64url, com 22
@@ -70,7 +74,14 @@ export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 			saldoInicial: z.number(),
 			tempoTurno: z.number(),
 			custoVotacao: z.number(),
-			aprimoramentos: z.array(z.string()).max(CATALOGO.length),
+			aprimoramentos: z
+				.array(z.string())
+				.max(CATALOGO.length + LIMITES_DO_PERSONALIZADO.porSala),
+			// Um por um, para o log não guardar qualquer coisa; o que eles são
+			// entre si, como o nome repetido, também é do engine.
+			personalizados: z
+				.array(esquemaPersonalizado)
+				.max(LIMITES_DO_PERSONALIZADO.porSala),
 		}),
 	}),
 	z.object({ tipo: z.literal("COMECAR_JOGO") }),

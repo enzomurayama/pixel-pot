@@ -2,11 +2,13 @@ export { proximoPrazo } from "./alarme.ts";
 export { aplicar, type Resultado } from "./aplicar.ts";
 export type { LimitesDoAumento } from "./apostas.ts";
 export {
+	ALVOS_DO_EFEITO,
 	type AlvoDoEfeito,
 	type Aprimoramento,
-	aprimoramentosAtivos,
 	CATALOGO,
 	type Efeito,
+	ICONES_GENERICOS,
+	type IconeGenerico,
 	precoDe,
 } from "./aprimoramentos.ts";
 export type {
@@ -45,6 +47,17 @@ export {
 } from "./estado.ts";
 export type { Pagamentos } from "./liquidacao.ts";
 export { apelidoValido } from "./lobby.ts";
+export {
+	aprimoramentoDaSala,
+	aprimoramentosAtivos,
+	aprimoramentosDaSala,
+	esquemaPersonalizado,
+	LIMITES_DO_PERSONALIZADO,
+	nomeDeAprimoramentoEmUso,
+	novoIdDePersonalizado,
+	type Personalizado,
+	registroDoPersonalizado,
+} from "./personalizados.ts";
 export {
 	type AcoesDeAposta,
 	acoesDeAposta,

@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-	aprimoramentosAtivos,
-	CATALOGO,
-	type Efeito,
-	precoDe,
-} from "./aprimoramentos.ts";
+import { CATALOGO, type Efeito, precoDe } from "./aprimoramentos.ts";
 import { type Configuracao, esquemaConfiguracao } from "./configuracao.ts";
 import type { Estado } from "./estado.ts";
+import { aprimoramentosAtivos } from "./personalizados.ts";
 import {
 	aceito,
 	configuracao,

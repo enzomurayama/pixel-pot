@@ -106,8 +106,8 @@ function Rodada({
 	rodada,
 }: DaMesa & { rodada: RodadaDoHistorico }) {
 	const titulo = `Rodada ${rodada.numero}`;
-	const cumpridos = efeitosACumprir(rodada.compras);
-	const outras = foraDaLista(rodada.compras);
+	const cumpridos = efeitosACumprir(visao.configuracao, rodada.compras);
+	const outras = foraDaLista(visao, rodada.compras);
 	return (
 		<section
 			aria-label={titulo}

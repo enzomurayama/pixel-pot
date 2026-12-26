@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { aprimoramentosValidos, CATALOGO } from "./aprimoramentos.ts";
+import { CATALOGO } from "./aprimoramentos.ts";
+import {
+	esquemaPersonalizado,
+	LIMITES_DO_PERSONALIZADO,
+	ligadosValidos,
+	personalizadosDistintos,
+} from "./personalizados.ts";
 
 /** As faixas da configuração (SALA-15). */
 export const FAIXAS_CONFIGURACAO = {
@@ -41,8 +47,17 @@ export const esquemaConfiguracao = z
 		 * Os ids dos ligados. Só muda no lobby, como o resto: durante a partida, a
 		 * lista está congelada (PERS-06).
 		 */
-		aprimoramentos: z.array(z.string()).refine(aprimoramentosValidos),
+		aprimoramentos: z.array(z.string()),
+		/**
+		 * Os que o líder criou, ligados ou não, na ordem em que os criou (PERS-02).
+		 * Criar, editar e excluir são mudar esta lista.
+		 */
+		personalizados: z
+			.array(esquemaPersonalizado)
+			.max(LIMITES_DO_PERSONALIZADO.porSala)
+			.refine(personalizadosDistintos),
 	})
+	.refine(ligadosValidos, { path: ["aprimoramentos"] })
 	// SALA-05: quem começa precisa poder pagar o ante e continuar com saldo.
 	.refine((dados) => dados.saldoInicial > dados.valorMinimo, {
 		path: ["saldoInicial"],
@@ -63,6 +78,7 @@ export const CONFIGURACAO_PADRAO: Configuracao = {
 	custoVotacao: 5,
 	// PERS-01: o catálogo inteiro, e o líder desliga o que não quer.
 	aprimoramentos: CATALOGO.map(({ id }) => id),
+	personalizados: [],
 };
 
 /**

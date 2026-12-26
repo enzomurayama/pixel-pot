@@ -1,7 +1,7 @@
 import {
 	type Aprimoramento,
+	aprimoramentoDaSala,
 	aprimoramentosAtivos,
-	CATALOGO,
 	type CompraRevelada,
 	type EfeitoACumprir,
 	type IdJogador,
@@ -20,19 +20,24 @@ import { frase, nomes } from "./resultado.ts";
  */
 
 type Quem = Pick<VisaoJogador, "jogadores" | "eu">;
+/** Os aprimoramentos são os da sala: os oficiais e os personalizados. */
+type Sala = Pick<VisaoJogador, "configuracao">;
 
-/** O registro do catálogo; undefined só se a sala tiver um que ele não conhece. */
-export function aprimoramentoDe(id: string): Aprimoramento | undefined {
-	return CATALOGO.find((aprimoramento) => aprimoramento.id === id);
+/** O registro de um aprimoramento da sala; undefined para um id que ela não tem. */
+export function aprimoramentoDe(
+	{ configuracao }: Sala,
+	id: string,
+): Aprimoramento | undefined {
+	return aprimoramentoDaSala(configuracao, id);
 }
 
-export function nomeDoAprimoramento(id: string): string {
-	return aprimoramentoDe(id)?.nome ?? "Aprimoramento";
+export function nomeDoAprimoramento(sala: Sala, id: string): string {
+	return aprimoramentoDe(sala, id)?.nome ?? "Aprimoramento";
 }
 
 /**
  * As compras seguidas do mesmo aprimoramento, juntas: a descrição dele aparece
- * uma vez só. Elas chegam na ordem do catálogo, e as iguais, lado a lado.
+ * uma vez só. Elas chegam na ordem da sala, e as iguais, lado a lado.
  */
 export function porAprimoramento<T extends { aprimoramento: string }>(
 	compras: readonly T[],
@@ -102,17 +107,25 @@ export function situacaoDaMinhaCompra(
  * "" quando "quem comprou contra quem" já diz.
  */
 export function quemCumpre(
-	visao: Quem,
+	visao: Quem & Sala,
 	{ removidos }: Pick<VisaoMesa, "removidos">,
 	{ aprimoramento, compradores, alvo, participantes }: EfeitoACumprir,
 	/** Quem estava na partida quando o efeito foi cumprido. */
 	naPartida: readonly IdJogador[],
 ): string {
-	if (aprimoramentoDe(aprimoramento)?.alvo === "TODOS") {
-		const fora = naPartida.filter((id) => !participantes.includes(id));
+	const miraEm = aprimoramentoDe(visao, aprimoramento)?.alvo;
+	if (miraEm === "TODOS" || miraEm === "TODOS_OS_OUTROS") {
+		const [todos, chamados] =
+			miraEm === "TODOS"
+				? ["Todos", naPartida]
+				: [
+						"Todos os outros",
+						naPartida.filter((id) => !compradores.includes(id)),
+					];
+		const fora = chamados.filter((id) => !participantes.includes(id));
 		return fora.length === 0
-			? "Todos participam."
-			: `Todos participam, menos ${nomes(visao, { removidos }, fora)}.`;
+			? `${todos} participam.`
+			: `${todos} participam, menos ${nomes(visao, { removidos }, fora)}.`;
 	}
 	if (alvo === null || !compradores.includes(alvo)) {
 		return "";
@@ -135,11 +148,13 @@ export function quemEstaNaPartida({
 
 /** Se quem lê comprou um aprimoramento deste tipo nesta rodada. */
 export function compreiUm(
+	sala: Sala,
 	{ minhaCompra }: Pick<VisaoMesa, "minhaCompra">,
 	tipo: Aprimoramento["efeito"]["tipo"],
 ): boolean {
 	return (
-		aprimoramentoDe(minhaCompra?.aprimoramento ?? "")?.efeito.tipo === tipo
+		aprimoramentoDe(sala, minhaCompra?.aprimoramento ?? "")?.efeito.tipo ===
+		tipo
 	);
 }
 
@@ -166,7 +181,7 @@ export function pagosPelosEfeitos(
 
 /** "Você comprou Carta aberta contra Ana."; "" se nada. */
 export function oQueComprei(
-	visao: Quem,
+	visao: Quem & Sala,
 	{ minhaCompra, removidos }: Pick<VisaoMesa, "minhaCompra" | "removidos">,
 ): string {
 	if (minhaCompra === null) {
@@ -175,12 +190,12 @@ export function oQueComprei(
 	const { aprimoramento, alvo } = minhaCompra;
 	const contra =
 		alvo === null ? "" : ` contra ${nomes(visao, { removidos }, [alvo])}`;
-	return `Você comprou ${nomeDoAprimoramento(aprimoramento)}${contra}.`;
+	return `Você comprou ${nomeDoAprimoramento(visao, aprimoramento)}${contra}.`;
 }
 
 /** O que quem lê escolheu nesta fase; "" para quem não está na rodada. */
 export function minhaEscolha(
-	{ eu, jogadores, configuracao }: Quem & Pick<VisaoJogador, "configuracao">,
+	{ eu, jogadores, configuracao }: Quem & Sala,
 	{
 		lugares,
 		minhaCompra,
@@ -192,7 +207,10 @@ export function minhaEscolha(
 		return "";
 	}
 	if (minhaCompra !== null) {
-		return oQueComprei({ eu, jogadores }, { minhaCompra, removidos });
+		return oQueComprei(
+			{ eu, jogadores, configuracao },
+			{ minhaCompra, removidos },
+		);
 	}
 	const saldo = lugares.find(({ id }) => id === eu)?.saldo ?? 0;
 	const semSaldo = aprimoramentosAtivos(configuracao).every(
@@ -246,11 +264,12 @@ export function comprasSecretas({
  * que não valem, porque foram anulados ou alguém saiu da rodada (APR-15).
  */
 export function foraDaLista(
+	sala: Sala,
 	compras: readonly CompraRevelada[],
 ): CompraRevelada[] {
 	return compras.filter(
 		({ aprimoramento, atingidos }) =>
 			atingidos.length === 0 ||
-			aprimoramentoDe(aprimoramento)?.efeito.tipo !== "FISICO",
+			aprimoramentoDe(sala, aprimoramento)?.efeito.tipo !== "FISICO",
 	);
 }

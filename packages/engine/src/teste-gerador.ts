@@ -1,8 +1,14 @@
 import * as fc from "fast-check";
 import { prazoDoJogo, proximoPrazo } from "./alarme.ts";
-import { CATALOGO } from "./aprimoramentos.ts";
+import {
+	ALVOS_DO_EFEITO,
+	CATALOGO,
+	type Efeito,
+	ICONES_GENERICOS,
+} from "./aprimoramentos.ts";
 import type { Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
+import { CORES_FICHA } from "./cores.ts";
 import {
 	type Estado,
 	estadoInicial,
@@ -11,6 +17,7 @@ import {
 	MINIMO_CONECTADOS,
 	type Votacao,
 } from "./estado.ts";
+import { novoIdDePersonalizado, type Personalizado } from "./personalizados.ts";
 import {
 	acoesDeAposta,
 	previaAbrirVotacao,
@@ -37,6 +44,49 @@ export type Roteiro = {
 	passos: Passo[];
 };
 
+const TIPOS = Object.keys(ALVOS_DO_EFEITO) as Efeito["tipo"][];
+
+/**
+ * Um personalizado de qualquer tipo, alvo e percentual que a PERS-09 aceita, a
+ * partir de um número. Os preços são baixos, para caber nos saldos pequenos.
+ */
+export function personalizadoDe(numero: number, id: string): Personalizado {
+	const tipo = TIPOS[numero % TIPOS.length] ?? "FISICO";
+	const alvos = ALVOS_DO_EFEITO[tipo];
+	const comum = {
+		id,
+		nome: `Nome ${id}`,
+		precoMultiplo: 0.5 + (numero % 4) / 2,
+		alvo: alvos[numero % alvos.length] ?? "COMPRADOR",
+		icone: ICONES_GENERICOS[numero % ICONES_GENERICOS.length] ?? "raio",
+		cor: CORES_FICHA[numero % CORES_FICHA.length] ?? "azul",
+	} as const;
+	const cincos = Math.floor(numero / TIPOS.length);
+	switch (tipo) {
+		case "FISICO":
+			return { ...comum, descricao: `Faz ${id}.`, efeito: { tipo } };
+		case "BONUS_VITORIA":
+			return { ...comum, efeito: { tipo, percentual: 10 + 5 * (cincos % 19) } };
+		case "SEGURO":
+			return { ...comum, efeito: { tipo, percentual: 10 + 5 * (cincos % 9) } };
+		default:
+			return { ...comum, efeito: { tipo } };
+	}
+}
+
+/** O líder cria um personalizado, ou exclui o mais antigo (PERS-02). */
+function comOutraLista(
+	{ personalizados }: Configuracao,
+	valor: number,
+): Personalizado[] {
+	return personalizados.length > 0 && valor % 2 === 0
+		? personalizados.slice(1)
+		: [
+				...personalizados.slice(0, 5),
+				personalizadoDe(valor, novoIdDePersonalizado({ personalizados })),
+			];
+}
+
 /** Saldos pequenos perto do mínimo, para as partidas chegarem ao fim. */
 const configuracoes: fc.Arbitrary<Configuracao> = fc
 	.record({
@@ -46,10 +96,20 @@ const configuracoes: fc.Arbitrary<Configuracao> = fc
 		tempoTurno: fc.integer({ min: 15, max: 180 }),
 		// Barata, para caber nos saldos pequenos.
 		custoVotacao: fc.integer({ min: 1, max: 4 }),
-		aprimoramentos: fc.subarray(CATALOGO.map(({ id }) => id)),
+		doCatalogo: fc.subarray(CATALOGO.map(({ id }) => id)),
+		criados: fc.array(fc.record({ numero: fc.nat(), ligado: fc.boolean() }), {
+			maxLength: 5,
+		}),
 	})
-	.map(({ vezes, resto, ...configuracao }) => ({
+	.map(({ vezes, resto, doCatalogo, criados, ...configuracao }) => ({
 		...configuracao,
+		aprimoramentos: [
+			...doCatalogo,
+			...criados.flatMap(({ ligado }, i) => (ligado ? [`criado-${i}`] : [])),
+		],
+		personalizados: criados.map(({ numero }, i) =>
+			personalizadoDe(numero, `criado-${i}`),
+		),
 		saldoInicial:
 			configuracao.valorMinimo * vezes + 1 + (resto % configuracao.valorMinimo),
 	}));
@@ -81,6 +141,7 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 	const algum = estado.jogadores[valor % estado.jogadores.length]?.id ?? "";
 	switch (estado.fase) {
 		case "LOBBY": {
+			const personalizados = comOutraLista(estado.configuracao, valor);
 			const entrar: SemVersao = {
 				tipo: "ENTRAR",
 				// A versão não se repete: um id novo, mesmo depois de uma remoção.
@@ -100,9 +161,10 @@ function comandosPossiveis(estado: Estado, valor: number): SemVersao[] {
 						saldoInicial: 6 + (valor % 60),
 						tempoTurno: 30,
 						custoVotacao: 1 + (valor % 3),
-						aprimoramentos: CATALOGO.map(({ id }) => id).filter(
-							(_, i) => (valor >> i) % 2 === 1,
-						),
+						aprimoramentos: [...CATALOGO, ...personalizados]
+							.map(({ id }) => id)
+							.filter((_, i) => (valor >> i) % 2 === 1),
+						personalizados,
 					},
 				},
 				{

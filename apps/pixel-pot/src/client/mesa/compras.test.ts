@@ -1,11 +1,14 @@
 import type { VisaoMesa } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
 import {
+	aprimoramentoDe,
 	comprasSecretas,
+	compreiUm,
 	foraDaLista,
 	minhaEscolha,
 	type naoValeu,
 	nomeDoAprimoramento,
+	oQueComprei,
 	pagosPelosEfeitos,
 	porAprimoramento,
 	quemContraQuem,
@@ -21,6 +24,7 @@ const configuracao = {
 	tempoTurno: 60,
 	custoVotacao: 5,
 	aprimoramentos: ["seguro", "carta-aberta"],
+	personalizados: [],
 };
 const visao = {
 	eu: "beto",
@@ -120,12 +124,95 @@ describe("APR-11 o que a tela diz na revelação", () => {
 			atingidos,
 		});
 		expect(
-			foraDaLista([
+			foraDaLista(visao, [
 				compra("seguro", ["ana"]),
 				compra("carta-aberta", []),
 				compra("gira-a-mesa", ["ana", "beto"]),
-			]).map(({ aprimoramento }) => nomeDoAprimoramento(aprimoramento)),
+			]).map(({ aprimoramento }) => nomeDoAprimoramento(visao, aprimoramento)),
 		).toEqual(["Seguro", "Carta aberta"]);
+	});
+});
+
+describe("PERS-05 os personalizados da sala", () => {
+	const comTroca = {
+		...visao,
+		configuracao: {
+			...configuracao,
+			personalizados: [
+				{
+					id: "personalizado-1",
+					nome: "Troca",
+					descricao: "Todos trocam uma carta.",
+					precoMultiplo: 1,
+					alvo: "TODOS" as const,
+					efeito: { tipo: "FISICO" as const },
+					icone: "dado" as const,
+					cor: "azul" as const,
+				},
+			],
+		},
+	};
+
+	it("têm o nome, a descrição e quem cumpre, como os oficiais", () => {
+		const minhaCompra = { aprimoramento: "personalizado-1", alvo: null };
+		expect(oQueComprei(comTroca, { removidos: [], minhaCompra })).toBe(
+			"Você comprou Troca.",
+		);
+		expect(aprimoramentoDe(comTroca, "personalizado-1")?.descricao).toBe(
+			"Todos trocam uma carta.",
+		);
+		expect(compreiUm(comTroca, { minhaCompra }, "FISICO")).toBe(true);
+		expect(
+			quemCumpre(
+				comTroca,
+				mesa,
+				{
+					aprimoramento: "personalizado-1",
+					compradores: ["ana"],
+					alvo: null,
+					participantes: ["ana", "beto"],
+				},
+				["ana", "beto"],
+			),
+		).toBe("Todos participam.");
+	});
+
+	it("APR-15: no físico contra todos os outros, quem comprou não conta como fora", () => {
+		const [troca] = comTroca.configuracao.personalizados;
+		const contraOsOutros = {
+			...comTroca,
+			configuracao: {
+				...comTroca.configuracao,
+				personalizados: troca
+					? [{ ...troca, alvo: "TODOS_OS_OUTROS" as const }]
+					: [],
+			},
+		};
+		const cumpre = (participantes: string[]) =>
+			quemCumpre(
+				contraOsOutros,
+				mesa,
+				{
+					aprimoramento: "personalizado-1",
+					compradores: ["ana"],
+					alvo: null,
+					participantes,
+				},
+				["ana", "beto", "caio"],
+			);
+		expect(cumpre(["beto", "caio"])).toBe("Todos os outros participam.");
+		expect(cumpre(["beto"])).toBe("Todos os outros participam, menos Caio.");
+	});
+
+	it("um físico que vale fica nos banners, e não na outra lista", () => {
+		const revelada = {
+			comprador: "ana",
+			aprimoramento: "personalizado-1",
+			alvo: null,
+			situacao: "VALE" as const,
+			atingidos: ["ana", "beto"],
+		};
+		expect(foraDaLista(comTroca, [revelada])).toEqual([]);
 	});
 });
 

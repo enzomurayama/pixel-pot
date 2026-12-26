@@ -1,8 +1,4 @@
-import {
-	type Aprimoramento,
-	CATALOGO,
-	DINHEIRO_DO_EFEITO,
-} from "./aprimoramentos.ts";
+import { type Aprimoramento, DINHEIRO_DO_EFEITO } from "./aprimoramentos.ts";
 import type {
 	Compra,
 	CompraRevelada,
@@ -11,6 +7,11 @@ import type {
 	Rodada,
 } from "./estado.ts";
 import { ativosDa, type EstadoEmRodada } from "./mesa.ts";
+import {
+	aprimoramentoDaSala,
+	aprimoramentosDaSala,
+	type ListaDaSala,
+} from "./personalizados.ts";
 
 /*
  * A resolução das compras (EFE-08): o que aconteceu com cada uma, e quem ela
@@ -35,9 +36,15 @@ type CompraFeita = {
 	alvo: IdJogador | null;
 };
 
-/** As compras da rodada, na ordem do catálogo e, nela, na de ação (APR-11). */
-function comprasFeitas(rodada: Rodada): CompraFeita[] {
-	return CATALOGO.flatMap((aprimoramento) =>
+/**
+ * As compras da rodada, na ordem dos aprimoramentos da sala e, nela, na de ação
+ * (APR-11, APR-15).
+ */
+function comprasFeitas(
+	configuracao: ListaDaSala,
+	rodada: Rodada,
+): CompraFeita[] {
+	return aprimoramentosDaSala(configuracao).flatMap((aprimoramento) =>
 		rodada.participantes.flatMap(({ id }) => {
 			const compra = compraDe(rodada, id);
 			return compra?.aprimoramento === aprimoramento.id
@@ -52,11 +59,11 @@ function comprasFeitas(rodada: Rodada): CompraFeita[] {
  * primeiro, as sabotagens anulam as compras-alvo, e o resto passa a valer, já
  * filtrado por eles.
  */
-export function resolverCompras({
-	lugares,
-	rodada,
-}: Mesa & { rodada: Rodada }): CompraRevelada[] {
-	const feitas = comprasFeitas(rodada);
+export function resolverCompras(
+	configuracao: ListaDaSala,
+	{ lugares, rodada }: Mesa & { rodada: Rodada },
+): CompraRevelada[] {
+	const feitas = comprasFeitas(configuracao, rodada);
 	const naRodada = ativosDa(rodada).map(({ id }) => id);
 	const naPartida = rodada.participantes
 		.map(({ id }) => id)
@@ -150,14 +157,16 @@ export function resolverCompras({
 export function comprasDaRodada({
 	fase,
 	mesa,
-}: Pick<EstadoEmRodada, "fase" | "mesa">): CompraRevelada[] {
+	configuracao,
+}: Pick<EstadoEmRodada, "fase" | "mesa" | "configuracao">): CompraRevelada[] {
 	const { compras } = mesa.rodada;
 	if (compras === null) {
 		return [];
 	}
 	const naRodada = ativosDa(mesa.rodada).map(({ id }) => id);
-	return (compras.resolvidas ?? resolverCompras(mesa)).map((compra) => {
-		const { efeito, alvo } = registroDe(compra);
+	const resolvidas = compras.resolvidas ?? resolverCompras(configuracao, mesa);
+	return resolvidas.map((compra) => {
+		const { efeito, alvo } = registroDe(configuracao, compra);
 		const jaAgiu =
 			efeito.tipo === "FISICO"
 				? fase === "RODADA_REAL"
@@ -195,7 +204,7 @@ export function comprasNoResultado(
 	anulada: boolean,
 ): CompraRevelada[] {
 	return comprasDaRodada(estado).map((compra) => {
-		const { tipo } = registroDe(compra).efeito;
+		const { tipo } = registroDe(estado.configuracao, compra).efeito;
 		const naoAgiu =
 			(tipo === "FISICO" && estado.fase !== "RODADA_REAL") ||
 			(DINHEIRO_DO_EFEITO[tipo] !== null && anulada);
@@ -205,8 +214,15 @@ export function comprasNoResultado(
 	});
 }
 
-export function registroDe({ aprimoramento }: CompraRevelada): Aprimoramento {
-	return CATALOGO.find(({ id }) => id === aprimoramento) as Aprimoramento;
+/**
+ * O registro do que foi comprado. Sempre existe: a lista da sala só muda no
+ * lobby, sem nenhuma compra guardada (PERS-06).
+ */
+export function registroDe(
+	configuracao: ListaDaSala,
+	{ aprimoramento }: CompraRevelada,
+): Aprimoramento {
+	return aprimoramentoDaSala(configuracao, aprimoramento) as Aprimoramento;
 }
 
 /** Quem um tipo de efeito atinge agora, sem repetir (APR-14). */
@@ -216,7 +232,10 @@ function atingidosPor(
 ): Set<IdJogador> {
 	return new Set(
 		comprasDaRodada(estado)
-			.filter((compra) => registroDe(compra).efeito.tipo === tipo)
+			.filter(
+				(compra) =>
+					registroDe(estado.configuracao, compra).efeito.tipo === tipo,
+			)
 			.flatMap(({ atingidos }) => atingidos),
 	);
 }
@@ -247,12 +266,13 @@ export type EfeitoACumprir = {
 
 /** Os efeitos físicos que valem, uma vez cada um contra cada alvo (APR-14). */
 export function efeitosACumprir(
+	configuracao: ListaDaSala,
 	compras: readonly CompraRevelada[],
 ): EfeitoACumprir[] {
 	const efeitos: EfeitoACumprir[] = [];
 	for (const compra of compras) {
 		const { aprimoramento, comprador, atingidos } = compra;
-		const { efeito, alvo } = registroDe(compra);
+		const { efeito, alvo } = registroDe(configuracao, compra);
 		if (efeito.tipo !== "FISICO" || atingidos.length === 0) {
 			continue;
 		}

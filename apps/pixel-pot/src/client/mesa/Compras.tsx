@@ -183,7 +183,7 @@ function Comprado({
 			<p>
 				{oQueComprei(visao, mesa)}{" "}
 				<span className="text-marfim-sombra">
-					{aprimoramentoDe(compra.aprimoramento)?.descricao}
+					{aprimoramentoDe(visao, compra.aprimoramento)?.descricao}
 				</span>
 			</p>
 		</div>

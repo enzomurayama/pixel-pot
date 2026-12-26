@@ -14,6 +14,7 @@ import {
 	type EstadoEmRodada,
 	poteDa,
 } from "./mesa.ts";
+import type { ListaDaSala } from "./personalizados.ts";
 import {
 	comprasDaRodada,
 	comprasNoResultado,
@@ -73,12 +74,13 @@ export function dividirPote(
 
 /** P% de um valor, para baixo (VEN-07), por efeito que paga alguma coisa. */
 function percentuais(
+	configuracao: ListaDaSala,
 	compras: readonly CompraRevelada[],
 	tipo: "SEGURO" | "BONUS_VITORIA",
 	baseDe: (id: IdJogador) => number | undefined,
 ): Valor[] {
 	return compras.flatMap((compra) => {
-		const { efeito } = registroDe(compra);
+		const { efeito } = registroDe(configuracao, compra);
 		return efeito.tipo === tipo
 			? compra.atingidos
 					.map((id) => ({
@@ -100,6 +102,7 @@ function percentuais(
  * cada um levou (EFE-01, EFE-02, EFE-10).
  */
 export function pagamentosDaVitoria(
+	configuracao: ListaDaSala,
 	{
 		pote,
 		ordem,
@@ -115,13 +118,13 @@ export function pagamentosDaVitoria(
 ): Pagamentos {
 	const em = (lista: readonly Valor[]) => (id: IdJogador) =>
 		lista.find((outro) => outro.id === id)?.valor;
-	const seguros = percentuais(compras, "SEGURO", em(perdedores));
+	const seguros = percentuais(configuracao, compras, "SEGURO", em(perdedores));
 	const resto = seguros.reduce((soma, { valor }) => soma - valor, pote);
 	const recebidos = dividirPote(resto, vencedores, ordem);
 	return {
 		recebidos,
 		seguros,
-		bonus: percentuais(compras, "BONUS_VITORIA", em(recebidos)),
+		bonus: percentuais(configuracao, compras, "BONUS_VITORIA", em(recebidos)),
 	};
 }
 
@@ -288,6 +291,7 @@ export function pagarPote(
 ): Estado {
 	const { rodada } = estado.mesa;
 	const pagamentos = pagamentosDaVitoria(
+		estado.configuracao,
 		{
 			pote: poteDa(rodada),
 			ordem: rodada.participantes.map(({ id }) => id),

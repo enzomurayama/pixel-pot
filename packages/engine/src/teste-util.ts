@@ -3,6 +3,7 @@ import type { Comando, Contexto } from "./comandos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import { type Estado, estadoInicial, type IdJogador } from "./estado.ts";
 import { comecarRodada } from "./mesa.ts";
+import type { Personalizado } from "./personalizados.ts";
 
 export const contexto: Contexto = { agora: 1_000, conectados: [] };
 
@@ -67,6 +68,30 @@ export const configuracao: Configuracao = {
 	tempoTurno: 60,
 	custoVotacao: 5,
 	aprimoramentos: [],
+	personalizados: [],
+};
+
+/** Um personalizado físico, contra todos (PERS-03). */
+export const FISICO: Personalizado = {
+	id: "personalizado-1",
+	nome: "Mão trocada",
+	descricao: "Todos trocam uma carta com quem está à esquerda.",
+	precoMultiplo: 1.5,
+	alvo: "TODOS",
+	efeito: { tipo: "FISICO" },
+	icone: "dado",
+	cor: "azul",
+};
+
+/** Um personalizado que o app executa (PERS-03). */
+export const FINANCEIRO: Personalizado = {
+	id: "personalizado-2",
+	nome: "Meio a meio",
+	precoMultiplo: 3,
+	alvo: "COMPRADOR",
+	efeito: { tipo: "SEGURO", percentual: 50 },
+	icone: "trevo",
+	cor: "verde",
 };
 
 /** Uma sala de n jogadores (j1 é o líder), já configurada, ainda no lobby. */
