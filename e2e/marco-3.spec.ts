@@ -43,9 +43,9 @@ async function segundaRodada(paginas: readonly Page[]) {
 	const [enzo] = paginas as [Page];
 	const apelidoDe = (pagina: Page) => APELIDOS[paginas.indexOf(pagina)] ?? "";
 	const rico = await daVez(paginas);
-	const modal = await abrirAcao(rico, "Aumentar", "Aumentar para 10?");
-	await modal.getByLabel("Novo total da sua aposta").fill("100");
-	await jogar(rico, modal, "Aumentar para 100");
+	const modal = await abrirAcao(rico, "Aumentar", "Aumentar para 20?");
+	await modal.getByLabel("Novo total da sua aposta").fill("110");
+	await jogar(rico, modal, "Aumentar para 110");
 	const ordem = [rico];
 	for (let i = 1; i < paginas.length; i++) {
 		const pagina = await daVez(paginas);

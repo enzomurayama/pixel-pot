@@ -6,10 +6,11 @@ import type {
 } from "@pixel-pot/engine";
 import { dinheiro } from "../dinheiro.ts";
 import type { Pedido } from "../telas/Confirmacao.tsx";
+import { comAnte } from "./aposta.ts";
 
 /*
  * O que cada modal de aposta diz: a ação e o saldo depois dela (CONF-03), com
- * as prévias do engine.
+ * as prévias do engine. Os totais são com o ante, como na mesa (APO-13).
  */
 
 /** Um valor em destaque no resumo de um modal. */
@@ -46,7 +47,7 @@ export function pedidoDePassar(
 }
 
 export function pedidoDeCobrir(
-	{ versao }: VisaoJogador,
+	visao: VisaoJogador,
 	previa: PreviaDeAposta,
 ): Pedido {
 	const rotulo = `Cobrir ${dinheiro(previa.paga)}`;
@@ -55,8 +56,8 @@ export function pedidoDeCobrir(
 		resumo: (
 			<>
 				<p>
-					Sua aposta vai para <Valor>{previa.novoTotal}</Valor>, a maior da
-					mesa.
+					Sua aposta vai para <Valor>{comAnte(visao, previa.novoTotal)}</Valor>,
+					a maior da mesa.
 				</p>
 				<Paga previa={previa} />
 			</>
@@ -64,29 +65,30 @@ export function pedidoDeCobrir(
 		rotulo,
 		cor: "verde",
 		comando: { tipo: "COBRIR" },
-		versao,
+		versao: visao.versao,
 	};
 }
 
 export function pedidoDoMaximo(
-	{ versao }: VisaoJogador,
+	visao: VisaoJogador,
 	previa: PreviaDeAposta & { allIn: boolean },
 ): Pedido {
+	const total = comAnte(visao, previa.novoTotal);
 	return {
 		titulo: previa.allIn ? "Ir all-in?" : "Apostar o máximo?",
 		resumo: (
 			<>
 				<p>
 					{previa.allIn ? "Você aposta tudo o que tem: s" : "S"}ua aposta vai
-					para <Valor>{previa.novoTotal}</Valor>, o teto da rodada.
+					para <Valor>{total}</Valor>, o teto da rodada.
 				</p>
 				<Paga previa={previa} />
 			</>
 		),
-		rotulo: `Aumentar para ${dinheiro(previa.novoTotal)}`,
+		rotulo: `Aumentar para ${dinheiro(total)}`,
 		cor: "ouro",
 		comando: { tipo: "MAXIMO" },
-		versao,
+		versao: visao.versao,
 	};
 }
 
@@ -95,9 +97,9 @@ export function pedidoDeSair(
 	mesa: VisaoMesa,
 	{ saldo, vencedor, eliminado }: PreviaDeSair,
 ): Pedido {
-	const { eu, jogadores, configuracao, versao } = visao;
+	const { eu, jogadores, versao } = visao;
 	const minhaAposta = mesa.lugares.find(({ id }) => id === eu)?.aposta ?? 0;
-	const noPote = configuracao.valorMinimo + minhaAposta;
+	const noPote = comAnte(visao, minhaAposta);
 	const quemVence = jogadores.find(({ id }) => id === vencedor)?.apelido;
 	return {
 		titulo: "Sair da rodada?",

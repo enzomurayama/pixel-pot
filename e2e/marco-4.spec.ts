@@ -290,7 +290,7 @@ test("EFE-01 a EFE-03: o cadeado avisa só o alvo e trava o aumento dele, e o se
 	await expect(compra).toContainText("Ninguém sabe o que você comprou");
 	await compra.getByRole("button", { name: "Fechar" }).click();
 
-	// Quem não é a Ana aumenta para 40, e os outros cobrem.
+	// Quem não é a Ana aumenta para 50, com o ante, e os outros cobrem.
 	let aumentou = false;
 	for (let vezes = 0; vezes < 4; vezes++) {
 		const pagina = await daVez(paginas);
@@ -300,8 +300,8 @@ test("EFE-01 a EFE-03: o cadeado avisa só o alvo e trava o aumento dele, e o se
 				.getByRole("button", { name: "Aumentar", exact: true })
 				.click();
 			const modal = pagina.getByRole("alertdialog");
-			await modal.getByRole("textbox").fill("40");
-			await jogar(pagina, modal, "Aumentar para 40");
+			await modal.getByRole("textbox").fill("50");
+			await jogar(pagina, modal, "Aumentar para 50");
 			aumentou = true;
 		} else if (await passar.isVisible()) {
 			await jogar(

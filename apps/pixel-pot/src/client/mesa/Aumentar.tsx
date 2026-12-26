@@ -7,16 +7,17 @@ import { useId, useState } from "react";
 import { dinheiro, inteiroDigitado } from "../dinheiro.ts";
 import { Botao } from "../pecas/Botao.tsx";
 import { Confirmacao } from "../telas/Confirmacao.tsx";
+import { comAnte, semAnte } from "./aposta.ts";
 import { Paga } from "./pedidos.tsx";
 
 /**
- * O aumento: o jogador escolhe o novo total da aposta dele, e não o acréscimo
- * (APO-12), e o modal diz quanto sai do saldo agora. A visão é a de quando o
+ * O aumento: o jogador escolhe o novo total da aposta dele, com o ante, e não o
+ * acréscimo (APO-12, APO-13), e o modal diz quanto sai do saldo agora. A visão é a de quando o
  * modal abriu, como em toda confirmação (CONF-04).
  */
 export function Aumentar({
 	visao,
-	limites: { minimo, maximo },
+	limites,
 	bloqueado,
 	aoFechar,
 }: {
@@ -26,13 +27,18 @@ export function Aumentar({
 	aoFechar: () => void;
 }) {
 	const id = useId();
+	const minimo = comAnte(visao, limites.minimo);
+	const maximo = comAnte(visao, limites.maximo);
 	const [texto, setTexto] = useState(String(minimo));
 	const digitado = inteiroDigitado(texto);
 	const novoTotal =
 		digitado !== null && digitado >= minimo && digitado <= maximo
 			? digitado
 			: null;
-	const previa = novoTotal === null ? null : previaAumentar(visao, novoTotal);
+	const previa =
+		novoTotal === null
+			? null
+			: previaAumentar(visao, semAnte(visao, novoTotal));
 
 	/** Um valor mínimo para cima ou para baixo, sem sair da faixa. */
 	const mudar = (passo: number) => {
@@ -54,7 +60,10 @@ export function Aumentar({
 					),
 				rotulo,
 				cor: "ouro",
-				comando: { tipo: "AUMENTAR", novoTotal: novoTotal ?? minimo },
+				comando: {
+					tipo: "AUMENTAR",
+					novoTotal: semAnte(visao, novoTotal ?? minimo),
+				},
 				versao: visao.versao,
 			}}
 			bloqueado={bloqueado || novoTotal === null}
@@ -103,8 +112,8 @@ export function Aumentar({
 				>
 					{novoTotal === null && "Fora da faixa. "}
 					{minimo === maximo
-						? `Só dá para aumentar até o teto da rodada, ${dinheiro(maximo)}`
-						: `De ${dinheiro(minimo)} a ${dinheiro(maximo)}, o teto da rodada`}
+						? `Só dá para aumentar até o teto da rodada, ${dinheiro(maximo)} com o ante`
+						: `De ${dinheiro(minimo)} a ${dinheiro(maximo)}, o teto da rodada, com o ante`}
 				</p>
 			</div>
 		</Confirmacao>

@@ -41,8 +41,8 @@ type Acao = {
 
 /**
  * As ações da fase de apostas (APO-03), cada uma com o seu modal (CONF-02).
- * Fora da vez os botões ficam apagados, mas já dizem quanto falta para cobrir
- * e qual é o teto da rodada (APO-07), e no lugar do "Sair" fica a votação
+ * Fora da vez os botões ficam apagados, mas já dizem quanto sai do saldo para
+ * cobrir e para ir até o teto da rodada (APO-07, APO-13), e no lugar do "Sair" fica a votação
  * contra o jogador da vez (INA-02).
  */
 export function Acoes({
@@ -114,11 +114,16 @@ export function Acoes({
 	);
 }
 
+/** O botão diz quanto sai do saldo agora (APO-13); sem nada a pagar, só o nome. */
+const comValor = (nome: string, paga: number) =>
+	paga > 0 ? `${nome} ${dinheiro(paga)}` : nome;
+
 function acoesDaMesa(visao: VisaoJogador, mesa: VisaoMesa): Acao[] {
 	const acoes = acoesDeAposta(visao);
 	const meu = mesa.lugares.find(({ id }) => id === visao.eu);
 	const pedir = (pedido: Pedido): Aberto => ({ tipo: "pedido", pedido });
 	const falta = Math.max(0, mesa.maiorAposta - (meu?.aposta ?? 0));
+	const ateOTeto = Math.max(0, mesa.teto - (meu?.aposta ?? 0));
 	// O teto é o saldo inteiro de quem olha? Só aí o máximo é all-in (APO-03).
 	const allIn = meu !== undefined && mesa.teto === meu.aposta + meu.saldo;
 	const travada = mesa.aumentoBloqueado
@@ -134,7 +139,7 @@ function acoesDaMesa(visao: VisaoJogador, mesa: VisaoMesa): Acao[] {
 						: null,
 				}
 			: {
-					rotulo: falta > 0 ? `Cobrir ${dinheiro(falta)}` : "Cobrir",
+					rotulo: comValor("Cobrir", falta),
 					cor: "verde",
 					abrir: acoes?.cobrir
 						? pedir(pedidoDeCobrir(visao, acoes.cobrir))
@@ -150,7 +155,7 @@ function acoesDaMesa(visao: VisaoJogador, mesa: VisaoMesa): Acao[] {
 			...travada,
 		},
 		{
-			rotulo: `${allIn ? "All-in" : "Máximo"} ${dinheiro(mesa.teto)}`,
+			rotulo: comValor(allIn ? "All-in" : "Máximo", ateOTeto),
 			cor: "ouro",
 			abrir: acoes?.maximo ? pedir(pedidoDoMaximo(visao, acoes.maximo)) : null,
 			...travada,

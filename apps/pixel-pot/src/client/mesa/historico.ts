@@ -16,8 +16,8 @@ type Removidos = Pick<VisaoMesa, "removidos">;
 const lista = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 
 /**
- * "Apostas, além do ante de 10: Ana 40, Beto 40 e você 0 (saiu).", na ordem de
- * ação da rodada (APO-12).
+ * "Apostas, com o ante de 10: Ana 50, Beto 50 e você 10 (saiu).", na ordem de
+ * ação da rodada (APO-13).
  */
 export function apostasDaRodada(
 	visao: Quem,
@@ -25,17 +25,21 @@ export function apostasDaRodada(
 	{ apostas }: Pick<RodadaDoHistorico, "apostas">,
 ): string {
 	// O ante é o valor mínimo, igual para todos (APO-11).
-	const ante = dinheiro(apostas[0]?.ante ?? 0);
+	const doAnte = dinheiro(apostas[0]?.ante ?? 0);
 	if (apostas.every(({ aposta, saiu }) => aposta === 0 && !saiu)) {
-		return `Ninguém apostou além do ante de ${ante}.`;
+		return `Ninguém apostou além do ante de ${doAnte}.`;
 	}
-	const cada = apostas.map(({ id, aposta, saiu }) =>
+	const cada = apostas.map(({ id, ante, aposta, saiu }) =>
 		// Sem quebra de linha entre o nome e o valor.
-		[nomes(visao, mesa, [id]), dinheiro(aposta), ...(saiu ? ["(saiu)"] : [])]
+		[
+			nomes(visao, mesa, [id]),
+			dinheiro(ante + aposta),
+			...(saiu ? ["(saiu)"] : []),
+		]
 			.join(" ")
 			.replaceAll(" ", "\u00a0"),
 	);
-	return `Apostas, além do ante de ${ante}: ${lista.format(cada)}.`;
+	return `Apostas, com o ante de ${doAnte}: ${lista.format(cada)}.`;
 }
 
 /** Quem chegou ao fim da rodada na partida, também se foi eliminado nele. */

@@ -342,25 +342,32 @@ test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo 
 	await expect(passar).toContainText("continua com 490");
 	await jogar(primeiro, passar, "Passar");
 
-	// APO-12: o aumento é o novo total, de pelo menos o valor mínimo.
+	// APO-12 e APO-13: o aumento é o novo total, com o ante, de pelo menos o
+	// valor mínimo.
 	const segundo = await daVez(paginas);
-	const aumentar = await abrirAcao(segundo, "Aumentar", "Aumentar para 10?");
+	const aumentar = await abrirAcao(segundo, "Aumentar", "Aumentar para 20?");
 	const total = aumentar.getByLabel("Novo total da sua aposta");
-	await total.fill("9");
-	await expect(aumentar).toContainText("Fora da faixa. De 10 a 490");
+	await total.fill("19");
+	await expect(aumentar).toContainText("Fora da faixa. De 20 a 500");
 	await expect(
 		aumentar.getByRole("button", { name: "Aumentar", exact: true }),
 	).toBeDisabled();
-	await total.fill("40");
+	await total.fill("50");
 	await aumentar.getByRole("button", { name: "Mais 10" }).click();
-	await expect(aumentar).toContainText("Aumentar para 50?");
+	await expect(aumentar).toContainText("Aumentar para 60?");
 	await expect(aumentar).toContainText("Você paga 50 e fica com 440.");
-	await jogar(segundo, aumentar, "Aumentar para 50");
+	await jogar(segundo, aumentar, "Aumentar para 60");
 	await expect(seuLugar(segundo)).toContainText("440");
 	await expect(pote(segundo)).toHaveText("Pote: 80");
+	// APO-13: o saldo e a aposta somam os 500 do começo, para ele e para todos.
+	await expect(seuLugar(segundo)).toContainText(/440.*aposta.*60/);
+	for (const pagina of paginas.filter((outra) => outra !== segundo)) {
+		await expect(outros(pagina).filter({ hasText: "440" })).toHaveText(/60$/);
+	}
 
 	const terceiro = await daVez(paginas);
 	const cobrir = await abrirAcao(terceiro, "Cobrir 50", "Cobrir 50?");
+	await expect(cobrir).toContainText("Sua aposta vai para 60");
 	await expect(cobrir).toContainText("Você paga 50 e fica com 440.");
 	await jogar(terceiro, cobrir, "Cobrir 50");
 	await expect(seuLugar(terceiro)).toContainText("440");
@@ -370,21 +377,21 @@ test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo 
 	const outroAumento = await abrirAcao(
 		primeiro,
 		"Aumentar",
-		"Aumentar para 60?",
+		"Aumentar para 70?",
 	);
-	await outroAumento.getByLabel("Novo total da sua aposta").fill("100");
-	await jogar(primeiro, outroAumento, "Aumentar para 100");
+	await outroAumento.getByLabel("Novo total da sua aposta").fill("110");
+	await jogar(primeiro, outroAumento, "Aumentar para 110");
 
-	// Quem já apostou 50 e aumenta para 150 paga só 100.
+	// Quem já apostou 60 e aumenta para 160 paga só 100.
 	expect(await daVez(paginas)).toBe(segundo);
 	const terceiroAumento = await abrirAcao(
 		segundo,
 		"Aumentar",
-		"Aumentar para 110?",
+		"Aumentar para 120?",
 	);
-	await terceiroAumento.getByLabel("Novo total da sua aposta").fill("150");
+	await terceiroAumento.getByLabel("Novo total da sua aposta").fill("160");
 	await expect(terceiroAumento).toContainText("Você paga 100 e fica com 340.");
-	await jogar(segundo, terceiroAumento, "Aumentar para 150");
+	await jogar(segundo, terceiroAumento, "Aumentar para 160");
 	await expect(seuLugar(segundo)).toContainText("340");
 
 	// APO-11: quem sai perde o ante e o que apostou.
@@ -399,13 +406,13 @@ test("Marco 2: uma fase de apostas inteira, cada ação pelo modal, com o saldo 
 
 	// APO-03: o teto é o saldo inteiro de todos, e o máximo é all-in.
 	expect(await daVez(paginas)).toBe(primeiro);
-	const maximo = await abrirAcao(primeiro, "All-in 490", "Ir all-in?");
+	const maximo = await abrirAcao(primeiro, "All-in 390", "Ir all-in?");
 	await expect(maximo).toContainText("Você paga 390 e fica com 0.");
-	await jogar(primeiro, maximo, "Aumentar para 490");
+	await jogar(primeiro, maximo, "Aumentar para 500");
 
 	// APO-10: no teto, ninguém aumenta; cobrir fecha a fase (APO-06).
 	expect(await daVez(paginas)).toBe(segundo);
-	for (const acao of ["Aumentar", "All-in 490"]) {
+	for (const acao of ["Aumentar", "All-in 340"]) {
 		await expect(
 			segundo.getByRole("button", { name: acao, exact: true }),
 		).toBeDisabled();
@@ -574,7 +581,7 @@ test("Marco 2: vitória, empate, rodada anulada, o fim por saldo e a nova partid
 			primeiro === ana ? "Máximo 485" : "All-in 485",
 			primeiro === ana ? "Apostar o máximo?" : "Ir all-in?",
 		);
-		await jogar(primeiro, maximo, "Aumentar para 485");
+		await jogar(primeiro, maximo, "Aumentar para 495");
 		for (const _ of [1, 2]) {
 			const pagina = await daVez(paginas);
 			const cobrir = await abrirAcao(pagina, "Cobrir 485", "Cobrir 485?");
@@ -822,7 +829,7 @@ test("LID-01: o líder eliminado não aposta mais, mas continua controlando a ro
 			await jogar(pagina, cobrir, "Cobrir 490");
 		} else {
 			const maximo = await abrirAcao(pagina, "All-in 490", "Ir all-in?");
-			await jogar(pagina, maximo, "Aumentar para 490");
+			await jogar(pagina, maximo, "Aumentar para 500");
 			apostou = true;
 		}
 	}

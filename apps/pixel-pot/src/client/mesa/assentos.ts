@@ -5,6 +5,7 @@ import type {
 	VisaoLugar,
 	VisaoMesa,
 } from "@pixel-pot/engine";
+import { comAnte } from "./aposta.ts";
 
 /** Um lugar da mesa, com tudo o que a tela mostra dele. */
 export type Assento = {
@@ -14,9 +15,8 @@ export type Assento = {
 	lider: boolean;
 	conectado: boolean;
 	saldo: number;
+	/** Tudo o que ele pôs no pote nesta rodada, com o ante (APO-13). */
 	aposta: number;
-	/** Tudo o que ele pôs no pote nesta rodada: o ante e a aposta (APO-11). */
-	noPote: number;
 	situacao: VisaoLugar["situacao"];
 	/** É a vez dele nas apostas. */
 	vez: boolean;
@@ -44,7 +44,7 @@ export function assentosDe(
 				conectado: jogador.conectado,
 				lider: lugar.id === visao.idLider,
 				vez: lugar.id === mesa.vez,
-				noPote: naRodada ? visao.configuracao.valorMinimo + lugar.aposta : 0,
+				aposta: naRodada ? comAnte(visao, lugar.aposta) : 0,
 			},
 		];
 	});

@@ -43,10 +43,10 @@ export function Bandeja({ valor, assentos }: Props) {
 
 /** Uma pilha da cor de cada um que pôs dinheiro no pote (VIS-07). */
 function pilhasDe(assentos: readonly Assento[]) {
-	return assentos.map(({ id, cor, situacao, noPote }) => ({
+	return assentos.map(({ id, cor, situacao, aposta }) => ({
 		id,
 		cor: situacao === "ELIMINADO" ? ("eliminado" as const) : cor,
-		valor: noPote,
+		valor: aposta,
 	}));
 }
 
