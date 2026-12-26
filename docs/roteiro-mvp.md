@@ -299,7 +299,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
 - **Pronto quando:**
   - todos os componentes da lista estão no repositório;
   - nenhuma cor literal nos componentes (`grep`).
-- **Status:** concluída ([PR #3](https://github.com/enzomurayama/pixel-pot/pull/3))
+- **Status:** concluída ([PR #3](https://github.com/enzomurayama/pixel-pot/pull/3)); as telas usam peças próprias, e os componentes, sem uso, saíram do repositório em 26/12/2026
 
 ### E-08 · Núcleo e lobby do `engine`
 

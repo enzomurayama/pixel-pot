@@ -101,7 +101,7 @@ A VIS-02 pede uma só fonte. A sugestão é testar primeiro a Pixelify Sans, em 
   - celular deitado (`orientation: landscape` e até 599 px de altura): o seu cartão e as ações vão para uma coluna à direita da mesa, de 17rem;
   - ações em 2 colunas no celular e deitado, em 4 a partir de 768 px de largura;
   - a partir de 1024 px de largura, os nomes têm no mínimo 28 px, e o assento dos outros, no mínimo 160 px.
-- **Bordas:** a borda de pixel dos componentes do 8bitcn tem a espessura de 1 pixel da arte na escala da tela.
+- **Bordas:** a borda de pixel das peças da interface tem a espessura de 1 pixel da arte na escala da tela.
 
 ## 5. Layout da mesa
 
