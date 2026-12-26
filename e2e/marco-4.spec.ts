@@ -116,6 +116,7 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 	await semRolagem(enzo);
 
 	// CONF-02 e CONF-03: o custo, o alvo, o efeito e o saldo depois.
+	const antesDeComprar = await seuLugar(ana).boundingBox();
 	const daAna = await escolher(ana, "Carta aberta", "Beto");
 	await expect(daAna).toContainText("Comprar Carta aberta contra Beto?");
 	await expect(daAna).toContainText("virada para cima");
@@ -129,6 +130,9 @@ test("APR-09: dois compram com os modais abertos ao mesmo tempo, o outro só vê
 	);
 	await expect(ana.locator("main")).toContainText(DESCRICAO.carta);
 	await semRolagem(ana);
+	// A descrição cabe na altura do rodapé: a mesa não encolhe nem sobe.
+	const depoisDeComprar = await seuLugar(ana).boundingBox();
+	expect(depoisDeComprar?.y).toBeCloseTo(antesDeComprar?.y ?? Number.NaN, 0);
 	await expect(seuLugar(ana)).toContainText("475");
 	await expect(doBeto).toBeVisible();
 	await confirmar(doBeto, "Comprar");

@@ -230,7 +230,7 @@ Proposta da E-29, conferida pelo dono em 25/12/2026.
 
 Proposta da E-31, conferida pelo dono em 25/12/2026.
 
-- **Rodapé da fase:** a placa cinza "Compras" com a ampulheta, o "Comprar" de ouro e o "Não comprar" cinza. Quem já escolheu lê no lugar deles o que comprou, com a descrição em marfim sombreado (APR-19), e quem falta: os nomes até dois, e depois só quantos.
+- **Rodapé da fase:** a placa cinza "Compras" com a ampulheta, o "Comprar" de ouro e o "Não comprar" cinza. Quem já escolheu lê no lugar deles quem falta: os nomes até dois, e depois só quantos. Quem comprou lê também o que comprou, com a descrição em marfim sombreado no mesmo parágrafo (APR-19), tudo em letra de legenda e com a placa pequena, para caber na altura do rodapé sem encolher a mesa.
 - **Loja:** a mesma lista de cartas do catálogo, só com os ligados, e um "Comprar" de ouro em cada carta. A que não cabe no saldo fica apagada, com a placa cinza "Saldo curto".
 - **Alvo:** um segundo modal, "Contra quem?", com um botão por jogador. O custo e o saldo depois vêm na confirmação.
 - **Revelação:** o modal "Compras da rodada" abre sozinho, uma vez por rodada em cada aparelho, e volta pelo botão azul "Ver compras". Cada efeito físico é uma carta de papel com o ícone, quem comprou, contra quem e o que fazer, na ordem de cumprir; as outras compras vêm embaixo, com o nome em ouro claro, quem comprou e a descrição em marfim sombreado. Quem comprou o mesmo aprimoramento fica junto, uma linha cada um, com uma descrição só (APR-19). Só o meio rola, com o "Continuar" sempre à vista.
