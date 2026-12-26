@@ -126,6 +126,10 @@ Decidida pelo dono em 26/12/2026. Vale só para a E-37 e a E-38 e prevalece sobr
 - **O app no ar entre as etapas:** depois da E-37, ninguém consegue criar um personalizado ainda, e o jogo segue como antes. O formato do estado muda, e as salas abertas expiram no deploy (ARQ-12).
 - **Visual:** o guia visual não desenha o formulário, a moldura genérica nem os ícones genéricos. O agente compõe o formulário com as peças, as cores e as regras do guia, desenha a moldura e os ícones provisórios, registra a proposta nele, e o dono a confere depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
 
+### 2.11 Ajustes depois do Marco 5
+
+Pedidos pelo dono em 26/12/2026, junto com a execução do Marco 5. Valem para a E-51, a E-52 e a E-53, nesta ordem, uma por vez, com as regras da seção 2.10: a entrega, a conferência do dono, a regra de parada e o visual. O agente decide como organizar o contador da E-52, por delegação do dono, e registra a decisão na INA-06.
+
 ## 3. Estratégia de testes
 
 - **Camadas:** o `engine` tem testes de exemplo e de propriedade (Vitest e fast-check); o Durable Object é testado no runtime real (`@cloudflare/vitest-plugin`); o ponta a ponta usa o Playwright. O cliente não tem testes de componente: a lógica do store e dos seletores fica em funções testadas com Vitest puro, e as telas ficam com o Playwright.
@@ -155,7 +159,7 @@ Decidida pelo dono em 26/12/2026. Vale só para a E-37 e a E-38 e prevalece sobr
 | 2. Mesa jogável | Uma partida completa sem aprimoramentos | E-12 a E-22 e E-46 a E-50 | E-22 (partida de teste 1) |
 | 3. Mesa robusta | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | E-23 a E-27 | E-27 |
 | 4. Aprimoramentos do catálogo | O twist jogável | E-28 a E-36 | E-36 (partida de teste 2) |
-| 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38 | E-38 |
+| 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38, com os ajustes da E-51 à E-53 | E-38 |
 | 6. Acabamento | O MVP no ar | E-39 a E-45 | E-45 |
 
 As etapas do `engine` formam uma fila: cada uma depende da anterior, porque todas mexem no `Estado`, no esquema Zod e no gerador do fast-check. As etapas de servidor e de interface correm ao lado dessa fila, cada uma depois da etapa do `engine` que lhe dá os comandos.
@@ -937,6 +941,52 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
   - um nome ou uma descrição com HTML aparece como texto, com teste;
   - no deploy, conferido pelo dono: o formulário no celular com o teclado aberto, a lista com 13 oficiais e 20 personalizados numa tela pequena, e os personalizados fáceis de distinguir dos oficiais.
 - **Status:** concluída ([PR #44](https://github.com/enzomurayama/pixel-pot/pull/44); conferência do dono pendente: o formulário no celular com o teclado aberto, a lista com 13 oficiais e 20 personalizados numa tela pequena, e os personalizados fáceis de distinguir dos oficiais)
+
+### E-51 · Aposta com o ante
+
+- **Tipo:** PR
+- **Branch:** `feat/bet-with-ante`
+- **Depende de:** E-38
+- **Regras:** APO-13, APO-07, APO-11, APO-12, CONF-03
+- **Escopo:** pedido do dono depois de uma partida de teste: a aposta ao lado da ficha não contava o ante e ficava menor que o dinheiro que saiu do saldo.
+  - A aposta mostrada, no seu cartão e nos assentos dos outros, é o ante mais as apostas da rodada.
+  - Todo total segue a mesma conta: o novo total do aumento, a faixa dele, os modais de cobrir e de máximo e as apostas do histórico.
+  - Os botões "Cobrir" e "Máximo" (ou "All-in") dizem quanto sai do saldo.
+- **Fora:** mudar as regras das apostas ou o `engine`, que continua a contar o ante à parte.
+- **Pronto quando:**
+  - o teste do Marco 2 confere que o saldo e a aposta somam o saldo do começo da rodada, para quem apostou e para os outros;
+  - no deploy, conferido pelo dono: numa rodada com aumentos, o valor ao lado da ficha é o que saiu do saldo.
+- **Status:** em andamento
+
+### E-52 · O contador junto de quem age
+
+- **Tipo:** PR
+- **Branch:** `feat/turn-timer-owner`
+- **Depende de:** E-51
+- **Regras:** INA-06, INA-01, INA-02, INA-03, APR-04, VIS-02
+- **Escopo:** pedido do dono depois de uma partida de teste: o contador no cartão de todos confundia quem não tinha a vez. A decisão está na INA-06.
+  - O seu cartão só mostra tempo na sua vez.
+  - O tempo do turno de outro aparece em cima do assento dele, com a seta.
+  - Nas compras e na votação, quem já agiu vê o tempo ao lado de quem falta.
+- **Fora:** o som e a vibração da vez (E-44).
+- **Pronto quando:**
+  - o teste do Marco 2 confere onde o tempo aparece para quem tem a vez e para os outros, e o do Marco 3, durante uma votação;
+  - a mesa continua sem rolagem nos três viewports;
+  - no deploy, conferido pelo dono com os amigos: ninguém confunde o tempo do outro com o próprio.
+- **Status:** pendente
+
+### E-53 · Manual do jogo no lobby
+
+- **Tipo:** PR
+- **Branch:** `feat/how-to-play`
+- **Depende de:** E-52
+- **Regras:** SALA-17, VIS-02
+- **Escopo:** pedido do dono: uma página de regras, como um manual do jogo, aberta no lobby. Diz as regras da seção 6 da especificação em linguagem de quem joga, com os números da sala.
+- **Fora:** abrir o manual durante a partida; regras de jogos de cartas.
+- **Pronto quando:**
+  - um teste abre o manual no lobby, como líder e como visitante, nos três viewports, e confere que ele usa os números da sala;
+  - no deploy, conferido pelo dono: o texto está certo e fácil de ler no celular.
+- **Status:** pendente
 
 ---
 
