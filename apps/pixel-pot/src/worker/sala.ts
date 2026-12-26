@@ -35,6 +35,21 @@ type Conexao = Connection<EstadoConexao>;
 /** SALA-13: sem jogador conectado nem comando por este tempo, a sala some. */
 const SEM_ATIVIDADE = 60 * 60 * 1_000;
 
+/**
+ * Quantas conexões sem assento uma sala mantém: os 10 lugares da mesa, com
+ * folga para abas repetidas. O link basta para abrir uma.
+ */
+export const MAXIMO_VISITANTES = 30;
+
+/** "Tente mais tarde": o cliente reconecta sozinho, sem encerrar a sala. */
+const VISITANTES_DEMAIS = 1013;
+
+/**
+ * O tamanho de uma mensagem do cliente, em caracteres. A maior do protocolo, a
+ * configuração da sala, fica bem abaixo disto.
+ */
+const TAMANHO_MAXIMO_MENSAGEM = 16 * 1_024;
+
 /** A etiqueta da conexão com o horário em que ela abriu (ARQ-09). */
 const ETIQUETA_ABERTURA = "aberta:";
 
@@ -104,11 +119,32 @@ export class Sala extends Server {
 			return;
 		}
 		this.#enviarVisao(conexao, carga.estado);
+		this.#limitarVisitantes(conexao, carga.estado);
 		// Uma sala sem alarme (de antes dele, ou se ele falhou vezes demais)
 		// ficaria parada num turno vencido.
 		if ((await this.ctx.storage.getAlarm()) === null) {
 			await this.#agendar(carga.estado);
 		}
+	}
+
+	/**
+	 * Com visitantes demais, sai o que está há mais tempo sem dar sinal. Nunca
+	 * quem chega: um jogador que reconecta também começa como visitante, e uma
+	 * sala cheia deles não pode tirá-lo do assento (SALA-08).
+	 */
+	#limitarVisitantes(nova: Conexao, estado: Estado): void {
+		const visitantes = Array.from(this.getConnections<EstadoConexao>()).filter(
+			(conexao) => !sentado(estado, idJogadorDe(conexao)),
+		);
+		if (visitantes.length <= MAXIMO_VISITANTES) {
+			return;
+		}
+		visitantes
+			.filter(({ id }) => id !== nova.id)
+			.reduce((antiga, outra) =>
+				this.ultimoSinal(outra) < this.ultimoSinal(antiga) ? outra : antiga,
+			)
+			.close(VISITANTES_DEMAIS, "VISITANTES_DEMAIS");
 	}
 
 	/** SALA-13: a hora sem atividade conta de quando o jogador se desconecta. */
@@ -189,14 +225,15 @@ export class Sala extends Server {
 		conexao: Conexao,
 		mensagem: WSMessage,
 	): Promise<void> {
-		const carga = await this.#carregar();
-		if (carga.tipo === "indisponivel") {
-			this.#recusarTodas(carga.motivo);
-			return;
-		}
+		// Antes de ler a sala: uma mensagem inválida não custa mais que isto.
 		const lida = esquemaMensagemCliente.safeParse(lerJson(mensagem));
 		if (!lida.success) {
 			this.#enviarErro(conexao, "MENSAGEM_INVALIDA");
+			return;
+		}
+		const carga = await this.#carregar();
+		if (carga.tipo === "indisponivel") {
+			this.#recusarTodas(carga.motivo);
 			return;
 		}
 		switch (lida.data.tipo) {
@@ -556,7 +593,10 @@ function idJogadorDe(conexao: Conexao): string {
 }
 
 function lerJson(mensagem: WSMessage): unknown {
-	if (typeof mensagem !== "string") {
+	if (
+		typeof mensagem !== "string" ||
+		mensagem.length > TAMANHO_MAXIMO_MENSAGEM
+	) {
 		return null;
 	}
 	try {

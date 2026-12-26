@@ -23,7 +23,7 @@ import {
 import { getServerByName } from "partyserver";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Limpeza } from "./persistencia.ts";
-import type { Sala } from "./sala.ts";
+import { MAXIMO_VISITANTES, type Sala } from "./sala.ts";
 
 const BASE = "http://localhost";
 
@@ -1089,6 +1089,49 @@ describe("SALA-09 reatribuir um assento", () => {
 		await visaoDe(enzo);
 		const tarde = await abrirLink(idSala, segundo);
 		expect(await tarde.proxima()).toEqual(erro("CODIGO_INVALIDO"));
+	});
+});
+
+describe("Limites contra o abuso de uma sala", () => {
+	it("visitantes demais: sai um visitante, nunca quem tem assento nem quem chega", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		const token = await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const fechados: number[] = [];
+		const visitantes: Cliente[] = [];
+		for (let i = 0; i < MAXIMO_VISITANTES; i++) {
+			const visitante = await conectar(idSala);
+			visitante.fechamento.then((codigo) => fechados.push(codigo));
+			visitantes.push(visitante);
+		}
+		expect(fechados).toEqual([]);
+
+		// Com a sala cheia de visitantes, quem tem assento ainda volta a ele.
+		const volta = await conectar(idSala);
+		await visaoDe(volta);
+		await Promise.race(visitantes.map(({ fechamento }) => fechamento));
+		volta.enviar({ tipo: "RECONECTAR", token });
+
+		expect((await visaoDe(volta)).eu).not.toBeNull();
+		expect(fechados).toEqual([1013]);
+		enzo.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zo" });
+		expect((await visaoDe(enzo)).jogadores[0]?.apelido).toBe("Zo");
+	});
+
+	it("uma mensagem grande demais é recusada", async () => {
+		const cliente = await conectar(await criarSala());
+		await visaoDe(cliente);
+
+		cliente.comando(0, { tipo: "ENTRAR", apelido: "z".repeat(20_000) });
+
+		expect(await cliente.proxima()).toEqual({
+			tipo: "ERRO",
+			idComando: null,
+			erro: "MENSAGEM_INVALIDA",
+		});
 	});
 });
 
