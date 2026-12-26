@@ -124,6 +124,37 @@
 		color: var(--color-marfim-escuro);
 	}
 
+	/*
+	 * Uma opção de um grupo de rádio (as do formulário do personalizado): um
+	 * rebaixo escuro, e a escolhida, marfim com o aro de ouro. O rádio de
+	 * verdade fica escondido dentro dela.
+	 */
+	.opcao {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		min-height: 44px;
+		margin: var(--u);
+		padding: var(--u) calc(var(--u) * 2);
+		background: var(--color-feltro-sombra);
+		color: var(--color-marfim);
+		font-size: var(--text-legenda);
+		line-height: 1;
+		text-align: center;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		box-shadow: 0 0 0 var(--u) var(--color-contorno);
+	}
+
+	.opcao:has(:checked) {
+		background: var(--color-marfim);
+		color: var(--color-contorno);
+		box-shadow: 0 0 0 var(--u) var(--color-ouro);
+	}
+
+	.opcao:has(:focus-visible),
 	.campo:focus-visible,
 	.contorno-de-foco:focus-visible {
 		outline: var(--u) solid var(--color-ouro-claro);
@@ -133,8 +164,13 @@
 	/* No alto contraste do Windows, que apaga as sombras, sobra a borda. */
 	@media (forced-colors: active) {
 		.botao,
-		.campo {
+		.campo,
+		.opcao {
 			border: 2px solid;
+		}
+
+		.opcao:has(:checked) {
+			border-color: Highlight;
 		}
 	}
 }

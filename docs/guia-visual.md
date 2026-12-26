@@ -226,6 +226,17 @@ Proposta da E-29, conferida pelo dono em 25/12/2026.
 - **Ícones provisórios:** um por aprimoramento, até a E-41. O espelho e o giro vêm do protótipo; os outros são desta etapa: a taça (Pote gordo), o guarda-chuva (Seguro), o cadeado, o cadeado vermelho com corrente (Cadeado geral), o escudo, a bomba (Sabotagem), os dois balões (Voz dupla), as duas cartas (Rodada de compra), a carta virada (Carta aberta), a carta com a seta (Passa uma) e a troca (Descarte e compra).
 - **Começar o jogo:** o modal lista o ícone, o nome e a descrição dos ligados, sem o preço. Só a lista rola (APR-19, pedido do dono em 26/12/2026).
 
+### Personalizados
+
+Proposta da E-38, a conferir pelo dono.
+
+- **Moldura:** a carta de um personalizado é creme (`marfim`), com o aro em `couro-claro` e um rebite escuro em cada canto; a dos oficiais continua de papel frio (`papel`). Vale na lista da sala, na loja e na revelação.
+- **Ícones genéricos:** raio, escudo com uma cruz, caveira, trevo, olho, coração, estrela, bomba, dado e fogo, em blocos de 16×16 com o desenho de 10×10, provisórios até a E-41. A cor escolhida pinta só o ícone, com os 4 tons da cor de ficha (PERS-11).
+- **Lista da sala:** os personalizados vêm depois dos oficiais, com "Editar" azul e "Excluir" vermelho embaixo do botão de ligar. "Criar", de ouro, fica no alto, ao lado do "Desligar todos", e apaga com 20 criados. Criar, editar e excluir valem na hora; ligar e desligar continuam à espera do "Salvar".
+- **Formulário:** uma coluna no celular em pé e duas nas outras telas. O modal inteiro rola, com os botões no fim, para o campo em uso ficar à vista com o teclado aberto. As escolhas (tipo, alvo, ícone e cor) são um grupo de teclas à vista, com a escolhida em marfim e aro de ouro; o efeito financeiro é uma lista do aparelho; o percentual e o preço têm as teclas de menos e de mais. No fim, "Como fica" mostra a carta pronta, também com a descrição que o app escreve para o financeiro.
+- **Erros:** embaixo do campo, em ouro claro. O que só falta preencher não é erro: o "Criar" fica apagado.
+- **Alvo na compra:** o segundo modal passa a se chamar "Contra quem?", com o nome e a descrição do aprimoramento no texto, porque um nome de 30 caracteres não cabe na placa.
+
 ### Fase de compras e revelação
 
 Proposta da E-31, conferida pelo dono em 25/12/2026.

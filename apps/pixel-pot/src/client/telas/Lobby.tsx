@@ -1,7 +1,7 @@
 import {
 	apelidoValido,
 	aprimoramentosAtivos,
-	CATALOGO,
+	aprimoramentosDaSala,
 	MAXIMO_JOGADORES,
 	MINIMO_CONECTADOS,
 	previaComecarJogo,
@@ -102,7 +102,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 							{/* PERS-01: o líder liga e desliga; os outros só leem. */}
 							<Botao cor="cinza" onClick={() => setAberto("catalogo")}>
 								Aprimoramentos: {configuracao.aprimoramentos.length} de{" "}
-								{CATALOGO.length}
+								{aprimoramentosDaSala(configuracao).length}
 							</Botao>
 						</Painel>
 					</div>
@@ -207,6 +207,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 			{aberto === "catalogo" && (
 				<Catalogo
 					configuracao={configuracao}
+					versao={visao.versao}
 					lider={eu !== undefined && eu.id === idLider}
 					bloqueado={bloqueado}
 					aoFechar={fechar}
