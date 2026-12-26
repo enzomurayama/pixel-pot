@@ -1,6 +1,6 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
 import { Botao } from "../pecas/Botao.tsx";
-import { Dialogo } from "../pecas/Dialogo.tsx";
+import { Dialogo, Rolagem } from "../pecas/Dialogo.tsx";
 import { useLidoNoAparelho } from "./lido.ts";
 import { Valor } from "./pedidos.tsx";
 import { Resultado } from "./Resultado.tsx";
@@ -42,7 +42,10 @@ export function ComecoDaRodada({
 			}
 			aoFechar={aoFechar}
 		>
-			<div className="flex flex-col gap-3 text-balance text-center">
+			<Rolagem
+				rotulo="O que aconteceu"
+				className="flex max-h-[calc(100dvh-var(--spacing)*44)] flex-col gap-3 text-balance text-center deitado:max-h-[calc(100dvh-var(--spacing)*36)]"
+			>
 				{ultimaRodada && (
 					<Resultado visao={visao} mesa={mesa} resultado={ultimaRodada} />
 				)}
@@ -50,7 +53,7 @@ export function ComecoDaRodada({
 					<p className="text-ouro-claro">{lembreteDasCartas(rodada)}</p>
 				)}
 				<Ante visao={visao} mesa={mesa} />
-			</div>
+			</Rolagem>
 			<Botao cor="azul" onClick={aoFechar}>
 				Continuar
 			</Botao>

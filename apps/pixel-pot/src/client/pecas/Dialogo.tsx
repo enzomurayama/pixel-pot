@@ -43,6 +43,34 @@ function useAberturaDoModal() {
 	};
 }
 
+/**
+ * O meio de um modal que pode passar da altura da tela: só ele rola, e os
+ * botões ficam sempre à vista. A altura máxima vem de quem usa.
+ */
+export function Rolagem({
+	rotulo,
+	className,
+	children,
+}: {
+	rotulo: string;
+	className: string;
+	children: ReactNode;
+}) {
+	return (
+		<section
+			aria-label={rotulo}
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: rola pelo teclado
+			tabIndex={0}
+			className={cn(
+				"contorno-de-foco overflow-y-auto overscroll-contain",
+				className,
+			)}
+		>
+			{children}
+		</section>
+	);
+}
+
 /** Um formulário, ou outra coisa que se fecha sem consequência. */
 export function Dialogo({
 	titulo,

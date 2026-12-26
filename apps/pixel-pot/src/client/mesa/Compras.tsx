@@ -1,4 +1,5 @@
 import {
+	type Compra,
 	type IdJogador,
 	type OpcaoDeCompra,
 	type PreviaDasCompras,
@@ -18,7 +19,12 @@ import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { BotaoDoJogador } from "./BotaoDoJogador.tsx";
 import { Contador } from "./Contador.tsx";
-import { minhaEscolha, quemFalta } from "./compras.ts";
+import {
+	aprimoramentoDe,
+	minhaEscolha,
+	oQueComprei,
+	quemFalta,
+} from "./compras.ts";
 import { Espera } from "./Espera.tsx";
 import { Valor } from "./pedidos.tsx";
 import { jogadorDe, nomes } from "./resultado.ts";
@@ -52,6 +58,16 @@ export function Compras({
 	const comprar = (opcao: OpcaoDeCompra, alvo: IdJogador | null) =>
 		pedir(pedidoDeComprar(visao, mesa, compras, opcao, alvo));
 
+	if (mesa.minhaCompra !== null) {
+		return (
+			<Comprado
+				visao={visao}
+				mesa={mesa}
+				compras={compras}
+				compra={mesa.minhaCompra}
+			/>
+		);
+	}
 	return (
 		<>
 			<Espera
@@ -134,6 +150,43 @@ export function Compras({
 				/>
 			)}
 		</>
+	);
+}
+
+/**
+ * Quem já comprou espera os outros com a descrição à vista (APR-19). Tudo mais
+ * junto que nas outras esperas, para caber na altura do rodapé: se passasse, a
+ * mesa encolheria depois da compra.
+ */
+function Comprado({
+	visao,
+	mesa,
+	compras,
+	compra,
+}: {
+	visao: VisaoJogador;
+	mesa: VisaoMesa;
+	compras: VisaoCompras;
+	compra: Compra;
+}) {
+	return (
+		<div className="m-auto flex flex-col items-center gap-1 text-center text-legenda leading-tight md:flex-row md:gap-4 md:text-left deitado:flex-col deitado:gap-1 deitado:text-center">
+			<div className="flex max-w-full shrink-0 items-center gap-3">
+				<Placa cor="cinza" pequena className="shrink-0">
+					<span className="flex items-center gap-2">
+						Compras
+						<Contador qual="compras" />
+					</span>
+				</Placa>
+				<p>{quemFalta(visao, mesa, compras)}</p>
+			</div>
+			<p>
+				{oQueComprei(visao, mesa)}{" "}
+				<span className="text-marfim-sombra">
+					{aprimoramentoDe(compra.aprimoramento)?.descricao}
+				</span>
+			</p>
+		</div>
 	);
 }
 

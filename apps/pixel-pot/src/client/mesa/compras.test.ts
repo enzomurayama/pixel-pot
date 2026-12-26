@@ -7,6 +7,7 @@ import {
 	type naoValeu,
 	nomeDoAprimoramento,
 	pagosPelosEfeitos,
+	porAprimoramento,
 	quemContraQuem,
 	quemCumpre,
 	quemEstaNaPartida,
@@ -125,6 +126,21 @@ describe("APR-11 o que a tela diz na revelação", () => {
 				compra("gira-a-mesa", ["ana", "beto"]),
 			]).map(({ aprimoramento }) => nomeDoAprimoramento(aprimoramento)),
 		).toEqual(["Seguro", "Carta aberta"]);
+	});
+});
+
+describe("As compras do mesmo aprimoramento", () => {
+	const comprou = (aprimoramento: string, comprador: string) => ({
+		aprimoramento,
+		comprador,
+	});
+
+	it("ficam juntas, na ordem em que vieram, para a descrição aparecer uma vez", () => {
+		const [ana, beto] = [comprou("seguro", "ana"), comprou("seguro", "beto")];
+		const caio = comprou("escudo", "caio");
+
+		expect(porAprimoramento([ana, beto, caio])).toEqual([[ana, beto], [caio]]);
+		expect(porAprimoramento([])).toEqual([]);
 	});
 });
 
