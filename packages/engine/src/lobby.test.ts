@@ -82,6 +82,8 @@ describe("SALA-02 entrar só com um apelido", () => {
 		["com o espaço vazio do braille", "\u2800"],
 		["com o espaço vazio do coreano", "\u3164"],
 		["com meio par de um emoji", "\ud83d"],
+		["com uma variação depois de uma letra", "Enzo\ufe0f"],
+		["com texto escondido numa bandeira", "\u{1f3f4}\u{e0061}\u{e007f}"],
 	])("recusa o apelido %s", (_caso, apelido) => {
 		const resultado = entrar(salaCom(), "j1", apelido);
 
@@ -92,6 +94,12 @@ describe("SALA-02 entrar só com um apelido", () => {
 		["com variação de cor", "Ana \u2764\ufe0f"],
 		["com tom de pele", "Ana \u{1f44d}\u{1f3fd}"],
 		["composto", "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}"],
+		["de tecla", "Ana 1\ufe0f\u20e3"],
+		["em forma de texto", "Ana \u2764\ufe0e"],
+		[
+			"de bandeira do Reino Unido",
+			"\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}",
+		],
 	])("aceita um emoji %s", (_caso, apelido) => {
 		const resultado = entrar(salaCom(), "j1", apelido);
 

@@ -29,9 +29,13 @@ const INVISIVEL =
 	/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/u;
 const INVISIVEIS = new RegExp(INVISIVEL, "gu");
 
-/** Um emoji com o que o completa: o tom de pele, a variação e a junção. */
+/**
+ * Um emoji com o que o completa: o tom de pele, a variação e a junção. As
+ * teclas (1️⃣) e as bandeiras da Inglaterra, da Escócia e do País de Gales, que
+ * têm letras escondidas, são casos à parte.
+ */
 const EMOJI =
-	/\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0f|\u200d)*/gu;
+	/[0-9#*]\ufe0f?\u20e3|\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}|\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\ufe0e|\ufe0f|\u200d)*/gu;
 
 /**
  * SALA-02: de 1 a 12 caracteres, sem espaços no começo nem no fim, e sem
