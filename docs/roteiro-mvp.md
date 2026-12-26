@@ -889,7 +889,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. Nenhuma etapa toca
   - a partida chegou ao `FIM` no deploy;
   - os preços foram revistos e, se mudaram, estão na seção 6.12;
   - o que muda está no roteiro como etapas novas, ou o Status registra que nada muda.
-- **Status:** pendente
+- **Status:** concluída (conferida pelo dono em 25/12/2026, na partida com os amigos, que chegou ao `FIM` no deploy; nenhum bug encontrado, os preços do catálogo ficam como estão por enquanto, e nada muda)
 
 ---
 
