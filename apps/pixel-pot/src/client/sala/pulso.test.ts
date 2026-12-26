@@ -1,5 +1,23 @@
+import { CODIGO_FECHAMENTO, VISITANTES_DEMAIS } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
-import { batida, INTERVALO_PING } from "./pulso.ts";
+import { batida, comoVoltar, INTERVALO_PING } from "./pulso.ts";
+
+describe("A volta depois de a conexão fechar", () => {
+	it("numa queda, volta logo", () => {
+		expect(comoVoltar(1006, false)).toBe("logo");
+	});
+
+	it("com a sala encerrada, não volta", () => {
+		for (const codigo of Object.values(CODIGO_FECHAMENTO)) {
+			expect(comoVoltar(codigo, true)).toBe("nunca");
+		}
+	});
+
+	it("com visitantes demais, só quem tem assento volta logo", () => {
+		expect(comoVoltar(VISITANTES_DEMAIS, false)).toBe("depois");
+		expect(comoVoltar(VISITANTES_DEMAIS, true)).toBe("logo");
+	});
+});
 
 describe("ARQ-09 o sinal de vida do app", () => {
 	const aos = (agora: number, mudancas = {}) =>

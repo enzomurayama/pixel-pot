@@ -29,7 +29,12 @@ import {
 	novidadeDaLideranca,
 	novidadeDaVotacao,
 } from "./novidades.ts";
-import { batida, INTERVALO_PING } from "./pulso.ts";
+import {
+	batida,
+	comoVoltar,
+	ESPERA_DO_VISITANTE,
+	INTERVALO_PING,
+} from "./pulso.ts";
 import {
 	apagarToken,
 	esquecerTokenDoLink,
@@ -43,8 +48,6 @@ let atual: PartySocket | null = null;
 /** O token com que esta aba está na sala (SALA-08). */
 let tokenDaAba: string | null = null;
 
-const codigosFinais = new Set<number>(Object.values(CODIGO_FECHAMENTO));
-
 /**
  * Abre a conexão com a sala e devolve a função que a fecha. O PartySocket
  * reconecta sozinho (ARQ-09); a cada abertura, o token vai no RECONECTAR
@@ -56,6 +59,11 @@ export function conectarSala(idSala: string): () => void {
 	if (useSala.getState().indisponivel !== null) {
 		return () => {};
 	}
+	const voltaDe = (codigo: number) =>
+		comoVoltar(
+			codigo,
+			lerToken(idSala) !== null || lerCodigo(location.hash) !== null,
+		);
 	const socket = new PartySocket({
 		host: location.host,
 		protocol: location.protocol === "https:" ? "wss" : "ws",
@@ -63,8 +71,7 @@ export function conectarSala(idSala: string): () => void {
 		room: idSala,
 		// ARQ-10: a versão do protocolo vai na URL; o token, nunca.
 		query: { [PARAMETRO_VERSAO]: String(VERSAO_PROTOCOLO) },
-		// Os códigos próprios do protocolo encerram a sala: não há o que reconectar.
-		shouldReconnectOnClose: (evento) => !codigosFinais.has(evento.code),
+		shouldReconnectOnClose: (evento) => voltaDe(evento.code) === "logo",
 	});
 	atual = socket;
 	const enviar = (mensagem: MensagemCliente) =>
@@ -107,8 +114,10 @@ export function conectarSala(idSala: string): () => void {
 		}
 	};
 	window.addEventListener("hashchange", abrirLink);
+	let volta: ReturnType<typeof setTimeout> | undefined;
 
 	socket.addEventListener("open", () => {
+		clearTimeout(volta);
 		ultimoSinal = Date.now();
 		tokenDaAba = lerToken(idSala);
 		const token = tokenDaAba ?? undefined;
@@ -138,6 +147,9 @@ export function conectarSala(idSala: string): () => void {
 		if (evento.code === CODIGO_FECHAMENTO.VERSAO_INCOMPATIVEL) {
 			recarregarUmaVez();
 		}
+		if (voltaDe(evento.code) === "depois") {
+			volta = setTimeout(() => socket.reconnect(), ESPERA_DO_VISITANTE);
+		}
 		useSala.setState((estado) => fechou(estado, evento.code));
 	});
 	socket.addEventListener("message", (evento: MessageEvent) => {
@@ -159,6 +171,7 @@ export function conectarSala(idSala: string): () => void {
 
 	return () => {
 		clearInterval(relogio);
+		clearTimeout(volta);
 		document.removeEventListener("visibilitychange", bater);
 		window.removeEventListener("hashchange", abrirLink);
 		if (atual === socket) {

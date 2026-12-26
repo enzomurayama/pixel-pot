@@ -52,6 +52,12 @@ export const CODIGO_FECHAMENTO = {
 	SALA_INDISPONIVEL: 4004,
 } as const;
 
+/**
+ * O fechamento de um visitante que não coube na sala: o "tente mais tarde" do
+ * WebSocket. Fora da faixa acima, porque o cliente reconecta, mas sem pressa.
+ */
+export const VISITANTES_DEMAIS = 1013;
+
 /** O comando como o cliente o envia: sem o idJogador, que o servidor sabe. */
 export const esquemaComandoCliente = z.discriminatedUnion("tipo", [
 	z.object({ tipo: z.literal("ENTRAR"), apelido: z.string() }),

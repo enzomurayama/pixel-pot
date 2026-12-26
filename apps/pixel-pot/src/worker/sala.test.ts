@@ -19,6 +19,7 @@ import {
 	proximoPrazo,
 	VERSAO_ESQUEMA,
 	VERSAO_PROTOCOLO,
+	VISITANTES_DEMAIS,
 } from "@pixel-pot/engine";
 import { getServerByName } from "partyserver";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1116,9 +1117,37 @@ describe("Limites contra o abuso de uma sala", () => {
 		volta.enviar({ tipo: "RECONECTAR", token });
 
 		expect((await visaoDe(volta)).eu).not.toBeNull();
-		expect(fechados).toEqual([1013]);
+		expect(fechados).toEqual([VISITANTES_DEMAIS]);
 		enzo.comando(1, { tipo: "TROCAR_APELIDO", apelido: "Zo" });
 		expect((await visaoDe(enzo)).jogadores[0]?.apelido).toBe("Zo");
+	});
+
+	it("visitantes demais: sai o mais antigo, seja qual for o id que o cliente escolheu", async () => {
+		const idSala = await criarSala();
+		const fechados: string[] = [];
+		const abrir = async (nome: string, id: string) => {
+			const cliente = await conectar(
+				idSala,
+				`?v=${VERSAO_PROTOCOLO}&_pk=${id}`,
+			);
+			cliente.fechamento.then(() => fechados.push(nome));
+			await visaoDe(cliente);
+			return cliente;
+		};
+		// O id imita a etiqueta da abertura, com um horário no futuro.
+		const falso = await abrir("falso", "aberta:99999999999999");
+		await scheduler.wait(5);
+		for (let i = 1; i < MAXIMO_VISITANTES; i++) {
+			await abrir("repetido", "x");
+		}
+		await scheduler.wait(5);
+
+		await abrir("amigo", "y");
+		await falso.fechamento;
+		await abrir("repetido", "x");
+		await vi.waitFor(() => expect(fechados).toHaveLength(2));
+
+		expect(fechados).toEqual(["falso", "repetido"]);
 	});
 
 	it("uma mensagem grande demais é recusada", async () => {

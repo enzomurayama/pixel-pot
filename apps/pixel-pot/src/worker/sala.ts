@@ -17,6 +17,7 @@ import {
 	proximoPrazo,
 	type Resultado,
 	VERSAO_PROTOCOLO,
+	VISITANTES_DEMAIS,
 	visaoDoJogador,
 } from "@pixel-pot/engine";
 import {
@@ -40,9 +41,6 @@ const SEM_ATIVIDADE = 60 * 60 * 1_000;
  * folga para abas repetidas. O link basta para abrir uma.
  */
 export const MAXIMO_VISITANTES = 30;
-
-/** "Tente mais tarde": o cliente reconecta sozinho, sem encerrar a sala. */
-const VISITANTES_DEMAIS = 1013;
 
 /**
  * O tamanho de uma mensagem do cliente, em caracteres. A maior do protocolo, a
@@ -128,9 +126,10 @@ export class Sala extends Server {
 	}
 
 	/**
-	 * Com visitantes demais, sai o que está há mais tempo sem dar sinal. Nunca
-	 * quem chega: um jogador que reconecta também começa como visitante, e uma
-	 * sala cheia deles não pode tirá-lo do assento (SALA-08).
+	 * Com visitantes demais, sai a conexão mais antiga. Nunca a que chega: um
+	 * jogador que reconecta também começa como visitante, e uma sala cheia deles
+	 * não pode tirá-lo do assento (SALA-08). Nem o ping nem o id servem para
+	 * escolher: os dois estão nas mãos do cliente, e o id pode se repetir.
 	 */
 	#limitarVisitantes(nova: Conexao, estado: Estado): void {
 		const visitantes = Array.from(this.getConnections<EstadoConexao>()).filter(
@@ -140,9 +139,9 @@ export class Sala extends Server {
 			return;
 		}
 		visitantes
-			.filter(({ id }) => id !== nova.id)
+			.filter((conexao) => conexao !== nova)
 			.reduce((antiga, outra) =>
-				this.ultimoSinal(outra) < this.ultimoSinal(antiga) ? outra : antiga,
+				abertura(outra) < abertura(antiga) ? outra : antiga,
 			)
 			.close(VISITANTES_DEMAIS, "VISITANTES_DEMAIS");
 	}
@@ -516,12 +515,7 @@ export class Sala extends Server {
 	/** O horário do último ping ou, antes do primeiro, o da conexão. */
 	ultimoSinal(conexao: Conexao): number {
 		const ping = this.ctx.getWebSocketAutoResponseTimestamp(conexao);
-		const abertura = conexao.tags.find((tag) =>
-			tag.startsWith(ETIQUETA_ABERTURA),
-		);
-		return (
-			ping?.getTime() ?? Number(abertura?.slice(ETIQUETA_ABERTURA.length) ?? 0)
-		);
+		return ping?.getTime() ?? abertura(conexao);
 	}
 
 	/** Se alguém com assento está conectado; um visitante não conta (SALA-13). */
@@ -566,6 +560,17 @@ export class Sala extends Server {
 	#enviar(conexao: Conexao, mensagem: MensagemServidor): void {
 		conexao.send(JSON.stringify(mensagem));
 	}
+}
+
+/**
+ * Quando a conexão abriu. A primeira etiqueta é o id, que o cliente escolhe na
+ * URL e poderia imitar a da abertura.
+ */
+function abertura(conexao: Conexao): number {
+	const etiqueta = conexao.tags
+		.slice(1)
+		.find((tag) => tag.startsWith(ETIQUETA_ABERTURA));
+	return Number(etiqueta?.slice(ETIQUETA_ABERTURA.length) ?? 0);
 }
 
 function sentado(estado: Estado, idJogador: IdJogador): boolean {

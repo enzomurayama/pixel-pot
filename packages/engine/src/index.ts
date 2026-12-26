@@ -82,6 +82,7 @@ export {
 	PING,
 	PONG,
 	VERSAO_PROTOCOLO,
+	VISITANTES_DEMAIS,
 } from "./protocolo/index.ts";
 export { type EfeitoACumprir, efeitosACumprir } from "./resolucao.ts";
 export {
