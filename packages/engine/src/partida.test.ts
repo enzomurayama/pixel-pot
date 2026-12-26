@@ -42,6 +42,7 @@ describe("SALA-04, SALA-05 e SALA-06 o líder configura a sala", () => {
 			tempoTurno: 90,
 			custoVotacao: 3,
 			aprimoramentos: [],
+			personalizados: [],
 		};
 
 		const resultado = configurar(nova);
@@ -84,6 +85,7 @@ describe("SALA-15 faixas e padrões da configuração", () => {
 			tempoTurno: 60,
 			custoVotacao: 5,
 			aprimoramentos: CATALOGO.map(({ id }) => id),
+			personalizados: [],
 		});
 		expect(saldoInicialPadrao(30)).toBe(1_500);
 	});

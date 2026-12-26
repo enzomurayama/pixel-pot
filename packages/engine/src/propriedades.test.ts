@@ -10,6 +10,7 @@ import {
 	type Mesa,
 } from "./estado.ts";
 import { ativosDa, poteDa } from "./mesa.ts";
+import { aprimoramentoDaSala } from "./personalizados.ts";
 import {
 	acoesDeAposta,
 	previaAbrirVotacao,
@@ -25,7 +26,7 @@ import {
 } from "./previas.ts";
 import { esquemaVisao } from "./protocolo/index.ts";
 import { compraDe } from "./resolucao.ts";
-import { jogar, roteiros } from "./teste-gerador.ts";
+import { jogar, personalizadoDe, roteiros } from "./teste-gerador.ts";
 import {
 	aceito,
 	comSaldos,
@@ -65,7 +66,7 @@ function tiradoDoJogo(
 		case "ABRIR_VOTACAO":
 			return custoDaVotacao(configuracao);
 		case "COMPRAR": {
-			const comprado = CATALOGO.find(({ id }) => id === comando.aprimoramento);
+			const comprado = aprimoramentoDaSala(configuracao, comando.aprimoramento);
 			return comprado ? precoDe(comprado, configuracao.valorMinimo) : 0;
 		}
 		case "ANULAR_RODADA":
@@ -252,13 +253,18 @@ function bonusSecreto(
 	}
 	const pagos = bonusPagos(antes, depois, id);
 	const resultado = acabouRodada(antes, depois);
+	const compra = compraDe(antes.mesa?.rodada ?? null, id);
+	const efeito =
+		compra &&
+		aprimoramentoDaSala(antes.configuracao, compra.aprimoramento)?.efeito;
 	const contava =
 		"idJogador" in comando &&
 		comando.idJogador === id &&
-		resultado?.tipo === "VITORIA_AUTOMATICA" &&
-		compraDe(antes.mesa?.rodada ?? null, id)?.aprimoramento === "pote-gordo";
+		resultado?.tipo === "VITORIA_AUTOMATICA";
 	const levou = resultado?.recebidos.find((outro) => outro.id === id)?.valor;
-	return contava ? pagos - Math.floor((levou ?? 0) / 5) : pagos;
+	return contava && efeito?.tipo === "BONUS_VITORIA"
+		? pagos - Math.floor(((levou ?? 0) * efeito.percentual) / 100)
+		: pagos;
 }
 
 /**
@@ -613,7 +619,11 @@ describe("propriedades de uma partida qualquer", () => {
 	});
 
 	it("APR-09: duas partidas que só diferem nas compras alheias dão a mesma visão até a revelação, menos o teto e o bloqueio", async () => {
-		const TODOS = CATALOGO.map(({ id }) => id);
+		// Um personalizado de cada tipo, junto com o catálogo.
+		const personalizados = Array.from({ length: 8 }, (_, i) =>
+			personalizadoDe(i, `criado-${i}`),
+		);
+		const TODOS = [...CATALOGO, ...personalizados].map(({ id }) => id);
 		const escolha = fc.record({ opcao: fc.nat(), alvo: fc.nat() });
 		await fc.assert(
 			fc.property(
@@ -634,7 +644,10 @@ describe("propriedades de uma partida qualquer", () => {
 					// Se ninguém tem saldo para nada, a fase já fecha aqui.
 					const inicio = aceito(
 						comSaldos(
-							partidaDe(saldos.length, { aprimoramentos: TODOS }),
+							partidaDe(saldos.length, {
+								aprimoramentos: TODOS,
+								personalizados,
+							}),
 							...saldos,
 						),
 						{ tipo: "VERIFICAR_PRESENCA" },

@@ -74,8 +74,8 @@ export type VisaoMesa = {
 	/** O que quem vê comprou nesta rodada; null se nada (ainda). */
 	minhaCompra: Compra | null;
 	/**
-	 * As compras de todos, com o que aconteceu com cada uma, na ordem do
-	 * catálogo; null até a revelação (APR-11).
+	 * As compras de todos, com o que aconteceu com cada uma, na ordem da
+	 * sala (APR-15); null até a revelação (APR-11).
 	 */
 	comprasReveladas: CompraRevelada[] | null;
 	/** Na ordem em que são cumpridos; vazia até a revelação (APR-15). */
@@ -241,7 +241,10 @@ function visaoDaMesa(
 		compras: visaoDasCompras(estado),
 		minhaCompra: compraDe(rodada, idJogador),
 		comprasReveladas,
-		efeitosACumprir: efeitosACumprir(comprasReveladas ?? []),
+		efeitosACumprir: efeitosACumprir(
+			estado.configuracao,
+			comprasReveladas ?? [],
+		),
 		aumentoBloqueado:
 			fase === "APOSTAS" &&
 			emRodada(estado) &&

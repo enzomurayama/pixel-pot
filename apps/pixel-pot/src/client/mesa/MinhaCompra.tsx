@@ -20,7 +20,10 @@ export function SuaCompra({
 	mesa,
 	aoFechar,
 }: DaMesa & { aoFechar: () => void }) {
-	const comprado = aprimoramentoDe(mesa.minhaCompra?.aprimoramento ?? "");
+	const comprado = aprimoramentoDe(
+		visao,
+		mesa.minhaCompra?.aprimoramento ?? "",
+	);
 	return (
 		comprado && (
 			<Dialogo titulo="Sua compra" aoFechar={aoFechar}>

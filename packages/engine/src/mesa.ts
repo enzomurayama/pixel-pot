@@ -1,4 +1,3 @@
-import { aprimoramentosAtivos } from "./aprimoramentos.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type {
 	Estado,
@@ -9,6 +8,7 @@ import type {
 	ResultadoVotacao,
 	Rodada,
 } from "./estado.ts";
+import { aprimoramentosAtivos } from "./personalizados.ts";
 import { prazoDoTurno } from "./prazos.ts";
 
 /** Um estado com uma rodada em andamento: há mesa, e a partida não acabou. */

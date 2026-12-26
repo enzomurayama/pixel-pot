@@ -1,5 +1,5 @@
 import { arredondar } from "./arredondamento.ts";
-import type { Configuracao } from "./configuracao.ts";
+import type { CorFicha } from "./cores.ts";
 
 /*
  * Os aprimoramentos são dados, não código (ARQ-05): o engine só sabe executar
@@ -50,6 +50,38 @@ export const DINHEIRO_DO_EFEITO = {
 	{ origem: "POTE" | "BANCO"; destino: "COMPRADOR" } | null
 >;
 
+/**
+ * Os alvos que cada tipo de efeito permite (seção 6.11); o físico age nas
+ * cartas, e pode atingir qualquer um (APR-02).
+ */
+export const ALVOS_DO_EFEITO: Record<Efeito["tipo"], readonly AlvoDoEfeito[]> =
+	{
+		BONUS_VITORIA: ["COMPRADOR"],
+		SEGURO: ["COMPRADOR"],
+		BLOQUEAR_AUMENTO: ["UM_JOGADOR", "TODOS_OS_OUTROS"],
+		ESCUDO: ["COMPRADOR"],
+		SABOTAGEM: ["UM_JOGADOR"],
+		REFLEXO: ["COMPRADOR"],
+		VOTO_DUPLO: ["COMPRADOR"],
+		FISICO: ["COMPRADOR", "UM_JOGADOR", "TODOS_OS_OUTROS", "TODOS"],
+	};
+
+/** Os ícones que o líder pode dar a um personalizado (PERS-11). */
+export const ICONES_GENERICOS = [
+	"raio",
+	"escudo",
+	"caveira",
+	"trevo",
+	"olho",
+	"coracao",
+	"estrela",
+	"bomba",
+	"dado",
+	"fogo",
+] as const;
+
+export type IconeGenerico = (typeof ICONES_GENERICOS)[number];
+
 export type Aprimoramento = {
 	id: string;
 	nome: string;
@@ -58,16 +90,23 @@ export type Aprimoramento = {
 	precoMultiplo: number;
 	alvo: AlvoDoEfeito;
 	efeito: Efeito;
-	origem: "padrao" | "personalizado";
-};
+} & (
+	| { origem: "padrao" }
+	/** Criado pelo líder: o ícone e a cor dele são os que o líder escolheu. */
+	| { origem: "personalizado"; icone: IconeGenerico; cor: CorFicha }
+);
+
+const descricaoDoBonus = (percentual: number) =>
+	`Se você vencer a rodada, recebe ${percentual}% a mais do que levou do pote, pago pelo banco.`;
+const descricaoDoSeguro = (percentual: number) =>
+	`Se você perder a rodada, recupera ${percentual}% do que pôs no pote.`;
 
 const DE_FABRICA: Omit<Aprimoramento, "origem">[] = [
 	// CAT-01
 	{
 		id: "pote-gordo",
 		nome: "Pote gordo",
-		descricao:
-			"Se você vencer a rodada, recebe 20% a mais do que levou do pote, pago pelo banco.",
+		descricao: descricaoDoBonus(20),
 		precoMultiplo: 2,
 		alvo: "COMPRADOR",
 		efeito: { tipo: "BONUS_VITORIA", percentual: 20 },
@@ -76,7 +115,7 @@ const DE_FABRICA: Omit<Aprimoramento, "origem">[] = [
 	{
 		id: "seguro",
 		nome: "Seguro",
-		descricao: "Se você perder a rodada, recupera 20% do que pôs no pote.",
+		descricao: descricaoDoSeguro(20),
 		precoMultiplo: 2,
 		alvo: "COMPRADOR",
 		efeito: { tipo: "SEGURO", percentual: 20 },
@@ -195,19 +234,25 @@ export const CATALOGO: readonly Aprimoramento[] = DE_FABRICA.map(
 	(aprimoramento) => ({ ...aprimoramento, origem: "padrao" }),
 );
 
-/** Se estes ids são de aprimoramentos que existem, sem repetir nenhum. */
-export function aprimoramentosValidos(ids: readonly string[]): boolean {
-	return (
-		new Set(ids).size === ids.length &&
-		ids.every((id) => CATALOGO.some((aprimoramento) => aprimoramento.id === id))
-	);
-}
-
-/** Os aprimoramentos ligados na sala, na ordem do catálogo (PERS-01). */
-export function aprimoramentosAtivos({
-	aprimoramentos,
-}: Pick<Configuracao, "aprimoramentos">): Aprimoramento[] {
-	return CATALOGO.filter(({ id }) => aprimoramentos.includes(id));
+/**
+ * O que faz um efeito que o app executa, para o texto nunca dizer outra coisa
+ * (PERS-03): a descrição do oficial com o mesmo tipo e o mesmo alvo, com o
+ * percentual pedido.
+ */
+export function descricaoDoEfeito(efeito: Efeito, alvo: AlvoDoEfeito): string {
+	switch (efeito.tipo) {
+		case "BONUS_VITORIA":
+			return descricaoDoBonus(efeito.percentual);
+		case "SEGURO":
+			return descricaoDoSeguro(efeito.percentual);
+		default:
+			return (
+				DE_FABRICA.find(
+					(oficial) =>
+						oficial.efeito.tipo === efeito.tipo && oficial.alvo === alvo,
+				)?.descricao ?? ""
+			);
+	}
 }
 
 /**

@@ -36,6 +36,7 @@ describe("o ante de quem lê", () => {
 					tempoTurno: 60,
 					custoVotacao: 5,
 					aprimoramentos: [],
+					personalizados: [],
 				},
 			},
 			{

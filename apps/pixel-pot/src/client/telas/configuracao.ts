@@ -2,6 +2,7 @@ import {
 	type Configuracao,
 	esquemaConfiguracao,
 	FAIXAS_CONFIGURACAO,
+	type Personalizado,
 	saldoInicialCurto,
 	saldoInicialPadrao,
 } from "@pixel-pot/engine";
@@ -10,12 +11,12 @@ import { dinheiro, inteiroDigitado } from "../dinheiro.ts";
 /*
  * O formulário da configuração da sala, sem a tela: os campos são o texto que
  * o líder digitou, e a validação é a do engine (SALA-15). Os aprimoramentos
- * ligados não são deste formulário, que os mantém como estão na sala.
+ * não são deste formulário, que os mantém como estão na sala.
  */
 
-type Aprimoramentos = Configuracao["aprimoramentos"];
+type Aprimoramentos = Pick<Configuracao, "aprimoramentos" | "personalizados">;
 
-export type Campo = Exclude<keyof Configuracao, "aprimoramentos">;
+export type Campo = Exclude<keyof Configuracao, keyof Aprimoramentos>;
 export type Campos = Record<Campo, string>;
 
 export type Formulario = {
@@ -90,8 +91,39 @@ export function mesmaConfiguracao(a: Configuracao, b: Configuracao): boolean {
 		a.tempoTurno === b.tempoTurno &&
 		a.custoVotacao === b.custoVotacao &&
 		a.aprimoramentos.length === b.aprimoramentos.length &&
-		a.aprimoramentos.every((id) => b.aprimoramentos.includes(id))
+		a.aprimoramentos.every((id) => b.aprimoramentos.includes(id)) &&
+		mesmosPersonalizados(a.personalizados, b.personalizados)
 	);
+}
+
+/** Os mesmos registros, na mesma ordem, que é a das listas (APR-15). */
+function mesmosPersonalizados(
+	a: readonly Personalizado[],
+	b: readonly Personalizado[],
+): boolean {
+	return (
+		a.length === b.length &&
+		a.every((um, i) => {
+			const outro = b[i];
+			return outro !== undefined && textoDe(um) === textoDe(outro);
+		})
+	);
+}
+
+/** O registro por escrito, sempre com os campos na mesma ordem. */
+function textoDe(personalizado: Personalizado): string {
+	const { id, nome, precoMultiplo, alvo, efeito, icone, cor } = personalizado;
+	return JSON.stringify([
+		id,
+		nome,
+		precoMultiplo,
+		alvo,
+		efeito.tipo,
+		"percentual" in efeito ? efeito.percentual : null,
+		icone,
+		cor,
+		"descricao" in personalizado ? personalizado.descricao : null,
+	]);
 }
 
 export type Leitura = {
@@ -104,7 +136,7 @@ export type Leitura = {
 
 export function lerCampos(
 	campos: Campos,
-	aprimoramentos: Aprimoramentos,
+	{ aprimoramentos, personalizados }: Aprimoramentos,
 ): Leitura {
 	const lida = esquemaConfiguracao.safeParse({
 		valorMinimo: inteiroDigitado(campos.valorMinimo),
@@ -112,6 +144,7 @@ export function lerCampos(
 		tempoTurno: inteiroDigitado(campos.tempoTurno),
 		custoVotacao: inteiroDigitado(campos.custoVotacao),
 		aprimoramentos,
+		personalizados,
 	});
 	return lida.success
 		? {

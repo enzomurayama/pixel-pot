@@ -48,7 +48,7 @@ export function BotaoDasCompras({
 		marcar();
 		setAberto(false);
 	};
-	const outras = foraDaLista(reveladas);
+	const outras = foraDaLista(visao, reveladas);
 	return (
 		<>
 			<Botao cor="azul" className={className} onClick={() => setAberto(true)}>
@@ -108,11 +108,13 @@ function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
 		>
 			<h3 className="flex items-center gap-2 text-corpo leading-none">
 				<IconeDoAprimoramento id={id} />
-				<span className="text-vermelho-sombra">{nomeDoAprimoramento(id)}</span>
+				<span className="text-vermelho-sombra">
+					{nomeDoAprimoramento(visao, id)}
+				</span>
 			</h3>
 			<p>{quemContraQuem(visao, mesa, compradores, alvo)}</p>
 			{cumpre !== "" && <p>{cumpre}</p>}
-			<p>{aprimoramentoDe(id)?.descricao}</p>
+			<p>{aprimoramentoDe(visao, id)?.descricao}</p>
 		</Moldura>
 	);
 }
@@ -177,7 +179,7 @@ export function ListaDeCompras({
 						<div className="min-w-0">
 							<p>
 								<span className="text-ouro-claro">
-									{nomeDoAprimoramento(aprimoramento)}:
+									{nomeDoAprimoramento(visao, aprimoramento)}:
 								</span>{" "}
 								{iguais.length === 1 && linha(iguais[0])}
 							</p>
@@ -185,7 +187,7 @@ export function ListaDeCompras({
 								<div className="flex flex-col *:block">{iguais.map(linha)}</div>
 							)}
 							<p className="text-marfim-sombra">
-								{aprimoramentoDe(aprimoramento)?.descricao}
+								{aprimoramentoDe(visao, aprimoramento)?.descricao}
 							</p>
 						</div>
 					</li>

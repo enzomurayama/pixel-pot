@@ -202,12 +202,12 @@ export function VotacaoAberta({
 function VotoDuplo({ visao, mesa }: { visao: VisaoJogador; mesa: VisaoMesa }) {
 	const meu = mesa.lugares.find(({ id }) => id === visao.eu);
 	return (
-		compreiUm(mesa, "VOTO_DUPLO") &&
+		compreiUm(visao, mesa, "VOTO_DUPLO") &&
 		meu?.situacao === "ATIVO" && (
 			<p className="text-ouro-claro">
 				Você comprou{" "}
-				{nomeDoAprimoramento(mesa.minhaCompra?.aprimoramento ?? "")}: se ninguém
-				a sabotou, seu voto vale 2.
+				{nomeDoAprimoramento(visao, mesa.minhaCompra?.aprimoramento ?? "")}: se
+				ninguém a sabotou, seu voto vale 2.
 			</p>
 		)
 	);

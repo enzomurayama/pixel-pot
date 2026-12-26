@@ -1,5 +1,5 @@
 import {
-	CATALOGO,
+	aprimoramentoDaSala,
 	type IdJogador,
 	type Jogador,
 	precoDe,
@@ -84,7 +84,8 @@ export function saldoComOAnte(
 	if (lugar === undefined || lugar.situacao === "ELIMINADO") {
 		return null;
 	}
-	const comprado = CATALOGO.find(({ id }) => id === minhaCompra?.aprimoramento);
+	const comprado =
+		minhaCompra && aprimoramentoDaSala(configuracao, minhaCompra.aprimoramento);
 	const gasto = comprado ? precoDe(comprado, configuracao.valorMinimo) : 0;
 	const depois = lugar.saldo + lugar.aposta + gasto;
 	return { antes: depois + configuracao.valorMinimo, depois };

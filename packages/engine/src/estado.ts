@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado, ou nas tabelas da sala (ARQ-12). */
-export const VERSAO_ESQUEMA = 15;
+export const VERSAO_ESQUEMA = 16;
 
 /** O estado inteiro é regravado a cada comando: o histórico tem um limite (ARQ-04). */
 export const RODADAS_NO_HISTORICO = 20;
@@ -127,7 +127,7 @@ export const esquemaCompras = z.object({
 		z.object({ id: z.string().min(1), compra: esquemaCompra.nullable() }),
 	),
 	/**
-	 * O que aconteceu com cada compra, na ordem do catálogo; null até a fase
+	 * O que aconteceu com cada compra, na ordem da sala (APR-15); null até a fase
 	 * fechar (EFE-08).
 	 */
 	resolvidas: z.array(esquemaCompraRevelada).nullable(),

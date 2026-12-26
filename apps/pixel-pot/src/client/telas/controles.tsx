@@ -343,7 +343,7 @@ function DepoisDaSaida({
 			{/* CONF-03: só quem comprou sabe, e uma sabotagem é segredo. */}
 			{vencedor === visao.eu &&
 				mesa.comprasReveladas === null &&
-				compreiUm(mesa, "BONUS_VITORIA") && (
+				compreiUm(visao, mesa, "BONUS_VITORIA") && (
 					<p>O seu bônus de vitória já está na conta, se ninguém o sabotou.</p>
 				)}
 			<Depois visao={visao} mesa={mesa} saldos={saldos} menos={[id]} />

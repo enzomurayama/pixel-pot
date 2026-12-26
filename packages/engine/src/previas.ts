@@ -1,9 +1,5 @@
 import { type LimitesDoAumento, limitesDoAumento } from "./apostas.ts";
-import {
-	type Aprimoramento,
-	aprimoramentosAtivos,
-	precoDe,
-} from "./aprimoramentos.ts";
+import { type Aprimoramento, precoDe } from "./aprimoramentos.ts";
 import { type ImpedimentoDaCompra, impedimentoDaCompra } from "./compras.ts";
 import type { Configuracao } from "./configuracao.ts";
 import type { CompraRevelada, IdJogador } from "./estado.ts";
@@ -14,6 +10,7 @@ import {
 	soDevolucoes,
 	totalDe,
 } from "./liquidacao.ts";
+import { aprimoramentosAtivos } from "./personalizados.ts";
 import type { VisaoJogador, VisaoLugar } from "./visao.ts";
 import {
 	custoDaVotacao,
@@ -55,7 +52,7 @@ export type OpcaoDeCompra = {
 };
 
 export type PreviaDasCompras = {
-	/** Todos os aprimoramentos ativos, na ordem do catálogo. */
+	/** Todos os aprimoramentos ativos, na ordem da sala (APR-15). */
 	opcoes: OpcaoDeCompra[];
 	/** Quem pode ser o alvo dos de "um jogador", na ordem da mesa (APR-16). */
 	alvos: IdJogador[];
@@ -292,6 +289,7 @@ export function pagamentosPrevistos(
 	}
 	const { pote, ordem, lugares } = mesa;
 	return pagamentosDaVitoria(
+		configuracao,
 		{
 			pote,
 			ordem,

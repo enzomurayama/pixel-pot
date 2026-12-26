@@ -1342,6 +1342,37 @@ describe("Limites contra o abuso de uma sala", () => {
 			erro: "MENSAGEM_INVALIDA",
 		});
 	});
+
+	it("PERS-09: cabe a configuração mais longa, com 20 personalizados e os textos no limite", async () => {
+		const enzo = await conectar(await criarSala());
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		// Uma aspa e um emoji ocupam o dobro na mensagem.
+		const personalizados = Array.from({ length: 20 }, (_, i) => ({
+			id: `personalizado-${i}`.padEnd(36, "x"),
+			nome: `${i}`.padStart(30, '"'),
+			descricao: (i % 2 === 0 ? '"' : "👑").repeat(140),
+			precoMultiplo: 999.5,
+			alvo: "TODOS_OS_OUTROS" as const,
+			efeito: { tipo: "FISICO" as const },
+			icone: "estrela" as const,
+			cor: "vermelho" as const,
+		}));
+		const configuracao = {
+			...CONFIGURACAO_PADRAO,
+			aprimoramentos: [
+				...CONFIGURACAO_PADRAO.aprimoramentos,
+				...personalizados.map(({ id }) => id),
+			],
+			personalizados,
+		};
+
+		enzo.comando(1, { tipo: "CONFIGURAR_SALA", configuracao });
+
+		expect((await visaoDe(enzo)).configuracao).toEqual(configuracao);
+	});
 });
 
 describe("Visitante", () => {
