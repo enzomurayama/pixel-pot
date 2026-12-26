@@ -922,7 +922,7 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
   - os itens comuns das PRs do `engine`;
   - um teste do `engine` joga uma rodada com um físico e um financeiro personalizados, da compra ao histórico;
   - um teste do servidor aceita a configuração com 20 personalizados e os textos no limite.
-- **Status:** em andamento
+- **Status:** concluída ([PR #43](https://github.com/enzomurayama/pixel-pot/pull/43))
 
 ### E-38 · Personalizados na tela
 
