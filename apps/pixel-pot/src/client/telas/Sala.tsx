@@ -31,7 +31,7 @@ export function Sala({ idSala }: { idSala: string }) {
 		case "conectando":
 			return <Conectando />;
 		case "partida-em-andamento":
-			return <PartidaEmAndamento />;
+			return <PartidaEmAndamento linkBloqueado={estado.linkBloqueado} />;
 		case "lobby":
 			return estado.visao ? (
 				<Lobby

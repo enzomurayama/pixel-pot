@@ -195,6 +195,7 @@ Proposta da E-27, conferida pelo dono em 25/12/2026.
 
 - **Gerar:** o botão azul "Reatribuir assento", nos controles do líder, em cada jogador e nele mesmo. Por isso a chave aparece também para o líder sozinho na sala.
 - **Link:** depois do modal, o mesmo campo do convite do lobby, com "Compartilhar" no lugar de "Copiar link" onde o aparelho compartilha.
+- **Espera:** durante as compras e as apostas o link não abre (SALA-09). Quem o abriu vê o aviso "Seu assento está guardado", no painel da partida em andamento, e entra sozinho quando as apostas fecham. Proposta de 26/12/2026, a conferir pelo dono.
 
 ### Medalhão
 

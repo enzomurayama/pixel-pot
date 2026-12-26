@@ -417,6 +417,36 @@ describe("SALA-09 reatribuir um assento", () => {
 		expect(depois.visao?.jogadores).toEqual([enzo]);
 	});
 
+	it("um link que espera as apostas deixa quem o abriu como visitante, até ele ganhar o assento", () => {
+		const guardada = com(
+			abriu(estadoInicialSala(ID_SALA), true),
+			vista({ fase: "APOSTAS" }),
+		);
+
+		const espera = com(guardada, {
+			tipo: "ERRO",
+			idComando: null,
+			erro: "LINK_BLOQUEADO",
+		});
+
+		expect(espera).toMatchObject({
+			aguardandoAssento: false,
+			linkBloqueado: true,
+		});
+		expect(telaDaSala(espera)).toBe("partida-em-andamento");
+		// Uma visão ainda de visitante não acaba com a espera.
+		expect(com(espera, vista({ fase: "APOSTAS" })).linkBloqueado).toBe(true);
+		expect(com(espera, vista({ eu: "j1" })).linkBloqueado).toBe(false);
+		// O líder gerou outro link, e este não abre mais.
+		const trocado = com(espera, {
+			tipo: "ERRO",
+			idComando: null,
+			erro: "CODIGO_INVALIDO",
+		});
+		expect(trocado.linkBloqueado).toBe(false);
+		expect(abriu(espera, true).linkBloqueado).toBe(false);
+	});
+
 	it("o código que o líder pediu fica à vista até ele deixar a liderança", () => {
 		const lider = com(
 			abriu(estadoInicialSala(ID_SALA), false),

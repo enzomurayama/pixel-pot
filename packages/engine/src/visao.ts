@@ -138,6 +138,23 @@ export type VisaoJogador = {
 	mesa: VisaoMesa | null;
 };
 
+/** APR-09: se as compras da rodada ainda são secretas, antes da revelação. */
+export function comprasEmSigilo(fase: Fase): boolean {
+	return fase === "COMPRAS" || fase === "APOSTAS";
+}
+
+/**
+ * SALA-09: se as compras que eram secretas em `antes` já foram reveladas em
+ * `depois`. Quando alguém vence na hora (APO-09), a rodada seguinte já começa
+ * no mesmo comando, ainda sem nenhuma compra.
+ */
+export function acabouOSigilo(antes: Estado, depois: Estado): boolean {
+	return (
+		!comprasEmSigilo(depois.fase) ||
+		antes.mesa?.rodada?.numero !== depois.mesa?.rodada?.numero
+	);
+}
+
 /**
  * O que cada jogador pode ver do estado (ARQ-07). No lobby não há nada
  * secreto: todos veem os apelidos, as cores de ficha, o líder e a
@@ -195,9 +212,7 @@ function visaoDaMesa(
 	const participantes = rodada?.participantes ?? [];
 	// APR-11: as apostas fecharam, e as compras já estão à vista de todos.
 	const comprasReveladas =
-		emRodada(estado) && fase !== "COMPRAS" && fase !== "APOSTAS"
-			? comprasDaRodada(estado)
-			: null;
+		emRodada(estado) && !comprasEmSigilo(fase) ? comprasDaRodada(estado) : null;
 	return {
 		partida,
 		rodada: rodada?.numero ?? ultimaRodada?.numero ?? 1,

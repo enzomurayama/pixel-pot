@@ -1,8 +1,10 @@
 import {
+	acabouOSigilo,
 	aplicar,
 	CODIGO_FECHAMENTO,
 	type CodigoErro,
 	type Comando,
+	comprasEmSigilo,
 	type Estado,
 	esquemaEstado,
 	esquemaMensagemCliente,
@@ -29,8 +31,17 @@ import {
 import { base64urlAleatorio } from "./aleatorio.ts";
 import { Persistencia, type Sessao } from "./persistencia.ts";
 
-/** O state da conexão guarda só o id do jogador (ARQ-09). */
-type EstadoConexao = { idJogador: string };
+/** O código do link de um assento e o token que o aparelho criou para ele. */
+type LinkDoAssento = { codigo: string; token: string };
+
+/**
+ * O state da conexão guarda só o id do jogador (ARQ-09) e, enquanto as compras
+ * estão em sigilo, o link que espera para abrir (SALA-09).
+ */
+type EstadoConexao = {
+	idJogador: string;
+	espera?: { link: LinkDoAssento; desde: number };
+};
 type Conexao = Connection<EstadoConexao>;
 
 /** SALA-13: sem jogador conectado nem comando por este tempo, a sala some. */
@@ -199,6 +210,7 @@ export class Sala extends Server {
 		}
 		if (resultado.mudou) {
 			this.#enviarVisaoATodas(resultado.estado);
+			await this.#abrirOsQueEsperam(estado, resultado.estado);
 		}
 	}
 
@@ -264,7 +276,11 @@ export class Sala extends Server {
 		}
 		if (idJogador !== null) {
 			await this.#sentar(conexao, estado, idJogador);
-		} else if (token !== undefined || link === undefined) {
+		} else if (
+			// Quem espera com um link não precisa do token que perdeu.
+			recusa !== "LINK_BLOQUEADO" &&
+			(token !== undefined || link === undefined)
+		) {
 			this.#enviarErro(conexao, "SESSAO_INVALIDA");
 		}
 		if (recusa) {
@@ -281,37 +297,85 @@ export class Sala extends Server {
 	/**
 	 * SALA-09: o aparelho do link fica com o assento, na sessão que ele criou. O
 	 * antigo o perde na hora, mesmo conectado, e vira visitante. Um aparelho que
-	 * já tem outro assento na sala não gasta o link, senão perderia o dele.
+	 * já tem outro assento na sala não gasta o link, senão perderia o dele. Com
+	 * as compras em sigilo, o link espera: aberto pelo líder, que o gerou, ele
+	 * mostraria a compra do dono do assento (APR-09). O aparelho que já está no
+	 * assento a vê de qualquer jeito, e não espera.
 	 * Devolve o motivo da recusa, ou null.
 	 */
 	async #abrirLink(
 		conexao: Conexao,
 		estado: Estado,
-		{ codigo, token }: { codigo: string; token: string },
+		link: LinkDoAssento,
 		/** O assento que o aparelho já tem. */
 		atual: IdJogador | null,
+		sigilo = comprasEmSigilo(estado.fase),
 	): Promise<CodigoErro | null> {
 		// O link já valeu, e a resposta se perdeu numa queda.
-		const repetido = this.#donoDoToken(estado, token);
-		const idJogador = repetido ?? this.persistencia.jogadorDoCodigo(codigo);
+		const repetido = this.#donoDoToken(estado, link.token);
+		const idJogador =
+			repetido ?? this.persistencia.jogadorDoCodigo(link.codigo);
 		if (idJogador === null) {
 			return "CODIGO_INVALIDO";
 		}
 		if (atual !== null && atual !== idJogador) {
 			return "APARELHO_COM_ASSENTO";
 		}
+		if (repetido === null && atual === null && sigilo) {
+			conexao.setState({
+				idJogador: idJogadorDe(conexao),
+				espera: { link, desde: Date.now() },
+			});
+			return "LINK_BLOQUEADO";
+		}
 		if (repetido === null) {
-			this.persistencia.trocarSessao({ token, idJogador });
+			this.persistencia.trocarSessao({ token: link.token, idJogador });
 			for (const antiga of this.getConnections<EstadoConexao>()) {
-				if (antiga.id !== conexao.id && idJogadorDe(antiga) === idJogador) {
+				if (antiga !== conexao && idJogadorDe(antiga) === idJogador) {
 					antiga.setState({ idJogador: crypto.randomUUID() });
 					this.#enviarVisao(antiga, estado);
 				}
 			}
 		}
-		this.#enviar(conexao, { tipo: "SESSAO", token });
+		this.#enviar(conexao, { tipo: "SESSAO", token: link.token });
 		await this.#sentar(conexao, estado, idJogador);
 		return null;
+	}
+
+	/**
+	 * SALA-09: as compras foram reveladas, e os links que esperavam abrem, na
+	 * ordem em que chegaram; uma conexão morta não gasta o dela. É o servidor
+	 * que os abre, no mesmo passo: se cada aparelho pedisse de novo, um que
+	 * demorasse de propósito veria a compra da rodada seguinte (APR-09).
+	 */
+	async #abrirOsQueEsperam(antes: Estado, depois: Estado): Promise<void> {
+		if (!acabouOSigilo(antes, depois)) {
+			return;
+		}
+		const esperas = this.#conexoesVivas()
+			.flatMap((conexao) => {
+				const espera = conexao.state?.espera;
+				return espera ? [{ conexao, ...espera }] : [];
+			})
+			.sort((uma, outra) => uma.desde - outra.desde);
+		for (const { conexao, link } of esperas) {
+			conexao.setState({ idJogador: idJogadorDe(conexao) });
+			// O link anterior pode ter mudado a presença.
+			const carga = await this.#carregar();
+			if (carga.tipo !== "ok") {
+				return;
+			}
+			const recusa = await this.#abrirLink(
+				conexao,
+				carga.estado,
+				link,
+				null,
+				false,
+			);
+			if (recusa !== null) {
+				this.#enviarErro(conexao, recusa);
+			}
+		}
 	}
 
 	/** SALA-09: só o líder pede um código, para qualquer assento, até o dele. */
@@ -407,6 +471,7 @@ export class Sala extends Server {
 			this.#enviar(conexao, { tipo: "SESSAO", token: sessao.token });
 		}
 		this.#enviarVisaoATodas(resultado.estado);
+		await this.#abrirOsQueEsperam(estado, resultado.estado);
 	}
 
 	/**
@@ -498,18 +563,20 @@ export class Sala extends Server {
 		return { tipo: "ok", estado: lido.data };
 	}
 
+	/** Os jogadores com uma conexão que dá sinal de vida (ARQ-09). */
+	#conectados(): IdJogador[] {
+		return [...new Set(this.#conexoesVivas().map(idJogadorDe))];
+	}
+
 	/**
-	 * Os jogadores com sinal de vida nos últimos 30 s (ARQ-09). Um celular
+	 * As conexões com sinal de vida nos últimos 30 s (ARQ-09). Um celular
 	 * bloqueado nem sempre fecha o WebSocket.
 	 */
-	#conectados(): IdJogador[] {
+	#conexoesVivas(): Conexao[] {
 		const agora = Date.now();
-		const ids = new Set(
-			Array.from(this.getConnections<EstadoConexao>())
-				.filter((c) => agora - this.ultimoSinal(c) <= OFFLINE_DEPOIS)
-				.map(idJogadorDe),
+		return Array.from(this.getConnections<EstadoConexao>()).filter(
+			(conexao) => agora - this.ultimoSinal(conexao) <= OFFLINE_DEPOIS,
 		);
-		return [...ids];
 	}
 
 	/** O horário do último ping ou, antes do primeiro, o da conexão. */

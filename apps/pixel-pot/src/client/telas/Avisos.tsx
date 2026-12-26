@@ -61,9 +61,21 @@ export function VersaoIncompativel() {
 	);
 }
 
-/** O visitante durante a partida: a sala está travada (SALA-07). */
-export function PartidaEmAndamento() {
-	return (
+/**
+ * O visitante durante a partida: a sala está travada (SALA-07), ou o link do
+ * assento espera as apostas fecharem (SALA-09).
+ */
+export function PartidaEmAndamento({
+	linkBloqueado,
+}: {
+	linkBloqueado: boolean;
+}) {
+	return linkBloqueado ? (
+		<Aviso
+			titulo="Seu assento está guardado"
+			texto="O link só abre quando as apostas da rodada fecharem. Espere nesta tela, e você entra sem precisar tocar em nada."
+		/>
+	) : (
 		<Aviso
 			titulo="Partida em andamento"
 			texto="O link volta a aceitar jogadores no lobby."

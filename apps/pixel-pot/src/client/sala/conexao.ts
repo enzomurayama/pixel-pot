@@ -243,6 +243,10 @@ function efeitos(
 					return;
 				}
 			}
+			// A tela já diz que o link espera, e ele continua na URL.
+			if (mensagem.erro === "LINK_BLOQUEADO") {
+				return;
+			}
 			avisar(mensagensDeErro[mensagem.erro]);
 			return;
 		case "SALA_INDISPONIVEL":
