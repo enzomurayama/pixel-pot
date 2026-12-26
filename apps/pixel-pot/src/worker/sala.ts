@@ -1,4 +1,5 @@
 import {
+	acabouOSigilo,
 	aplicar,
 	CODIGO_FECHAMENTO,
 	type CodigoErro,
@@ -30,8 +31,14 @@ import {
 import { base64urlAleatorio } from "./aleatorio.ts";
 import { Persistencia, type Sessao } from "./persistencia.ts";
 
-/** O state da conexão guarda só o id do jogador (ARQ-09). */
-type EstadoConexao = { idJogador: string };
+/** O código do link de um assento e o token que o aparelho criou para ele. */
+type LinkDoAssento = { codigo: string; token: string };
+
+/**
+ * O state da conexão guarda só o id do jogador (ARQ-09) e, enquanto as compras
+ * estão em sigilo, o link que espera para abrir (SALA-09).
+ */
+type EstadoConexao = { idJogador: string; espera?: LinkDoAssento };
 type Conexao = Connection<EstadoConexao>;
 
 /** SALA-13: sem jogador conectado nem comando por este tempo, a sala some. */
@@ -200,6 +207,7 @@ export class Sala extends Server {
 		}
 		if (resultado.mudou) {
 			this.#enviarVisaoATodas(resultado.estado);
+			await this.#abrirOsQueEsperam(estado, resultado.estado);
 		}
 	}
 
@@ -265,7 +273,11 @@ export class Sala extends Server {
 		}
 		if (idJogador !== null) {
 			await this.#sentar(conexao, estado, idJogador);
-		} else if (token !== undefined || link === undefined) {
+		} else if (
+			// Quem espera com um link não precisa do token que perdeu.
+			recusa !== "LINK_BLOQUEADO" &&
+			(token !== undefined || link === undefined)
+		) {
 			this.#enviarErro(conexao, "SESSAO_INVALIDA");
 		}
 		if (recusa) {
@@ -280,44 +292,85 @@ export class Sala extends Server {
 	}
 
 	/**
-	 * SALA-09: o aparelho do link fica com o assento, na sessão que ele criou. O
-	 * antigo o perde na hora, mesmo conectado, e vira visitante. Um aparelho que
-	 * já tem outro assento na sala não gasta o link, senão perderia o dele. Com
-	 * as compras em sigilo, o link espera: aberto pelo líder, que o gerou, ele
-	 * mostraria a compra do dono do assento (APR-09).
+	 * SALA-09: o aparelho do link fica com o assento, na sessão que ele criou. Um
+	 * aparelho que já tem outro assento na sala não gasta o link, senão perderia
+	 * o dele. Com as compras em sigilo, o link espera: aberto pelo líder, que o
+	 * gerou, ele mostraria a compra do dono do assento (APR-09). O aparelho que
+	 * já está no assento a vê de qualquer jeito, e não espera.
 	 * Devolve o motivo da recusa, ou null.
 	 */
 	async #abrirLink(
 		conexao: Conexao,
 		estado: Estado,
-		{ codigo, token }: { codigo: string; token: string },
+		link: LinkDoAssento,
 		/** O assento que o aparelho já tem. */
 		atual: IdJogador | null,
 	): Promise<CodigoErro | null> {
 		// O link já valeu, e a resposta se perdeu numa queda.
-		const repetido = this.#donoDoToken(estado, token);
-		const idJogador = repetido ?? this.persistencia.jogadorDoCodigo(codigo);
+		const repetido = this.#donoDoToken(estado, link.token);
+		const idJogador =
+			repetido ?? this.persistencia.jogadorDoCodigo(link.codigo);
 		if (idJogador === null) {
 			return "CODIGO_INVALIDO";
 		}
 		if (atual !== null && atual !== idJogador) {
 			return "APARELHO_COM_ASSENTO";
 		}
-		if (repetido === null && comprasEmSigilo(estado.fase)) {
+		if (repetido !== null) {
+			this.#enviar(conexao, { tipo: "SESSAO", token: link.token });
+			await this.#sentar(conexao, estado, idJogador);
+			return null;
+		}
+		if (atual === null && comprasEmSigilo(estado.fase)) {
+			conexao.setState({ idJogador: idJogadorDe(conexao), espera: link });
 			return "LINK_BLOQUEADO";
 		}
-		if (repetido === null) {
-			this.persistencia.trocarSessao({ token, idJogador });
-			for (const antiga of this.getConnections<EstadoConexao>()) {
-				if (antiga.id !== conexao.id && idJogadorDe(antiga) === idJogador) {
-					antiga.setState({ idJogador: crypto.randomUUID() });
-					this.#enviarVisao(antiga, estado);
-				}
+		await this.#entregarAssento(conexao, estado, idJogador, link.token);
+		return null;
+	}
+
+	/** SALA-09: o aparelho antigo perde o assento na hora, mesmo conectado. */
+	async #entregarAssento(
+		conexao: Conexao,
+		estado: Estado,
+		idJogador: IdJogador,
+		token: string,
+	): Promise<void> {
+		this.persistencia.trocarSessao({ token, idJogador });
+		for (const antiga of this.getConnections<EstadoConexao>()) {
+			if (antiga !== conexao && idJogadorDe(antiga) === idJogador) {
+				antiga.setState({ idJogador: crypto.randomUUID() });
+				this.#enviarVisao(antiga, estado);
 			}
 		}
 		this.#enviar(conexao, { tipo: "SESSAO", token });
 		await this.#sentar(conexao, estado, idJogador);
-		return null;
+	}
+
+	/**
+	 * SALA-09: as compras foram reveladas, e os links que esperavam abrem. É o
+	 * servidor que os abre, no mesmo passo: se cada aparelho pedisse de novo, um
+	 * que demorasse de propósito veria a compra da rodada seguinte (APR-09).
+	 */
+	async #abrirOsQueEsperam(antes: Estado, depois: Estado): Promise<void> {
+		if (!acabouOSigilo(antes, depois)) {
+			return;
+		}
+		for (const conexao of Array.from(this.getConnections<EstadoConexao>())) {
+			const link = conexao.state?.espera;
+			if (link === undefined) {
+				continue;
+			}
+			conexao.setState({ idJogador: idJogadorDe(conexao) });
+			const idJogador = this.persistencia.jogadorDoCodigo(link.codigo);
+			// O link anterior pode ter mudado a presença.
+			const carga = await this.#carregar();
+			if (idJogador === null || carga.tipo !== "ok") {
+				this.#enviarErro(conexao, "CODIGO_INVALIDO");
+				continue;
+			}
+			await this.#entregarAssento(conexao, carga.estado, idJogador, link.token);
+		}
 	}
 
 	/** SALA-09: só o líder pede um código, para qualquer assento, até o dele. */
@@ -413,6 +466,7 @@ export class Sala extends Server {
 			this.#enviar(conexao, { tipo: "SESSAO", token: sessao.token });
 		}
 		this.#enviarVisaoATodas(resultado.estado);
+		await this.#abrirOsQueEsperam(estado, resultado.estado);
 	}
 
 	/**

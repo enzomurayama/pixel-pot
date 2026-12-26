@@ -86,6 +86,7 @@ export {
 } from "./protocolo/index.ts";
 export { type EfeitoACumprir, efeitosACumprir } from "./resolucao.ts";
 export {
+	acabouOSigilo,
 	comprasEmSigilo,
 	type VisaoCompras,
 	type VisaoJogador,

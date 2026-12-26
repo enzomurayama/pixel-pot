@@ -115,6 +115,7 @@ function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
 		pendente: resolvido ? null : pendente,
 		aguardandoAssento: false,
 		visaoDeVisitante: null,
+		linkBloqueado: estado.linkBloqueado && visao?.eu == null,
 		// Quem deixou a liderança não tem mais o que fazer com o link.
 		codigoDoAssento:
 			visao !== null && visao.eu === visao.idLider
@@ -172,9 +173,14 @@ export function receber(
 		}
 		case "ERRO":
 			if (mensagem.erro === "LINK_BLOQUEADO") {
-				const { aguardandoAssento, visaoDeVisitante, visao } = estado;
-				const vista = aguardandoAssento ? (visaoDeVisitante ?? visao) : visao;
-				return { ...mostrar(estado, vista), linkBloqueado: true };
+				return {
+					...mostrar(estado, estado.visaoDeVisitante ?? estado.visao),
+					linkBloqueado: true,
+				};
+			}
+			// Enquanto o link esperava, o líder gerou outro.
+			if (mensagem.erro === "CODIGO_INVALIDO" && estado.linkBloqueado) {
+				return { ...estado, linkBloqueado: false };
 			}
 			// O token ou o código não vale mais: a pessoa segue como visitante.
 			if (

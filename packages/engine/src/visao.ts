@@ -144,6 +144,18 @@ export function comprasEmSigilo(fase: Fase): boolean {
 }
 
 /**
+ * SALA-09: se as compras que eram secretas em `antes` já foram reveladas em
+ * `depois`. Quando alguém vence na hora (APO-09), a rodada seguinte já começa
+ * no mesmo comando, ainda sem nenhuma compra.
+ */
+export function acabouOSigilo(antes: Estado, depois: Estado): boolean {
+	return (
+		!comprasEmSigilo(depois.fase) ||
+		antes.mesa?.rodada?.numero !== depois.mesa?.rodada?.numero
+	);
+}
+
+/**
  * O que cada jogador pode ver do estado (ARQ-07). No lobby não há nada
  * secreto: todos veem os apelidos, as cores de ficha, o líder e a
  * configuração. Durante a partida, quem não tem assento não vê a mesa nem
