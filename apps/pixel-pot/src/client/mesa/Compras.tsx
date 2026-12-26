@@ -116,9 +116,12 @@ export function Compras({
 				/>
 			)}
 			{previa && aberto?.passo === "alvo" && (
-				<Dialogo titulo={aberto.opcao.aprimoramento.nome} aoFechar={fechar}>
-					<p className="text-balance text-center">
-						Contra quem? {aberto.opcao.aprimoramento.descricao}
+				<Dialogo titulo="Contra quem?" aoFechar={fechar}>
+					<p className="text-balance wrap-anywhere text-center">
+						<span className="text-ouro-claro">
+							{aberto.opcao.aprimoramento.nome}:
+						</span>{" "}
+						{aberto.opcao.aprimoramento.descricao}
 					</p>
 					<div className="grid grid-cols-2 gap-x-2 deitado:grid-cols-4">
 						{previa.alvos.map((id) => {
@@ -180,7 +183,7 @@ function Comprado({
 				</Placa>
 				<p>{quemFalta(visao, mesa, compras)}</p>
 			</div>
-			<p>
+			<p className="wrap-anywhere">
 				{oQueComprei(visao, mesa)}{" "}
 				<span className="text-marfim-sombra">
 					{aprimoramentoDe(visao, compra.aprimoramento)?.descricao}

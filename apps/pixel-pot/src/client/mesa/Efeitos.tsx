@@ -8,10 +8,12 @@ import type {
 } from "@pixel-pot/engine";
 import { useState } from "react";
 import { cn } from "@/lib/utils.ts";
-import { IconeDoAprimoramento } from "../pecas/Aprimoramento.tsx";
+import {
+	IconeDoAprimoramento,
+	MolduraDeCarta,
+} from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo, Rolagem } from "../pecas/Dialogo.tsx";
-import { Moldura } from "../pecas/Moldura.tsx";
 import {
 	aprimoramentoDe,
 	comprasSecretas,
@@ -99,23 +101,20 @@ export function BotaoDasCompras({
 /** Um efeito físico: o que ele faz, quem o comprou e contra quem. */
 function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
 	const { aprimoramento: id, compradores, alvo } = efeito;
+	const aprimoramento = aprimoramentoDe(visao, id);
 	const cumpre = quemCumpre(visao, mesa, efeito, quemEstaNaPartida(mesa));
 	return (
-		<Moldura
-			nome="carta"
-			espaco={3}
-			className="flex h-full flex-col gap-2 text-contorno text-legenda [--sombra:var(--color-papel-sombra)]"
-		>
+		<MolduraDeCarta aprimoramento={aprimoramento} className="text-legenda">
 			<h3 className="flex items-center gap-2 text-corpo leading-none">
-				<IconeDoAprimoramento id={id} />
-				<span className="text-vermelho-sombra">
+				<IconeDoAprimoramento aprimoramento={aprimoramento} />
+				<span className="min-w-0 wrap-anywhere text-vermelho-sombra">
 					{nomeDoAprimoramento(visao, id)}
 				</span>
 			</h3>
 			<p>{quemContraQuem(visao, mesa, compradores, alvo)}</p>
 			{cumpre !== "" && <p>{cumpre}</p>}
-			<p>{aprimoramentoDe(visao, id)?.descricao}</p>
-		</Moldura>
+			<p className="wrap-anywhere">{aprimoramento?.descricao}</p>
+		</MolduraDeCarta>
 	);
 }
 
@@ -172,23 +171,25 @@ export function ListaDeCompras({
 			)}
 		>
 			{porAprimoramento(compras).map((iguais) => {
-				const { aprimoramento } = iguais[0];
+				const { aprimoramento: id } = iguais[0];
+				const aprimoramento = aprimoramentoDe(visao, id);
 				return (
-					<li key={aprimoramento} className="flex items-start gap-2">
-						<IconeDoAprimoramento id={aprimoramento} className="sombra" />
-						<div className="min-w-0">
+					<li key={id} className="flex items-start gap-2">
+						<IconeDoAprimoramento
+							aprimoramento={aprimoramento}
+							className="sombra"
+						/>
+						<div className="min-w-0 wrap-anywhere">
 							<p>
 								<span className="text-ouro-claro">
-									{nomeDoAprimoramento(visao, aprimoramento)}:
+									{nomeDoAprimoramento(visao, id)}:
 								</span>{" "}
 								{iguais.length === 1 && linha(iguais[0])}
 							</p>
 							{iguais.length > 1 && (
 								<div className="flex flex-col *:block">{iguais.map(linha)}</div>
 							)}
-							<p className="text-marfim-sombra">
-								{aprimoramentoDe(visao, aprimoramento)?.descricao}
-							</p>
+							<p className="text-marfim-sombra">{aprimoramento?.descricao}</p>
 						</div>
 					</li>
 				);

@@ -6,6 +6,17 @@ export function dinheiro(valor: number): string {
 }
 
 /**
+ * Um múltiplo digitado, inteiro ou com uma casa depois da vírgula ou do ponto,
+ * como o teclado do celular escrever: "2,5"; null se não for um.
+ */
+export function multiploDigitado(texto: string): number | null {
+	const limpo = texto.trim();
+	return /^\d+[.,]\d$/.test(limpo)
+		? Number(limpo.replace(",", "."))
+		: inteiroDigitado(limpo);
+}
+
+/**
  * Um inteiro digitado, com ou sem os pontos de milhar; null se não for um.
  * O ponto só vale separando milhares: "2.5" não é 25.
  */

@@ -97,7 +97,7 @@ async function escolher(
 		.getByRole("button", { name: `Comprar ${nome}`, exact: true })
 		.click();
 	if (alvo !== undefined) {
-		const contra = pagina.getByRole("dialog", { name: nome });
+		const contra = pagina.getByRole("dialog", { name: "Contra quem?" });
 		await contra.getByRole("button", { name: alvo }).click();
 	}
 	const modal = pagina.getByRole("alertdialog");

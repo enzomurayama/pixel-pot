@@ -26,7 +26,9 @@ type Cor<N extends NomeSprite> =
 		? { cor: CorDeJogador }
 		: N extends SpriteRecolorido<"letra">
 			? { cor: "normal" | "eliminado" }
-			: { cor?: never };
+			: N extends SpriteRecolorido<"icone">
+				? { cor: CorFicha }
+				: { cor?: never };
 
 type Props<N extends NomeSprite> = {
 	nome: N;

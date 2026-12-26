@@ -69,12 +69,12 @@ export function Confirmacao({
 			aoFechar={aoFechar}
 		>
 			<div className="flex flex-col gap-4 text-center deitado:gap-2">
-				<AlertDialog.Title className="texto-contorno text-balance text-ouro-claro text-titulo leading-none">
+				<AlertDialog.Title className="texto-contorno wrap-anywhere text-balance text-ouro-claro text-titulo leading-none">
 					{titulo}
 				</AlertDialog.Title>
 				{children}
 				<AlertDialog.Description asChild>
-					<div className="flex flex-col gap-3 text-balance deitado:gap-2">
+					<div className="wrap-anywhere flex flex-col gap-3 text-balance deitado:gap-2">
 						{resumo}
 					</div>
 				</AlertDialog.Description>

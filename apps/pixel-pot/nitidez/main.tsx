@@ -1,4 +1,4 @@
-import { CORES_FICHA } from "@pixel-pot/engine";
+import { CORES_FICHA, ICONES_GENERICOS } from "@pixel-pot/engine";
 import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -6,6 +6,7 @@ import {
 	type NomeMoldura,
 	type NomeSprite,
 } from "../src/client/arte/catalogo.ts";
+import { spriteDoGenerico } from "../src/client/pecas/aprimoramentos.ts";
 import { Medalhao } from "../src/client/pecas/Medalhao.tsx";
 import { Moldura } from "../src/client/pecas/Moldura.tsx";
 import { Pilha } from "../src/client/pecas/Pilha.tsx";
@@ -87,6 +88,18 @@ function Mostruario() {
 				{lisos.map((nome) => (
 					<Sprite key={nome} nome={nome} rotulo={nome} className="sombra" />
 				))}
+			</Grupo>
+			<Grupo titulo="Ícones dos personalizados">
+				{ICONES_GENERICOS.flatMap((icone) =>
+					CORES_FICHA.map((cor) => (
+						<Sprite
+							key={`${icone} ${cor}`}
+							nome={spriteDoGenerico(icone)}
+							cor={cor}
+							className="sombra"
+						/>
+					)),
+				)}
 			</Grupo>
 			<Grupo titulo="Fichas, apostas e pilhas">
 				{[...CORES_FICHA, "eliminado" as const].map((cor, i) => (

@@ -5,8 +5,11 @@
  * do desenho estão no LEIA-ME.md.
  */
 
-/** O que muda de cor com o jogador, ou com a situação dele. */
-export type Recolorido = "jogador" | "letra";
+/**
+ * O que muda de cor: com o jogador, ou com a situação dele, e o ícone de um
+ * personalizado, com a cor que o líder escolheu (PERS-11).
+ */
+export type Recolorido = "jogador" | "letra" | "icone";
 
 export type EntradaSprite = {
 	/** Os quadros da tira horizontal; sem isto, o PNG é um quadro só. */
@@ -59,6 +62,17 @@ export const catalogo = {
 		"carta-aberta": {},
 		"passa-uma": {},
 		"descarte-e-compra": {},
+		// Os genéricos dos personalizados (PERS-11), também provisórios.
+		"generico-raio": { recolorido: "icone" },
+		"generico-escudo": { recolorido: "icone" },
+		"generico-caveira": { recolorido: "icone" },
+		"generico-trevo": { recolorido: "icone" },
+		"generico-olho": { recolorido: "icone" },
+		"generico-coracao": { recolorido: "icone" },
+		"generico-estrela": { recolorido: "icone" },
+		"generico-bomba": { recolorido: "icone" },
+		"generico-dado": { recolorido: "icone" },
+		"generico-fogo": { recolorido: "icone" },
 		"seta-vez": {},
 		"seta-vez-pequena": {},
 		aposta: { recolorido: "jogador" },
@@ -84,6 +98,8 @@ export const catalogo = {
 		"placa-vermelha": { fatia: 2, aneis: 2 },
 		"placa-cinza": { fatia: 2, aneis: 2 },
 		carta: { fatia: 2, aneis: 2 },
+		// A dos personalizados (PERS-10), provisória até a E-41.
+		"carta-personalizada": { fatia: 3, aneis: 2 },
 	},
 	ladrilhos: {
 		tapete: {},

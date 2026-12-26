@@ -98,6 +98,7 @@ export {
 	VISITANTES_DEMAIS,
 } from "./protocolo/index.ts";
 export { type EfeitoACumprir, efeitosACumprir } from "./resolucao.ts";
+export { textoValido } from "./texto.ts";
 export {
 	acabouOSigilo,
 	comprasEmSigilo,

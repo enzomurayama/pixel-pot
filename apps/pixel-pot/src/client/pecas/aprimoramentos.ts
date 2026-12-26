@@ -1,4 +1,8 @@
-import { type Aprimoramento, precoDe } from "@pixel-pot/engine";
+import {
+	type Aprimoramento,
+	type IconeGenerico,
+	precoDe,
+} from "@pixel-pot/engine";
 import type {
 	NomeSprite,
 	Recolorido,
@@ -30,9 +34,14 @@ const ICONES: Record<string, NomeIcone> = {
 	"descarte-e-compra": "descarte-e-compra",
 };
 
-/** O ícone do aprimoramento; null se ele ainda não tem um. */
+/** O ícone de um oficial; null se ele ainda não tem um. */
 export function iconeDe({ id }: Pick<Aprimoramento, "id">): NomeIcone | null {
 	return ICONES[id] ?? null;
+}
+
+/** O desenho de um ícone genérico, que se pinta de uma cor de ficha (PERS-11). */
+export function spriteDoGenerico(icone: IconeGenerico) {
+	return `generico-${icone}` as const satisfies SpriteRecolorido<"icone">;
 }
 
 /** O múltiplo do valor mínimo e o valor: "2,5x = 25" (PERS-12). */

@@ -105,9 +105,13 @@ function mesmosPersonalizados(
 		a.length === b.length &&
 		a.every((um, i) => {
 			const outro = b[i];
-			return outro !== undefined && textoDe(um) === textoDe(outro);
+			return outro !== undefined && mesmoPersonalizado(um, outro);
 		})
 	);
+}
+
+export function mesmoPersonalizado(a: Personalizado, b: Personalizado) {
+	return textoDe(a) === textoDe(b);
 }
 
 /** O registro por escrito, sempre com os campos na mesma ordem. */
