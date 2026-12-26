@@ -1024,6 +1024,41 @@ describe("SALA-09 reatribuir um assento", () => {
 		expect((await visaoDe(ana)).eu).toBeNull();
 	});
 
+	it("dos aparelhos que esperam com o mesmo link, entra o que o abriu primeiro, com todas as conexões dele", async () => {
+		const partida = await nasApostas();
+		const { idSala, enzo, deAna } = partida;
+		const codigo = await pedirCodigo(enzo, deAna);
+		const criado = crypto.randomUUID();
+		const esperar = async (token?: string) => {
+			const cliente = await abrirLink(idSala, codigo, undefined, token);
+			expect(await cliente.proxima()).toEqual(erro("LINK_BLOQUEADO"));
+			await scheduler.wait(5);
+			return cliente;
+		};
+		const primeiro = await esperar(criado);
+		const outro = await esperar();
+		const repetida = await esperar(criado);
+
+		await fecharApostas(partida);
+
+		/** O que chega depois das visões de visitante. */
+		const resposta = async (cliente: Cliente) => {
+			let mensagem = await cliente.proxima();
+			while (mensagem.tipo === "VISAO") {
+				mensagem = await cliente.proxima();
+			}
+			return mensagem;
+		};
+		for (const cliente of [primeiro, repetida]) {
+			expect(await resposta(cliente)).toEqual({
+				tipo: "SESSAO",
+				token: criado,
+			});
+			expect((await visaoDe(cliente)).eu).toBe(deAna);
+		}
+		expect(await resposta(outro)).toEqual(erro("CODIGO_INVALIDO"));
+	});
+
 	it("quem espera com um link que foi trocado por outro não entra", async () => {
 		const partida = await nasApostas();
 		const { idSala, enzo, deAna } = partida;
