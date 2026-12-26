@@ -936,7 +936,7 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
   - o teste do Marco 5 passa no CI: o líder cria um físico e um financeiro, edita um deles e exclui um terceiro, e os dois são comprados e aparecem, com a descrição, na revelação e no histórico;
   - um nome ou uma descrição com HTML aparece como texto, com teste;
   - no deploy, conferido pelo dono: o formulário no celular com o teclado aberto, a lista com 13 oficiais e 20 personalizados numa tela pequena, e os personalizados fáceis de distinguir dos oficiais.
-- **Status:** em andamento
+- **Status:** concluída ([PR #44](https://github.com/enzomurayama/pixel-pot/pull/44); conferência do dono pendente: o formulário no celular com o teclado aberto, a lista com 13 oficiais e 20 personalizados numa tela pequena, e os personalizados fáceis de distinguir dos oficiais)
 
 ---
 
