@@ -60,7 +60,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 - **pendente:** ninguém começou.
 - **em andamento:** ao começar, o agente faz na `main` o commit `docs(roteiro): start E-xx`, que muda o Status, e faz o push dele. Esse commit reserva a etapa, para outra sessão não pegar a mesma.
-- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2, 3 e 4, o Status pode trazer "conferência do dono pendente" (seções 2.7 a 2.9), e a etapa conta como concluída para quem depende dela.
+- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2, 3, 4 e 5, o Status pode trazer "conferência do dono pendente" (seções 2.7 a 2.10), e a etapa conta como concluída para quem depende dela.
 
 ### 2.5 Fluxo de uma etapa PR
 
@@ -68,7 +68,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
-3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2, 3 e 4, o agente faz este passo (seções 2.7 a 2.9).
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2, 3, 4 e 5, o agente faz este passo (seções 2.7 a 2.10).
 4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
 
 ### 2.6 Itens comuns do "Pronto quando"
@@ -117,13 +117,22 @@ Decidida pelo dono em 25/12/2026. Vale só para as etapas da E-28 à E-35 e prev
 - **O app no ar entre as etapas:** cada merge vai para o deploy, e o marco só fica completo na E-34. Até lá, uma sala nova começa com o catálogo inteiro **desligado**, e a partida corre sem a fase de compras (PERS-08). A E-34 passa o padrão para ligado (PERS-01).
 - **Visual:** o guia visual só desenha a carta de aprimoramento. O agente compõe o resto (a lista, a escolha do alvo, os banners, os avisos, o histórico) com as peças, as cores e as regras do guia, registra a proposta nele, e o dono a confere depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
 
+### 2.10 Execução autônoma do Marco 5
+
+Decidida pelo dono em 26/12/2026. Vale só para a E-37 e a E-38 e prevalece sobre as seções 2.4 e 2.5 onde divergirem.
+
+- **Fluxo único:** uma etapa por vez, na ordem do arquivo: E-37 e E-38. A E-38 depende da E-37: se a E-37 parar, o marco para.
+- **Entrega, conferência do dono e regra de parada:** as da seção 2.7. O agente mescla com merge commit (`gh pr merge --merge`), com o ID da etapa no título. O dono confere os itens pendentes antes da E-41.
+- **O app no ar entre as etapas:** depois da E-37, ninguém consegue criar um personalizado ainda, e o jogo segue como antes. O formato do estado muda, e as salas abertas expiram no deploy (ARQ-12).
+- **Visual:** o guia visual não desenha o formulário, a moldura genérica nem os ícones genéricos. O agente compõe o formulário com as peças, as cores e as regras do guia, desenha a moldura e os ícones provisórios, registra a proposta nele, e o dono a confere depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
+
 ## 3. Estratégia de testes
 
 - **Camadas:** o `engine` tem testes de exemplo e de propriedade (Vitest e fast-check); o Durable Object é testado no runtime real (`@cloudflare/vitest-plugin`); o ponta a ponta usa o Playwright. O cliente não tem testes de componente: a lógica do store e dos seletores fica em funções testadas com Vitest puro, e as telas ficam com o Playwright.
 - **Rastreabilidade:** toda PR do `engine` traz pelo menos um teste de exemplo por regra do campo Regras, com o ID no nome (`describe("APO-07 teto da menor pilha", …)`), e um teste com nome próprio para cada linha da seção 7 que a etapa cobre. Os nomes dos testes ficam em português.
 - **Propriedades (fast-check):** entram na E-12, com um gerador de sequências de comandos válidos e três propriedades: o dinheiro total de cada partida é constante (a soma dos saldos e do pote e, a partir da E-20, do dinheiro que saiu do jogo por eliminação manual ou remoção e, a partir da E-23, pelo custo das votações e, a partir da E-30, pelo das compras), nenhum saldo fica negativo (APR-07) e a mesma semente com os mesmos comandos dá o mesmo estado (ARQ-02). Cada PR que acrescenta comandos ou tipos de efeito estende o gerador. A E-30 acrescenta o sigilo (APR-09: a `visaoDoJogador` não vaza compras alheias antes da revelação), e a E-33 troca a do dinheiro por "só o `BONUS_VITORIA` cria dinheiro" (APR-12). São 100 execuções por propriedade no CI, sem rodada noturna; uma falha vira um teste de exemplo fixo, com a semente e o contraexemplo reduzido.
 - **Durable Object:** cada PR do servidor testa o que toca: `estado`, `eventos` e `sessoes` na mesma transação (ARQ-11), o estado relido do SQLite depois de recriar a instância (hibernação, T-01), os prazos com `runDurableObjectAlarm()` (ARQ-08), o handshake recusando uma versão incompatível (ARQ-10) e uma `versaoEsquema` desconhecida levando a "esta sala expirou" (ARQ-12). Prazos e tempo são testados só aqui e no `engine`, nunca no Playwright.
-- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21; o do Marco 3 (`e2e/marco-3.spec.ts`) começa na E-24 e cresce na E-26 e na E-27; o do Marco 4 (`e2e/marco-4.spec.ts`) começa na E-31 e cresce na E-34 e na E-35. Os testes dos Marcos 1 a 3 jogam com o catálogo desligado:
+- **Ponta a ponta:** o Playwright roda no CI dentro do job `check`, contra o build local (o `workerd` do plugin de Vite), bloqueando o merge; só no Chromium (o teste de nitidez da E-47 roda também no WebKit), com vários contextos e o viewport de celular; a partir da E-46, os testes de marco rodam também nos viewports de tablet e de notebook. Não há teste contra o deploy: as partidas de teste fazem esse papel. Há um teste por marco, escrito na etapa que fecha o marco e mantido verde por todas as seguintes. O do Marco 2 (`e2e/marco-2.spec.ts`) começa na E-13 e cresce a cada etapa de tela, até a E-21; o do Marco 3 (`e2e/marco-3.spec.ts`) começa na E-24 e cresce na E-26 e na E-27; o do Marco 4 (`e2e/marco-4.spec.ts`) começa na E-31 e cresce na E-34 e na E-35; o do Marco 5 (`e2e/marco-5.spec.ts`) é todo da E-38. Os testes dos Marcos 1 a 3 jogam com o catálogo desligado:
 
   | Marco | Teste | Etapa |
   |---|---|---|
@@ -131,7 +140,7 @@ Decidida pelo dono em 25/12/2026. Vale só para as etapas da E-28 à E-35 e prev
   | 2. Mesa jogável | Três jogadores, partida sem aprimoramentos até o vencedor, passando pelo modal de confirmação (CONF-02) | E-21 |
   | 3. Mesa robusta | Uma votação que todos votam tira o alvo da rodada (INA-02); recarregar mantém o assento (token), e a reatribuição por link de uso único funciona (SALA-09) | E-27 |
   | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09); um efeito age nas apostas e outro na liquidação; o histórico mostra a rodada | E-35 |
-  | 5. Personalizados | O líder cria um aprimoramento, e ele aparece na fase de compras | E-38 |
+  | 5. Personalizados | O líder cria um físico e um financeiro, edita um deles e exclui um terceiro; os dois são comprados e aparecem, com a descrição, na revelação e no histórico | E-38 |
   | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
 
 - **Cobertura (Istanbul):** o `engine` exige 90% de linhas e de ramos no CI a partir da E-08; o servidor e o cliente só geram o relatório, sem mínimo.
@@ -902,10 +911,17 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
 - **Tipo:** PR
 - **Branch:** `feat/engine-custom-upgrades`
 - **Depende de:** E-35, E-36
-- **Regras:** PERS-02, PERS-03, PERS-04, PERS-07, PERS-09, PERS-10, PERS-11
-- **Escopo:** os personalizados dentro do `CONFIGURAR_SALA`, físicos e financeiros (só com os tipos de efeito existentes, PERS-04), com o esquema Zod compartilhado: preço inicial de 1x (PERS-07), os limites da PERS-09, a origem `"personalizado"` (moldura genérica, PERS-10) e o ícone e a cor escolhidos (PERS-11).
+- **Regras:** PERS-02, PERS-03, PERS-04, PERS-05, PERS-06, PERS-07, PERS-09, PERS-10, PERS-11, APR-15, APR-19
+- **Escopo:**
+  - Os personalizados dentro do `CONFIGURAR_SALA`, físicos e financeiros (só com os tipos de efeito existentes e os alvos que cada um permite, PERS-04), com o esquema Zod compartilhado: preço inicial de 1x (PERS-07), os limites, a limpeza do texto e o nome único da PERS-09, a origem `"personalizado"` (moldura genérica, PERS-10) e o ícone e a cor escolhidos (PERS-11). Criar, editar e excluir são a mesma mudança da lista, só no lobby (PERS-06).
+  - A descrição do financeiro, montada pelo `engine` a partir do tipo, do alvo e do percentual (PERS-03).
+  - Toda busca de um aprimoramento pelo id passa a olhar o catálogo **e** os personalizados da sala: no `engine` (compras, resolução, liquidação, prévias) e no cliente, que hoje só procuram no `CATALOGO`. Nas listas, os personalizados vêm depois do catálogo, na ordem em que foram criados (APR-15).
+  - O limite de tamanho da mensagem no servidor comporta a configuração mais longa possível.
 - **Fora:** formulário (E-38).
-- **Pronto quando:** os itens comuns das PRs do `engine`.
+- **Pronto quando:**
+  - os itens comuns das PRs do `engine`;
+  - um teste do `engine` joga uma rodada com um físico e um financeiro personalizados, da compra ao histórico;
+  - um teste do servidor aceita a configuração com 20 personalizados e os textos no limite.
 - **Status:** pendente
 
 ### E-38 · Personalizados na tela
@@ -913,11 +929,13 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
 - **Tipo:** PR
 - **Branch:** `feat/ui-custom-upgrades`
 - **Depende de:** E-37, E-29
-- **Regras:** PERS-02, PERS-03, PERS-05, PERS-07, PERS-09, PERS-10, PERS-11, PERS-12
-- **Escopo:** o formulário do personalizado (físico ou financeiro, tipo e parâmetro, alvo, preço em passos de 0,5x com o aviso, nome até 30 caracteres, descrição até 140, no máximo 20 por sala); o ícone entre os genéricos (provisórios até a E-41) e a cor da paleta (PERS-11); a moldura genérica (PERS-10); editar e desligar; o texto sempre exibido como texto, nunca como HTML. Fecha o Marco 5.
+- **Regras:** PERS-02, PERS-03, PERS-05, PERS-06, PERS-07, PERS-09, PERS-10, PERS-11, PERS-12, APR-19
+- **Escopo:** o formulário do personalizado (físico ou financeiro, tipo e parâmetro, alvo, preço em passos de 0,5x com o aviso, nome até 30 caracteres, no máximo 20 por sala; a descrição até 140 é escrita pelo líder no físico e só mostrada no financeiro, PERS-03); o ícone entre os 10 genéricos da E-41, desenhados aqui em versão provisória, e a cor dele entre as 10 de ficha (PERS-11); a moldura genérica, também provisória (PERS-10); editar, desligar e excluir, com confirmação (PERS-02); o personalizado, com o ícone e a descrição, em todo lugar que hoje mostra um oficial (APR-19); o texto sempre exibido como texto, nunca como HTML. Fecha o Marco 5.
 - **Fora:** ícones e molduras finais (E-41).
 - **Pronto quando:**
-  - o teste do Marco 5 passa no CI: o líder cria um aprimoramento, e ele aparece na fase de compras.
+  - o teste do Marco 5 passa no CI: o líder cria um físico e um financeiro, edita um deles e exclui um terceiro, e os dois são comprados e aparecem, com a descrição, na revelação e no histórico;
+  - um nome ou uma descrição com HTML aparece como texto, com teste;
+  - no deploy, conferido pelo dono: o formulário no celular com o teclado aberto, a lista com 13 oficiais e 20 personalizados numa tela pequena, e os personalizados fáceis de distinguir dos oficiais.
 - **Status:** pendente
 
 ---
