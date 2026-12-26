@@ -7,8 +7,8 @@ import {
 } from "@pixel-pot/engine";
 import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
-import { IconeDoAprimoramento } from "../pecas/Aprimoramento.tsx";
 import { Botao, type CorBotao } from "../pecas/Botao.tsx";
+import { Sprite } from "../pecas/Sprite.tsx";
 import { useModalComPrazo } from "../sala/prazo.ts";
 import { Confirmacao, type Pedido } from "../telas/Confirmacao.tsx";
 import { Aumentar } from "./Aumentar.tsx";
@@ -76,7 +76,7 @@ export function Acoes({
 								travada && "flex items-center justify-center gap-1",
 							)}
 						>
-							{travada && <IconeDoAprimoramento id="cadeado" />}
+							{travada && <Sprite nome="cadeado" caixa={10} />}
 							{rotulo}
 							{travada && <span className="sr-only"> (bloqueado)</span>}
 						</Botao>

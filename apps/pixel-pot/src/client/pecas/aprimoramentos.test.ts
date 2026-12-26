@@ -1,12 +1,25 @@
-import { CATALOGO } from "@pixel-pot/engine";
+import { CATALOGO, ICONES_GENERICOS } from "@pixel-pot/engine";
 import { describe, expect, it } from "vitest";
-import { iconeDe, precoPorExtenso } from "./aprimoramentos.ts";
+import { catalogo } from "../arte/catalogo.ts";
+import {
+	iconeDe,
+	precoPorExtenso,
+	spriteDoGenerico,
+} from "./aprimoramentos.ts";
 
 describe("o ícone de cada aprimoramento", () => {
 	it("cada item do catálogo tem um ícone, e nenhum se repete", () => {
 		const icones = CATALOGO.map(iconeDe);
 		expect(icones).not.toContain(null);
 		expect(new Set(icones).size).toBe(CATALOGO.length);
+	});
+
+	it("PERS-11: cada genérico tem um desenho, e nenhum é o de um oficial", () => {
+		for (const icone of ICONES_GENERICOS) {
+			expect(catalogo.sprites[spriteDoGenerico(icone)]).toEqual({
+				recolorido: "icone",
+			});
+		}
 	});
 });
 

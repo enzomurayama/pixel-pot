@@ -23,7 +23,7 @@ Um desenho com `recolorido` no catálogo usa as cores-chave no lugar das cores d
 | listra | `#ff00ff` |
 | sombra da listra | `#ff0080` |
 
-As `letras.png` usam só a da listra.
+As `letras.png` usam só a da listra. Os `generico-*.png`, os ícones dos aprimoramentos personalizados, usam os quatro tons, com `recolorido: "icone"`: só as 10 cores, sem o cinza.
 
 ## Molduras e ladrilhos
 

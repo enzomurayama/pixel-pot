@@ -1,10 +1,8 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
-import {
-	CartaDeAprimoramento,
-	IconeDoAprimoramento,
-} from "../pecas/Aprimoramento.tsx";
+import { CartaDeAprimoramento } from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
+import { Sprite } from "../pecas/Sprite.tsx";
 import {
 	aprimoramentoDe,
 	oQueComprei,
@@ -67,7 +65,7 @@ export function AumentoBloqueado({ aoFechar }: { aoFechar: () => void }) {
 	return (
 		<Dialogo titulo="Aumento bloqueado" aoFechar={aoFechar}>
 			<div className="flex flex-col items-center gap-3 text-balance text-center">
-				<IconeDoAprimoramento id="cadeado" className="sombra" />
+				<Sprite nome="cadeado" caixa={10} className="sombra" />
 				<p>
 					Um aprimoramento atingiu você: nesta rodada, você só pode passar,
 					cobrir ou sair.

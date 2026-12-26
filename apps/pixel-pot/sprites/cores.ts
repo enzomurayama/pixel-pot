@@ -49,20 +49,19 @@ const listrasDe = (cor: string): Troca =>
 			}
 		: { listra: "marfim", "listra-sombra": "marfim-escuro" };
 
+const rampaDe = (cor: string): Troca => ({
+	profundo: `ficha-${cor}-profundo`,
+	sombra: `ficha-${cor}-sombra`,
+	base: `ficha-${cor}-base`,
+	claro: `ficha-${cor}-claro`,
+});
+
 /** As variações de cada jeito de recolorir, pelo nome que o cliente usa. */
 export const VARIACOES: Record<Recolorido, Record<string, Troca>> = {
+	icone: Object.fromEntries(CORES_FICHA.map((cor) => [cor, rampaDe(cor)])),
 	jogador: {
 		...Object.fromEntries(
-			CORES_FICHA.map((cor) => [
-				cor,
-				{
-					profundo: `ficha-${cor}-profundo`,
-					sombra: `ficha-${cor}-sombra`,
-					base: `ficha-${cor}-base`,
-					claro: `ficha-${cor}-claro`,
-					...listrasDe(cor),
-				},
-			]),
+			CORES_FICHA.map((cor) => [cor, { ...rampaDe(cor), ...listrasDe(cor) }]),
 		),
 		// O cinza de quem foi eliminado é liso: as listras somem na rampa.
 		eliminado: {
