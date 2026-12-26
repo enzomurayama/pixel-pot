@@ -28,10 +28,10 @@ let quemAbriuOPrimeiro: Element | null = null;
 function useAberturaDoModal() {
 	useEffect(abrirCaminho, []);
 	const [quemAbriu] = useState(() => {
-		const ativo = document.activeElement;
-		// Um modal que troca de lugar com outro: o botão dele some junto.
-		if (ativo?.closest("[role=dialog], [role=alertdialog]") == null) {
-			quemAbriuOPrimeiro = ativo;
+		// Um modal que troca de lugar com outro: o botão dele some junto, e o foco
+		// pode já estar solto, se o botão se apagou ao ser tocado.
+		if (document.querySelector("[role=dialog], [role=alertdialog]") === null) {
+			quemAbriuOPrimeiro = document.activeElement;
 		}
 		return quemAbriuOPrimeiro;
 	});

@@ -25,7 +25,9 @@ export function SuaCompra({
 	return (
 		comprado && (
 			<Dialogo titulo="Sua compra" aoFechar={aoFechar}>
-				<p className="text-balance text-center">{oQueComprei(visao, mesa)}</p>
+				<p className="wrap-anywhere text-balance text-center">
+					{oQueComprei(visao, mesa)}
+				</p>
 				<CartaDeAprimoramento
 					aprimoramento={comprado}
 					valorMinimo={visao.configuracao.valorMinimo}

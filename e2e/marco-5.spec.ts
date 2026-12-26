@@ -46,6 +46,18 @@ async function marcar(
 	await expect(radio).toBeChecked();
 }
 
+/** Um texto sem espaços quebra no meio, e não passa da largura do modal. */
+async function semTransbordar(modal: Locator): Promise<void> {
+	const sobra = await modal.evaluate((caixa) =>
+		Math.max(
+			...[caixa, ...caixa.querySelectorAll("ul, ol, li, div, p, h2, h3")].map(
+				({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+			),
+		),
+	);
+	expect(sobra).toBeLessThanOrEqual(0);
+}
+
 /** Espera a sala ter o que foi salvo, e a lista voltar. */
 async function salvar(formulario: Locator, botao: "Criar" | "Salvar") {
 	await formulario.getByRole("button", { name: botao, exact: true }).click();
@@ -122,16 +134,31 @@ test("PERS-02: o líder cria um físico e um financeiro, edita um, exclui um ter
 		"Todos trocam duas cartas.",
 	);
 
-	await catalogo.getByRole("button", { name: "Excluir Sem graça" }).click();
-	await confirmar(
-		enzo.getByRole("alertdialog", { name: "Excluir Sem graça?" }),
-		"Excluir",
-	);
-	await expect(catalogo).toContainText("2 de 15 ligados");
+	const excluir = async () => {
+		await catalogo.getByRole("button", { name: "Excluir Sem graça" }).click();
+		await confirmar(
+			enzo.getByRole("alertdialog", { name: "Excluir Sem graça?" }),
+			"Excluir",
+		);
+		await expect(catalogo).toContainText("2 de 15 ligados");
+	};
+	// Desligado sem salvar e excluído: o seguinte, com o mesmo id, vem ligado.
+	await catalogo.getByRole("switch", { name: "Sem graça" }).click();
+	await expect(catalogo).toContainText("2 de 16 ligados");
+	await excluir();
+	const outroTerceiro = await criar(enzo);
+	await outroTerceiro.getByLabel("Nome").fill("Sem graça");
+	await outroTerceiro.getByLabel("O que a mesa faz").fill("Nada.");
+	await salvar(outroTerceiro, "Criar");
+	await expect(catalogo).toContainText("3 de 16 ligados");
+	await excluir();
 	await expect(carta(enzo, "Sem graça")).toHaveCount(0);
 	await semRolagemLateral(enzo);
 	await catalogo.getByRole("button", { name: "Salvar" }).click();
 	await expect(catalogo).toHaveCount(0);
+	await expect(
+		enzo.getByRole("button", { name: "Aprimoramentos: 2 de 15" }),
+	).toBeFocused();
 
 	// Os outros veem os personalizados, sem poder mudar.
 	await ana.getByRole("button", { name: "Aprimoramentos: 2 de 15" }).click();
@@ -211,7 +238,7 @@ test("PERS-09: um nome ou uma descrição com HTML aparece como texto, e os maio
 	const [enzo, outra] = paginas as [Page, Page];
 	const nome = "<b>WWWWWWWWWWWWWWWWWWWWWWW</b>";
 	const comeco = "<img src=x onerror=alert(1)> ";
-	const descricao = comeco + "Mesa ".repeat(23).trim().slice(0, 111);
+	const descricao = comeco + "a".repeat(111);
 	expect(nome).toHaveLength(30);
 
 	await enzo.getByRole("button", { name: "Aprimoramentos: 0 de 13" }).click();
@@ -225,11 +252,7 @@ test("PERS-09: um nome ou uma descrição com HTML aparece como texto, e os maio
 			catalogoDe(enzo).getByText(texto, { exact: true }),
 		).toBeVisible();
 	}
-	// Um nome sem espaços quebra no meio, sem alargar a lista.
-	const lista = catalogoDe(enzo).getByRole("list");
-	expect(
-		await lista.evaluate((ul) => ul.scrollWidth - ul.clientWidth),
-	).toBeLessThanOrEqual(0);
+	await semTransbordar(catalogoDe(enzo));
 	await semRolagemLateral(enzo);
 	await catalogoDe(enzo).getByRole("button", { name: "Voltar" }).click();
 
@@ -238,9 +261,11 @@ test("PERS-09: um nome ou uma descrição com HTML aparece como texto, e os maio
 	await enzo.getByRole("button", { name: `Comprar ${nome}` }).click();
 	const alvo = enzo.getByRole("dialog", { name: "Contra quem?" });
 	await expect(alvo).toContainText(nome);
+	await semTransbordar(alvo);
 	await alvo.getByRole("button", { name: "Conceição Sá" }).click();
 	const compra = enzo.getByRole("alertdialog");
 	await expect(compra).toContainText(descricao);
+	await semTransbordar(compra);
 	await semRolagemLateral(enzo);
 	await confirmar(compra, "Comprar");
 	await expect(enzo.locator("main")).toContainText(descricao);
@@ -261,6 +286,7 @@ test("PERS-09: um nome ou uma descrição com HTML aparece como texto, e os maio
 	const revelacao = outra.getByRole("dialog", { name: "Compras da rodada" });
 	await expect(revelacao.getByText(nome, { exact: true })).toBeVisible();
 	await expect(revelacao.getByText(descricao, { exact: true })).toBeVisible();
+	await semTransbordar(revelacao);
 	await semRolagemLateral(outra);
 	for (const pagina of paginas) {
 		await expect(pagina.locator("b, img")).toHaveCount(0);

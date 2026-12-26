@@ -183,7 +183,7 @@ function Comprado({
 				</Placa>
 				<p>{quemFalta(visao, mesa, compras)}</p>
 			</div>
-			<p>
+			<p className="wrap-anywhere">
 				{oQueComprei(visao, mesa)}{" "}
 				<span className="text-marfim-sombra">
 					{aprimoramentoDe(visao, compra.aprimoramento)?.descricao}

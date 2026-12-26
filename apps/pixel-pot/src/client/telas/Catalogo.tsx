@@ -79,10 +79,27 @@ export function Catalogo({
 		}
 	}, [aberto, salvo, id]);
 
-	const voltar = useCallback((idSalvo?: string) => {
-		setSalvo(idSalvo ?? null);
+	/** Sai da lista, e o "Salvar" dela que ainda corre não fecha o que abriu. */
+	function abrir(novo: Aberto) {
+		setPedida(null);
+		setAberto(novo);
+	}
+
+	const voltar = useCallback(() => {
+		setSalvo(null);
 		setAberto({ passo: "lista" });
 	}, []);
+
+	/** O id de um novo pode ser o de um excluído: ele começa ligado (PERS-05). */
+	function voltarDoFormulario(idSalvo?: string, novo?: boolean) {
+		voltar();
+		if (idSalvo !== undefined) {
+			setSalvo(idSalvo);
+			if (novo) {
+				setMudados(({ [idSalvo]: _, ...outros }) => outros);
+			}
+		}
+	}
 
 	/** Uma mudança depois do "Salvar" ainda não foi pedida: o modal espera. */
 	function mudar(ids: readonly string[], ligado: boolean) {
@@ -107,7 +124,9 @@ export function Catalogo({
 				configuracao={configuracao}
 				{...(aberto.editado && { editado: aberto.editado })}
 				bloqueado={bloqueado}
-				aoFechar={voltar}
+				aoFechar={(idSalvo) =>
+					voltarDoFormulario(idSalvo, aberto.editado === undefined)
+				}
 			/>
 		);
 	}
@@ -136,7 +155,7 @@ export function Catalogo({
 					<div className="flex gap-3">
 						<Botao
 							disabled={cheia}
-							onClick={() => setAberto({ passo: "formulario" })}
+							onClick={() => abrir({ passo: "formulario" })}
 						>
 							Criar
 						</Botao>
@@ -198,7 +217,7 @@ export function Catalogo({
 											cor="azul"
 											aria-label={`Editar ${aprimoramento.nome}`}
 											onClick={() =>
-												setAberto({
+												abrir({
 													passo: "formulario",
 													editado: personalizado,
 												})
@@ -210,7 +229,7 @@ export function Catalogo({
 											cor="vermelho"
 											aria-label={`Excluir ${aprimoramento.nome}`}
 											onClick={() =>
-												setAberto({
+												abrir({
 													passo: "excluir",
 													pedido: pedidoDeExcluir(
 														configuracao,

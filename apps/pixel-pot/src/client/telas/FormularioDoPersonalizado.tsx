@@ -90,23 +90,21 @@ export function FormularioDoPersonalizado({
 	const id = useId();
 	const [campos, setCampos] = useState(() => camposDe(editado));
 	const [pedido, setPedido] = useState<Personalizado | null>(null);
-	const lida = lerPersonalizado(
-		campos,
-		editado?.id ?? novoIdDePersonalizado(configuracao),
-		configuracao,
-	);
+	/** O id que um novo já levou ao servidor: mudar algo depois não cria outro. */
+	const [idEnviado, setIdEnviado] = useState<string | null>(null);
+	const idDele =
+		editado?.id ?? idEnviado ?? novoIdDePersonalizado(configuracao);
+	const naSala = configuracao.personalizados.find(({ id }) => id === idDele);
+	const lida = lerPersonalizado(campos, idDele, configuracao);
 	const { personalizado, erros, previa } = lida;
 	const faixa = faixaDoPercentual(campos);
 	const alvos = alvosDe(campos);
 
 	useEffect(() => {
-		const naSala = configuracao.personalizados.find(
-			(outro) => outro.id === pedido?.id,
-		);
 		if (pedido && naSala && mesmoPersonalizado(pedido, naSala)) {
 			aoFechar(pedido.id);
 		}
-	}, [pedido, configuracao, aoFechar]);
+	}, [pedido, naSala, aoFechar]);
 
 	/** Uma mudança depois do "Salvar" ainda não foi pedida: o modal espera. */
 	function mudar(mudanca: Partial<Campos>) {
@@ -120,7 +118,8 @@ export function FormularioDoPersonalizado({
 			return;
 		}
 		setPedido(personalizado);
-		if (!editado || !mesmoPersonalizado(personalizado, editado)) {
+		if (!naSala || !mesmoPersonalizado(personalizado, naSala)) {
+			setIdEnviado(personalizado.id);
 			enviarComando({
 				tipo: "CONFIGURAR_SALA",
 				configuracao: comPersonalizado(configuracao, personalizado),
