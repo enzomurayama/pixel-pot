@@ -10,6 +10,16 @@ export const INTERVALO_PING = 12_000;
 /** Quanto espera para voltar o visitante que não coube na sala, em ms. */
 export const ESPERA_DO_VISITANTE = 60_000;
 
+/**
+ * Quanto espera entre as tentativas de reconectar, em ms. O turno de quem está
+ * offline dura 10 s (INA-05), e o padrão do PartySocket chega a esperar isso
+ * mesmo com a rede já de volta.
+ */
+export const ESPERA_PARA_RECONECTAR = {
+	minReconnectionDelay: 1_000,
+	maxReconnectionDelay: 2_000,
+};
+
 const codigosFinais = new Set<number>(Object.values(CODIGO_FECHAMENTO));
 
 /**

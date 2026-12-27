@@ -289,3 +289,34 @@ test("se a tela quebra, o app diz o que fazer em vez de ficar em branco, e recar
 	await seguinte.getByRole("button", { name: "Recarregar" }).click();
 	await expect(seuLugar(seguinte)).toBeVisible();
 });
+
+test("ARQ-09: sem conseguir conectar, o app avisa e tenta de novo a cada 2 s, para não perder o turno de 10 s da INA-05", async ({
+	browser,
+}) => {
+	const enzo = await aparelho(browser);
+	const link = await criarSala(enzo);
+	const ana = await aparelho(browser);
+	const tentativas: number[] = [];
+	let semRede = true;
+	await ana.routeWebSocket(/\/parties\/sala\//, (cliente) => {
+		tentativas.push(Date.now());
+		if (semRede) {
+			cliente.close({ code: 1011 });
+		} else {
+			cliente.connectToServer();
+		}
+	});
+	await ana.goto(link);
+	await expect(
+		ana.getByText("Não deu para conectar à sala. O app continua tentando."),
+	).toBeVisible();
+	await expect
+		.poll(() => tentativas.length, { timeout: 15_000 })
+		.toBeGreaterThan(4);
+	const esperas = tentativas.slice(1).map((t, i) => t - (tentativas[i] ?? t));
+	expect(Math.max(...esperas)).toBeLessThan(2_900);
+
+	semRede = false;
+	await entrar(ana, "Ana");
+	await expect(jogadores(ana)).toContainText("Ana");
+});

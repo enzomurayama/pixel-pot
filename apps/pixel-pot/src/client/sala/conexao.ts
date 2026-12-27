@@ -33,6 +33,7 @@ import {
 	batida,
 	comoVoltar,
 	ESPERA_DO_VISITANTE,
+	ESPERA_PARA_RECONECTAR,
 	INTERVALO_PING,
 } from "./pulso.ts";
 import {
@@ -71,6 +72,7 @@ export function conectarSala(idSala: string): () => void {
 		room: idSala,
 		// ARQ-10: a versão do protocolo vai na URL; o token, nunca.
 		query: { [PARAMETRO_VERSAO]: String(VERSAO_PROTOCOLO) },
+		...ESPERA_PARA_RECONECTAR,
 		shouldReconnectOnClose: (evento) => voltaDe(evento.code) === "logo",
 	});
 	atual = socket;
