@@ -1000,13 +1000,13 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Responsável:** agente, com o aval do dono
 - **Depende de:** —
 - **Regras:** —
-- **Escopo:** o agente lê o `SKILL.md` e os scripts de `pixelfx` e `codixel` e aponta o que é arriscado. Com o aval do dono, faz o commit no repositório de skills (`~/Downloads/repos/skills`) e as instala. A seção 11.1 da especificação passa a dizer que as duas estão instaladas.
+- **Escopo:** o agente lê o `SKILL.md` e os scripts de `pixelfx` e `codixel` e aponta o que é arriscado. Com o aval do dono, instala as duas só neste projeto, em `.claude/skills/`, fora do git, e as remove depois do último uso (decisão do dono em 27/12/2026; antes, elas iriam para o repositório de skills). A seção 11.1 da especificação passa a dizer isso.
 - **Fora:** `pixel-art-animator` e `css-animation-skill`, que ficam de fora.
 - **Pronto quando:**
   - o dono aprovou a revisão;
-  - as duas skills estão no repositório de skills e instaladas;
+  - as duas skills estão instaladas em `.claude/skills/`, e o git as ignora;
   - a seção 11.1 está atualizada.
-- **Status:** em andamento
+- **Status:** concluída (revisadas em 27/12/2026, sem nada malicioso encontrado; as cópias locais ficaram sem a seção do `pixelfx` que oferecia publicar o jogo e instalar o programa do Patch, e sem a galeria)
 
 ### E-40 · Protótipo dos sons
 
@@ -1088,6 +1088,8 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - O `vite-plugin-pwa` com `registerType: 'autoUpdate'` e `navigateFallbackDenylist` para `/api` e `/parties`; o manifesto; o ícone do app (192, 512 e maskable), gerado com `codixel`.
   - O convite para instalar, só na tela inicial, nunca dentro da sala: no Android, o botão "instalar" (`beforeinstallprompt`); no iPhone, o texto "Compartilhar → Adicionar à Tela de Início, antes de entrar numa sala", porque instalar depois perde o token. Quem instalar mesmo assim usa a reatribuição (SALA-09).
   - O Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange`, sem botão; a tela inicial não o pede.
+
+  Com o ícone pronto, o agente apaga de `.claude/skills/` as skills `codixel` e `pixelfx` (E-39).
 
   É a última etapa: o MVP está no ar quando ela é mesclada.
 - **Fora:** vibração em "sua vez" (depois do MVP).

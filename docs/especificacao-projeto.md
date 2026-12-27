@@ -531,9 +531,11 @@ pixel-pot/
 - Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`, no contrato de PNG da E-47 do roteiro; o dono revisa e, se quiser, retoca num editor de pixel art (Aseprite recomendado; Piskel e LibreSprite servem).
 - Recomendação de processo: fazer primeiro um **protótipo só visual** da mesa, com dados falsos, para validar o visual com os amigos antes do backend.
 
-### 11.1 Skills públicas do Claude Code relevantes (não instaladas)
+### 11.1 Skills públicas do Claude Code relevantes
 
-Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório de skills, em `~/Downloads/repos/skills`, e só depois é instalada.
+Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts.
+
+A `pixelfx` e a `codixel` foram revisadas na E-39 e estão instaladas só neste projeto, em `.claude/skills/`, fora do git, até o fim do Marco 6. Elas não entram no repositório de skills nem são publicadas (decisão do dono em 27/12/2026). As cópias são fixas, dos commits `5294518` (`pixelfx`) e `604a9dc` (`codixel`). O código delas que entrar no jogo leva junto o aviso da licença MIT. As outras duas não estão instaladas.
 
 - **pixelfx** (`patch-gg/pixelfx`): cerca de 244 efeitos em pixel art feitos em código, com uma categoria de UI. É a mais útil para efeitos de vitória, aprimoramento e eliminação.
 - **codixel** (`mankidev/codixel`): sprites, avatares, ícones e efeitos.
