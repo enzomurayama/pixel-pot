@@ -320,3 +320,27 @@ test("ARQ-09: sem conseguir conectar, o app avisa e tenta de novo a cada 2 s, pa
 	await entrar(ana, "Ana");
 	await expect(jogadores(ana)).toContainText("Ana");
 });
+
+test("SALA-01: o link da sala tem prévia ao ser compartilhado, e a aba tem ícone", async ({
+	page,
+	request,
+	baseURL,
+}) => {
+	const link = await criarSala(page);
+	const html = await (await request.get(link)).text();
+	const conteudo = (propriedade: string) =>
+		new RegExp(`<meta property="${propriedade}" content="([^"]+)"`).exec(
+			html,
+		)?.[1];
+	expect(conteudo("og:title")).toBe("Pixel Pot");
+	expect(conteudo("og:description")).toContain("As fichas ficam no celular");
+	// Quem monta a prévia só aceita a imagem com o endereço inteiro.
+	const imagem = new URL(conteudo("og:image") ?? "");
+	expect(imagem.origin).toBe("https://pixel-pot.enzomurayama.workers.dev");
+
+	const icone = await page.locator("link[rel=icon]").getAttribute("href");
+	for (const caminho of [imagem.pathname, icone ?? ""]) {
+		const resposta = await request.get(new URL(caminho, baseURL).href);
+		expect(resposta.headers()["content-type"]).toBe("image/png");
+	}
+});
