@@ -75,15 +75,16 @@ export function Compras({
 				titulo={
 					<span className="flex items-center gap-2">
 						Compras
-						<Contador qual="compras" />
+						{/* INA-06: quem já escolheu vê o tempo ao lado de quem falta. */}
+						{previa && <Contador qual="compras" />}
 					</span>
 				}
 			>
 				{previa === null ? (
-					<p>
-						{minhaEscolha(visao, mesa, compras)}{" "}
-						{quemFalta(visao, mesa, compras)}
-					</p>
+					<>
+						<p>{minhaEscolha(visao, mesa, compras)}</p>
+						<TempoDeQuemFalta visao={visao} mesa={mesa} compras={compras} />
+					</>
 				) : (
 					<div className="flex gap-3">
 						<Botao
@@ -176,12 +177,9 @@ function Comprado({
 		<div className="m-auto flex flex-col items-center gap-1 text-center text-legenda leading-tight md:flex-row md:gap-4 md:text-left deitado:flex-col deitado:gap-1 deitado:text-center">
 			<div className="flex max-w-full shrink-0 items-center gap-3">
 				<Placa cor="cinza" pequena className="shrink-0">
-					<span className="flex items-center gap-2">
-						Compras
-						<Contador qual="compras" />
-					</span>
+					Compras
 				</Placa>
-				<p>{quemFalta(visao, mesa, compras)}</p>
+				<TempoDeQuemFalta visao={visao} mesa={mesa} compras={compras} />
 			</div>
 			<p className="wrap-anywhere">
 				{oQueComprei(visao, mesa)}{" "}
@@ -190,6 +188,27 @@ function Comprado({
 				</span>
 			</p>
 		</div>
+	);
+}
+
+/** Quem a fase ainda espera, e o tempo que eles têm (INA-06). */
+function TempoDeQuemFalta({
+	visao,
+	mesa,
+	compras,
+}: {
+	visao: VisaoJogador;
+	mesa: VisaoMesa;
+	compras: VisaoCompras;
+}) {
+	const falta = quemFalta(visao, mesa, compras);
+	return (
+		falta !== "" && (
+			<div className="flex items-center justify-center gap-2">
+				<p>{falta}</p>
+				<Contador qual="compras" />
+			</div>
+		)
 	);
 }
 

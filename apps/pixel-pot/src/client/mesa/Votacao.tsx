@@ -156,6 +156,7 @@ export function VotacaoAberta({
 	const { aberto, setAberto, esgotado, fechar } =
 		useModalComPrazo<true>("votacao");
 	const alvo = nomes(visao, mesa, [votacao.alvo]);
+	const falta = votacao.eleitor && !votacao.votou;
 	return (
 		<>
 			<Espera
@@ -164,13 +165,11 @@ export function VotacaoAberta({
 				titulo={
 					<span className="flex min-w-0 items-center gap-2">
 						<span className="truncate">Tirar {alvo}?</span>
-						<Contador qual="votacao" />
+						{falta && <Contador qual="votacao" />}
 					</span>
 				}
 			>
-				{votacao.votou ? (
-					"Seu voto já conta. Esperando os outros."
-				) : votacao.eleitor ? (
+				{falta ? (
 					<Botao
 						cor="vermelho"
 						className="min-w-40"
@@ -180,10 +179,18 @@ export function VotacaoAberta({
 						Votar
 					</Botao>
 				) : (
-					"Você não vota nesta votação."
+					// INA-06: o tempo é de quem ainda não votou.
+					<div className="flex items-center justify-center gap-2">
+						<p>
+							{votacao.votou
+								? "Seu voto já conta. Esperando os outros."
+								: "Você não vota nesta votação."}
+						</p>
+						<Contador qual="votacao" />
+					</div>
 				)}
 			</Espera>
-			{aberto && votacao.eleitor && !votacao.votou && (
+			{aberto && falta && (
 				<Confirmacao
 					pedido={pedidoDeVotar(visao, mesa, votacao, alvo)}
 					bloqueado={bloqueado}

@@ -71,13 +71,13 @@ async function sobreposicoes(pagina: Page): Promise<string[]> {
 			const { left, right, top, bottom } = assento.getBoundingClientRect();
 			// A lista que rola corta os assentos na borda dela.
 			const lista = assento.closest("[data-reserva]");
-			const corte = lista?.getBoundingClientRect().bottom ?? bottom;
+			const corte = lista?.getBoundingClientRect() ?? { top, bottom };
 			return {
 				nome: assento.textContent,
 				left,
 				right,
-				top,
-				bottom: Math.min(bottom, corte),
+				top: Math.max(top, corte.top),
+				bottom: Math.min(bottom, corte.bottom),
 			};
 		});
 		const { left, right, top, bottom } = (
@@ -95,8 +95,9 @@ async function sobreposicoes(pagina: Page): Promise<string[]> {
 				lugares.push({ nome, left, right, top, bottom });
 			}
 		}
-		return lugares.flatMap((a, i) =>
-			lugares
+		const visiveis = lugares.filter(({ top, bottom }) => top < bottom);
+		return visiveis.flatMap((a, i) =>
+			visiveis
 				.slice(i + 1)
 				.filter(
 					(b) =>
@@ -204,6 +205,7 @@ test("CONF-04: confirmar um modal aberto antes de outra ação é recusado", asy
 test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, sem rolar", async ({
 	browser,
 }) => {
+	test.slow();
 	const { paginas } = await salaCom(browser, [
 		"Maria Helena",
 		"João Gabriel",
@@ -260,6 +262,25 @@ test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, 
 	await lista.focus();
 	await medirDeNovo(lider);
 	await expect(lista).toBeFocused();
+
+	// INA-06: a cada vez, ela rola até quem a tem, com o tempo em cima dele.
+	await lerComeco(paginas.slice(1));
+	for (const turno of paginas.keys()) {
+		const quem = await daVez(paginas);
+		if (quem !== lider) {
+			// Na fileira do alto, a lista corta só a entrelinha, acima dos números.
+			await expect(outros(lider).getByRole("timer")).toBeInViewport({
+				ratio: 0.8,
+			});
+		}
+		if (turno < paginas.length - 1) {
+			await jogar(
+				quem,
+				await abrirAcao(quem, "Passar", "Passar a vez?"),
+				"Passar",
+			);
+		}
+	}
 });
 
 test("CONF-02: Voltar e Esc fecham sem fazer nada, e devolvem o foco a quem abriu", async ({
@@ -872,9 +893,15 @@ test("INA-03: o tempo do turno acaba com o modal aberto, e o jogador sai da roda
 
 	const lento = await daVez(paginas);
 	const seguinte = paginas.find((pagina) => pagina !== lento) as Page;
-	// O tempo corre para todos, e continua à vista no modal.
-	await expect(lento.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
-	await expect(seguinte.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+	// INA-06: o tempo aparece no cartão de quem tem a vez, e continua à vista no
+	// modal; os outros o veem no lugar dele, e não no próprio cartão.
+	await expect(seuLugar(lento).getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+	await expect(lento.getByRole("timer")).toHaveCount(1);
+	const naMesa = outros(seguinte).filter({
+		hasText: ["Enzo", "Ana", "Beto"][paginas.indexOf(lento)] ?? "",
+	});
+	await expect(naMesa.getByRole("timer")).toHaveText(/^Faltam 1\d s$/);
+	await expect(seguinte.getByRole("timer")).toHaveCount(1);
 	const modal = await abrirAcao(lento, "Passar", "Passar a vez?");
 	await expect(modal.getByRole("timer")).toHaveText(/^Faltam \d+ s$/);
 

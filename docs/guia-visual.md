@@ -146,7 +146,7 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 
 ### Mesa
 
-- **Sem rolagem:** a tela do jogo cabe inteira, em pé e deitado, a partir de 360×640. Quando não cabe, a mesa aperta em degraus, um de cada vez: os espaços descem um degrau; os valores dos outros ficam do tamanho dos nomes e o seu cartão vai para uma linha só; os valores descem a 18,7 px; e, como último recurso, só a lista dos outros rola, com um assento cortado pela metade para mostrar que continua. O lobby e a configuração do líder podem rolar.
+- **Sem rolagem:** a tela do jogo cabe inteira, em pé e deitado, a partir de 360×640. Quando não cabe, a mesa aperta em degraus, um de cada vez: os espaços descem um degrau; os valores dos outros ficam do tamanho dos nomes e o seu cartão vai para uma linha só; os valores descem a 18,7 px; e, como último recurso, só a lista dos outros rola, com um assento cortado pela metade para mostrar que continua; quando a vez muda, ela rola até quem a tem, com a seta e o tempo (E-52). O lobby e a configuração do líder podem rolar.
 - **Espaços**, na grade de 4 px do celular, que cresce com o pixel da arte: 4 px entre um ícone e o seu texto, 8 px entre as linhas de um item, 12 px entre itens irmãos (assentos, botões), 16 px entre blocos e por dentro da borda do feltro.
 - **Os outros ao redor, sempre na borda:** os outros sentados à mesma distância da borda da mesa, num U em volta do pote, aberto embaixo, onde você senta, com o mesmo espaço entre um e outro. Quando a borda não cabe (10 jogadores num celular de 360 px), entra uma reserva: uma fileira no alto e os lados embaixo dela.
 - **Assentos de uma fileira alinhados por cima:** os nomes ficam na mesma linha, também na reserva.
@@ -158,12 +158,14 @@ Todas do dono, em 24/12/2026, testadas no protótipo (`/prototipo`, branch `prot
 - **Cartão de couro:** anéis de contorno, `couro-claro` e `couro`, o miolo em `couro-sombra` e uma costura tracejada rosada (`couro-linha`, `#ba756a`), quase se fundindo com o couro.
 - **Placa do nome:** a placa de ouro de sempre, com o texto em `madeira` (5,3:1). O amarelo escuro pedido pelo dono não serve: os laranjas da rampa do ouro sobre o ouro ficam entre 1,4 e 1,8:1.
 - **Placa "sua vez":** só na sua vez, vermelha (`vermelho-sombra` com aro `vermelho`), com a seta de ouro pequena (7×5) e "sua vez" em marfim. É o único sinal da vez no seu lugar: sem seta em cima do seu medalhão. As duas placas têm o tamanho dos nomes da mesa.
+- **O seu tempo:** a ampulheta com o tempo só aparece no seu cartão na sua vez. O tempo dos outros fica no lugar deles (INA-06). Proposta da E-52, a conferir pelo dono.
 - **Saldo e aposta:** ícones de 10×10, alinhados no começo do cartão, 6 pixels da arte depois do medalhão e 10 entre o saldo e a aposta (12 com o cartão a partir de 24rem). Nunca quebram de linha: se não cabem, a mesa desce um degrau.
 
 ### Os outros jogadores
 
 - **Nomes:** 2 pixels da Jersey 10 por pixel da arte: 18,7 px no celular, 28 px no tablet e 37,3 px no monitor grande, e no mínimo 28 px a partir de 1024 px de largura. Numa linha só, cortados com reticências se não couberem (12 caracteres cabem quase sempre).
 - **Saldo e aposta:** ícones de 8×8, os valores alinhados à esquerda.
+- **Vez:** em cima do assento, a seta de ouro e, ao lado dela, o tempo que falta, em ouro claro e do tamanho dos nomes, sem ampulheta (INA-06). Proposta da E-52, a conferir pelo dono.
 - **Líder:** uma chave de ouro (argola vazada, haste fina e dentes) antes do nome. Na mesa, só a chave; no lobby, a chave com a palavra "líder".
 - **Eliminado:** o nome riscado em `risco` (`#a8a294`), um cinza neutro no matiz do nome, 1,7:1 sobre ele, com a espessura de 1 pixel da fonte, na altura onde cairia o risco da fonte, passando 1 pixel da fonte para cada lado do nome; embaixo, só o medalhão cinza e liso, no meio, sem valores. A palavra "eliminado" não aparece; o leitor de tela a ouve.
 - **Saiu da rodada:** o texto em `marfim-sombra`, a arte a 60% e "saiu" no lugar da aposta.
@@ -178,7 +180,8 @@ Proposta da E-24, conferida pelo dono em 25/12/2026.
 
 - **Abrir:** fora da sua vez, o botão "Votação" fica no lugar do "Sair", vermelho se dá para abrir e cinza se não dá. O toque no cinza diz o motivo.
 - **Aberta:** no lugar das ações, uma placa vermelha com "Tirar Ana?" e a ampulheta dos 20 s, e o botão "Votar" embaixo (ao lado, no tablet e no notebook). Quem já votou, ou não vota, lê uma linha no lugar do botão.
-- **Turno pausado:** a placa do tempo do seu cartão diz "turno pausado", e a do alvo, "vez pausada", sem contador.
+- **Tempo da votação:** a ampulheta fica na placa vermelha só para quem ainda não votou. Para quem já votou, ou não vota, ela fica ao lado da frase de espera (INA-06). Proposta da E-52, a conferir pelo dono.
+- **Turno pausado:** a placa do alvo diz "vez pausada", sem contador, e em cima do assento dele fica só a seta.
 - **Recados:** a abertura e o resultado aparecem no recado do alto da tela, sem os votos.
 
 ### Offline e liderança
@@ -241,7 +244,7 @@ Proposta da E-38, a conferir pelo dono.
 
 Proposta da E-31, conferida pelo dono em 25/12/2026.
 
-- **Rodapé da fase:** a placa cinza "Compras" com a ampulheta, o "Comprar" de ouro e o "Não comprar" cinza. Quem já escolheu lê no lugar deles quem falta: os nomes até dois, e depois só quantos. Quem comprou lê também o que comprou, com a descrição em marfim sombreado no mesmo parágrafo (APR-19), tudo em letra de legenda e com a placa pequena, para caber na altura do rodapé sem encolher a mesa.
+- **Rodapé da fase:** a placa cinza "Compras" com a ampulheta, o "Comprar" de ouro e o "Não comprar" cinza. Quem já escolheu lê no lugar deles quem falta: os nomes até dois, e depois só quantos, e a ampulheta passa da placa para o lado dessa frase (INA-06; proposta da E-52, a conferir pelo dono). Quem comprou lê também o que comprou, com a descrição em marfim sombreado no mesmo parágrafo (APR-19), tudo em letra de legenda e com a placa pequena, para caber na altura do rodapé sem encolher a mesa.
 - **Loja:** a mesma lista de cartas do catálogo, só com os ligados, e um "Comprar" de ouro em cada carta. A que não cabe no saldo fica apagada, com a placa cinza "Saldo curto".
 - **Alvo:** um segundo modal, "Contra quem?", com um botão por jogador. O custo e o saldo depois vêm na confirmação.
 - **Revelação:** o modal "Compras da rodada" abre sozinho, uma vez por rodada em cada aparelho, e volta pelo botão azul "Ver compras". Cada efeito físico é uma carta de papel com o ícone, quem comprou, contra quem e o que fazer, na ordem de cumprir; as outras compras vêm embaixo, com o nome em ouro claro, quem comprou e a descrição em marfim sombreado. Quem comprou o mesmo aprimoramento fica junto, uma linha cada um, com uma descrição só (APR-19). Só o meio rola, com o "Continuar" sempre à vista.
