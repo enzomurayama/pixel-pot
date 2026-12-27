@@ -23,8 +23,19 @@ function Aviso({
 		</Fundo>
 	);
 }
-export function Conectando() {
-	return <Aviso titulo="Pixel Pot" texto="Conectando à sala…" />;
+
+/** Até a primeira visão da sala; `falhou` se a conexão já caiu alguma vez. */
+export function Conectando({ falhou = false }: { falhou?: boolean }) {
+	return (
+		<Aviso
+			titulo="Pixel Pot"
+			texto={
+				falhou
+					? "Não deu para conectar à sala. O app continua tentando."
+					: "Conectando à sala…"
+			}
+		/>
+	);
 }
 
 /** ARQ-12 e SALA_INEXISTENTE: não há o que reconectar. */
