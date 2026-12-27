@@ -1006,7 +1006,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - o dono aprovou a revisão;
   - as duas skills estão no repositório de skills e instaladas;
   - a seção 11.1 está atualizada.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-40 · Protótipo dos sons
 
