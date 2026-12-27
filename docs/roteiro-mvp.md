@@ -986,7 +986,7 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
 - **Pronto quando:**
   - um teste abre o manual no lobby, como líder e como visitante, nos três viewports, e confere que ele usa os números da sala;
   - no deploy, conferido pelo dono: o texto está certo e fácil de ler no celular.
-- **Status:** em andamento
+- **Status:** concluída ([PR #47](https://github.com/enzomurayama/pixel-pot/pull/47); conferência do dono pendente: o texto do manual está certo e fácil de ler no celular)
 
 ---
 
