@@ -533,7 +533,7 @@ pixel-pot/
 
 ### 11.1 Skills públicas do Claude Code relevantes (não instaladas)
 
-Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório de skills, em `~/Downloads/Projects/skills`, e só depois é instalada.
+Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts. Pela regra global do dono do projeto, uma skill entra primeiro no repositório de skills, em `~/Downloads/repos/skills`, e só depois é instalada.
 
 - **pixelfx** (`patch-gg/pixelfx`): cerca de 244 efeitos em pixel art feitos em código, com uma categoria de UI. É a mais útil para efeitos de vitória, aprimoramento e eliminação.
 - **codixel** (`mankidev/codixel`): sprites, avatares, ícones e efeitos.
