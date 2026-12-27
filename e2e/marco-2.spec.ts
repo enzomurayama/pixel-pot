@@ -88,6 +88,8 @@ async function sobreposicoes(pagina: Page): Promise<string[]> {
 		for (const [nome, seletor] of [
 			["a chave", "[aria-label='Controles do líder']"],
 			["a bandeja", ".bandeja"],
+			["a seta com o tempo", "[data-borda]:not([hidden]) .seta-acima"],
+			["a seta com o tempo", "[data-reserva]:not([hidden]) .seta-acima"],
 		] as const) {
 			const peca = document.querySelector(seletor);
 			if (peca !== null) {
@@ -232,6 +234,7 @@ test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, 
 		[640, 360],
 		[820, 1180],
 		[1366, 768],
+		[1366, 650],
 	] as const) {
 		await test.step(`${width}×${height}`, async () => {
 			await lider.setViewportSize({ width, height });
@@ -267,11 +270,19 @@ test("ORD-01: a mesa com 10 jogadores de apelidos longos cabe em qualquer tela, 
 	await lerComeco(paginas.slice(1));
 	for (const turno of paginas.keys()) {
 		const quem = await daVez(paginas);
-		if (quem !== lider) {
-			// Na fileira do alto, a lista corta só a entrelinha, acima dos números.
-			await expect(outros(lider).getByRole("timer")).toBeInViewport({
-				ratio: 0.8,
-			});
+		// No notebook baixo, os números são mais altos que a seta.
+		for (const [width, height] of [
+			[1366, 650],
+			[360, 640],
+		] as const) {
+			await lider.setViewportSize({ width, height });
+			await expect.poll(() => sobreposicoes(lider)).toEqual([]);
+			if (quem !== lider) {
+				// Na fileira do alto, a lista corta só a entrelinha dos números.
+				await expect(outros(lider).getByRole("timer")).toBeInViewport({
+					ratio: 0.7,
+				});
+			}
 		}
 		if (turno < paginas.length - 1) {
 			await jogar(

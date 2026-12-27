@@ -49,7 +49,7 @@ export function Mesa({
 	const seuLugar = eu !== null && (
 		<SeuLugar eu={eu} pausada={mesa.votacao !== null} />
 	);
-	useAperto(raiz, mesa.vez);
+	useAperto(raiz);
 
 	return (
 		<div

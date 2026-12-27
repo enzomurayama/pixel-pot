@@ -123,7 +123,7 @@ function AssentoDoOutro({
 			)}
 		>
 			{vez && (
-				<span className="seta-acima absolute inset-x-0 bottom-full flex items-center justify-center gap-1 text-nome text-ouro-claro">
+				<span className="seta-acima absolute inset-x-0 bottom-full mx-auto flex w-max items-center gap-1 text-nome text-ouro-claro">
 					<Sprite nome="seta-vez" caixa={10} className="sombra" />
 					{/* INA-06: o tempo é dele, e fica no lugar dele. */}
 					<Contador comIcone={false} />
