@@ -1033,7 +1033,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Pronto quando:**
   - o catálogo, a fase de compras e o formulário do personalizado mostram os ícones finais em escala inteira, sem borrar;
   - `grep` não acha ícone provisório.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-42 · Animações da mesa
 
