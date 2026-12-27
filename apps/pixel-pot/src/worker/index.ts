@@ -22,9 +22,14 @@ export default {
 			return Response.json({ idSala }, { status: 201 });
 		}
 		// As salas ficam em /parties/sala/:id, endereçadas pelo nome (ARQ-08). Um
-		// id fora do formato da SALA-12 nem chega a um Durable Object.
+		// id fora do formato da SALA-12 nem chega a um Durable Object, e um pedido
+		// sem WebSocket também não: o partyserver gravaria o nome dele para sempre.
 		const sala = /^\/parties\/sala\/([^/]+)$/.exec(url.pathname)?.[1];
-		if (sala !== undefined && esquemaIdSala.safeParse(sala).success) {
+		if (
+			sala !== undefined &&
+			esquemaIdSala.safeParse(sala).success &&
+			request.headers.get("Upgrade")?.toLowerCase() === "websocket"
+		) {
 			const salas = ctx.exports.Sala;
 			return salas.get(salas.idFromName(sala)).fetch(request);
 		}

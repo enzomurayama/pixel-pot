@@ -725,6 +725,17 @@ describe("SALA_INEXISTENTE", () => {
 
 		expect(resposta.status).toBe(404);
 	});
+
+	it("um pedido sem WebSocket não chega à sala nem deixa nada gravado", async () => {
+		const idSala = "DDDDDDDDDDDDDDDDDDDDDD";
+		for (const method of ["GET", "POST"]) {
+			const resposta = await exports.default.fetch(
+				new Request(`${BASE}/parties/sala/${idSala}`, { method }),
+			);
+			expect(resposta.status).toBe(404);
+		}
+		expect(await gravadoEm(idSala)).toEqual(NADA_GRAVADO);
+	});
 });
 
 describe("ARQ-10 versão do protocolo no handshake", () => {
