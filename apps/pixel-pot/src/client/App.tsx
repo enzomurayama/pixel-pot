@@ -13,6 +13,9 @@ export function App() {
 				position="top-center"
 				theme="dark"
 				containerAriaLabel="Recados"
+				// No celular, o recado tem a largura da tela: abaixo dos botões do
+				// alto, para não os cobrir.
+				mobileOffset={{ top: 64 }}
 			/>
 		</>
 	);
