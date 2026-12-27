@@ -973,7 +973,7 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
   - o teste do Marco 2 confere onde o tempo aparece para quem tem a vez e para os outros, e o do Marco 3, durante uma votação;
   - a mesa continua sem rolagem nos três viewports;
   - no deploy, conferido pelo dono com os amigos: ninguém confunde o tempo do outro com o próprio.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-53 · Manual do jogo no lobby
 
