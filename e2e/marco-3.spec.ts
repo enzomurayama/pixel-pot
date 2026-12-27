@@ -128,7 +128,7 @@ test("Marco 3: uma votação em que todos votam tira o alvo da rodada, e outra f
 
 		// O turno do alvo para, e só o tempo da votação corre.
 		await expect(seuLugar(alvo).getByText("vez pausada")).toBeVisible();
-		await expect(seuLugar(rico).getByText("turno pausado")).toBeVisible();
+		await expect(seuLugar(rico).getByRole("timer")).toHaveCount(0);
 		await expect(rico.getByText("Seu voto já conta.")).toBeVisible();
 		await expect(rico.getByRole("timer")).toHaveText(/^Faltam \d+ s$/);
 		await expect(alvo.getByRole("button", { name: "Passar" })).toHaveCount(0);

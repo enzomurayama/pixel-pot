@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { type Borda, sentarNaBorda } from "./borda.ts";
 
 /*
@@ -9,8 +9,8 @@ import { type Borda, sentarNaBorda } from "./borda.ts";
  * As caixas se acham pelo atributo: `data-mesa`, `data-borda` (os outros em
  * volta), `data-reserva` (a disposição de quando a borda não cabe),
  * `data-centro` (o lugar do pote), `data-pilhas` (as fichas do pote, no meio ou
- * na bandeja) e `data-valores` (o saldo e a aposta do seu cartão, que com o
- * celular deitado fica fora da mesa).
+ * na bandeja), `data-valores` (o saldo e a aposta do seu cartão, que com o
+ * celular deitado fica fora da mesa) e `data-vez` (o assento de quem tem a vez).
  */
 
 /**
@@ -38,12 +38,18 @@ const passaNaAltura = (caixa: HTMLElement) =>
 /**
  * Aperta a mesa até caber, a cada mudança de conteúdo, de tamanho, de fonte ou
  * de densidade, que o pecas/pixel.ts escreve no estilo do :root.
+ *
+ * Se a lista dos outros rola, ela vai até quem tem a vez quando a vez muda ou
+ * quando o lugar dele muda na lista. No meio disso, quem joga a rola para onde
+ * quiser.
  */
 export function useAperto(raiz: RefObject<HTMLElement | null>): void {
+	const lugarMostrado = useRef("");
 	// Sem dependências: todo render pode ter mudado o conteúdo.
 	useLayoutEffect(() => {
 		if (raiz.current !== null) {
 			apertar(raiz.current);
+			mostrarVez(raiz.current, lugarMostrado);
 		}
 	});
 
@@ -52,7 +58,10 @@ export function useAperto(raiz: RefObject<HTMLElement | null>): void {
 		if (current === null) {
 			return;
 		}
-		const medir = () => apertar(current);
+		const medir = () => {
+			apertar(current);
+			mostrarVez(current, lugarMostrado);
+		};
 		const observador = new ResizeObserver(medir);
 		observador.observe(current);
 		const densidade = new MutationObserver(medir);
@@ -182,7 +191,7 @@ function posicionar(borda: HTMLElement): boolean {
 			Number.parseFloat(paddingTop) - Number.parseFloat(paddingLeft),
 		),
 		assento,
-		seta: u * 7,
+		seta: px("--e-vez"),
 		folga: u * 2,
 		pote: centro.hasChildNodes()
 			? { largura: u * 30, altura: px("--text-titulo") + u * 6 }
@@ -244,4 +253,33 @@ function rolar(lista: HTMLElement, rolagem: number): void {
 		}
 	}
 	lista.scrollTop = rolagem;
+}
+
+/**
+ * Rola a lista dos outros o mínimo para aparecer quem tem a vez, com a seta e o
+ * tempo em cima dele (INA-06). Se nem isso couber, a seta e o nome vêm antes.
+ * Não mexe na lista se ele continua no lugar já `mostrado`.
+ */
+function mostrarVez(raiz: HTMLElement, mostrado: RefObject<string>): void {
+	const lista = raiz.querySelector<HTMLElement>("[data-reserva]");
+	const assento = lista?.querySelector<HTMLElement>("[data-vez]");
+	const seta = assento?.querySelector<HTMLElement>(".seta-acima");
+	if (!lista || !assento || !seta || lista.hidden || !passaNaAltura(lista)) {
+		mostrado.current = "";
+		return;
+	}
+	const { textContent: nome } = assento.querySelector(".assento-nome") ?? {};
+	const lugar = [nome, assento.offsetTop, lista.clientHeight].join();
+	if (lugar === mostrado.current) {
+		return;
+	}
+	mostrado.current = lugar;
+	const { top, bottom } = lista.getBoundingClientRect();
+	const acima = seta.getBoundingClientRect().top - top;
+	const abaixo = assento.getBoundingClientRect().bottom - bottom;
+	if (acima < 0) {
+		lista.scrollTop += Math.floor(acima);
+	} else if (abaixo > 0) {
+		lista.scrollTop += Math.min(Math.ceil(abaixo), acima);
+	}
 }

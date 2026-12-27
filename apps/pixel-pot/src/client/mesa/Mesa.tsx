@@ -47,10 +47,7 @@ export function Mesa({
 	// No trilho, um pouco para fora, para não descer até os assentos.
 	const noTopo = emPe || deitado ? "top-0" : "-top-2";
 	const seuLugar = eu !== null && (
-		<SeuLugar
-			eu={eu}
-			turno={mesa.vez === null ? null : mesa.votacao ? "pausado" : "correndo"}
-		/>
+		<SeuLugar eu={eu} pausada={mesa.votacao !== null} />
 	);
 	useAperto(raiz);
 

@@ -5,8 +5,17 @@
  * --e-linha: entre as linhas de um item (nome e valores);
  * --e-item:  entre itens irmãos (assentos, pilhas e valor);
  * --e-bloco: entre blocos (os outros, o pote, o seu cartão);
- * --e-borda: por dentro da borda do feltro.
+ * --e-borda: por dentro da borda do feltro;
+ * --e-vez:   em cima de cada assento, para a seta e o tempo de quem tem a vez.
  */
+
+/* Com tipo, para o aperto.ts a ler já em px. */
+@property --e-vez {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
 @layer components {
 	.mesa {
 		--sombra: var(--color-feltro-sombra);
@@ -17,9 +26,14 @@
 		/* A largura do assento dos outros: fixa, para as fileiras alinharem. */
 		--assento: calc(var(--u) * 56);
 		--assento-minimo: 0px;
+		/*
+		 * O mais alto dos dois, com 1 pixel até o assento: a seta, de 6 pixels, e
+		 * os números do tempo, de 0,7 em, que no notebook baixo passam dela.
+		 */
+		--e-vez: calc(max(var(--u) * 6, var(--text-nome) * 0.7) + var(--u));
 		/* O alto da mesa guarda o lugar da seta de quem se senta nele. */
-		padding: max(var(--e-borda), calc(var(--u) * 9)) var(--e-borda)
-			var(--e-borda);
+		padding: max(var(--e-borda), calc(var(--e-vez) + var(--u) * 2))
+			var(--e-borda) var(--e-borda);
 	}
 
 	/* O trilho de mogno, com 8 pixels, e a bandeja do pote encaixada nele. */
@@ -78,8 +92,8 @@
 	 * senta no alto passa para dentro dela, que cortaria o que fica acima.
 	 */
 	.mesa-transborda [data-reserva] {
-		margin-top: calc(var(--u) * -7);
-		padding-top: calc(var(--u) * 7);
+		margin-top: calc(var(--e-vez) * -1);
+		padding-top: var(--e-vez);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
@@ -94,7 +108,7 @@
 	 * assento de cima, para ela nunca parecer dele.
 	 */
 	.mesa-fileiras {
-		row-gap: max(var(--e-bloco), calc(var(--u) * 10));
+		row-gap: max(var(--e-bloco), calc(var(--e-vez) + var(--u) * 3));
 	}
 
 	/*
@@ -132,11 +146,12 @@
 	}
 
 	/*
-	 * A seta da vez, 1 pixel acima do assento: o desenho tem 6 pixels de altura
-	 * no meio de uma caixa de 10.
+	 * A seta da vez e o tempo, no meio do espaço deles, 1 pixel acima do
+	 * assento. O que passa são as margens vazias da arte e da letra.
 	 */
 	.seta-acima {
-		margin-bottom: calc(var(--u) * -1);
+		height: calc(var(--e-vez) - var(--u));
+		margin-bottom: var(--u);
 	}
 
 	.assento-valores {

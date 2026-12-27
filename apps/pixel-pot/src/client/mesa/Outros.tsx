@@ -5,6 +5,7 @@ import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Offline } from "../pecas/Offline.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import type { Assento } from "./assentos.ts";
+import { Contador } from "./Contador.tsx";
 import { useConsulta } from "./consulta.ts";
 import { NomeRiscavel } from "./ListaDeSaldos.tsx";
 
@@ -99,8 +100,8 @@ function Reserva({
 
 /**
  * Um dos outros: o nome e, embaixo, o medalhão ao lado do saldo e da aposta.
- * Na vez dele, a seta, o aro e o nome em ouro; quem saiu da rodada fica
- * apagado, e quem foi eliminado, riscado, só com o medalhão cinza.
+ * Na vez dele, a seta com o tempo, o aro e o nome em ouro; quem saiu da rodada
+ * fica apagado, e quem foi eliminado, riscado, só com o medalhão cinza.
  */
 function AssentoDoOutro({
 	assento: { apelido, cor, lider, conectado, saldo, aposta, situacao, vez },
@@ -114,6 +115,7 @@ function AssentoDoOutro({
 	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<li
+			data-vez={vez || undefined}
 			className={cn(
 				"assento flex flex-col items-center gap-(--e-linha) leading-none",
 				className,
@@ -121,8 +123,10 @@ function AssentoDoOutro({
 			)}
 		>
 			{vez && (
-				<span className="seta-acima absolute inset-x-0 bottom-full flex justify-center">
+				<span className="seta-acima absolute inset-x-0 bottom-full mx-auto flex w-max items-center gap-1 text-nome text-ouro-claro">
 					<Sprite nome="seta-vez" caixa={10} className="sombra" />
+					{/* INA-06: o tempo é dele, e fica no lugar dele. */}
+					<Contador comIcone={false} />
 				</span>
 			)}
 			{/* Numa linha só, cortado se não couber, para a fileira alinhar. */}

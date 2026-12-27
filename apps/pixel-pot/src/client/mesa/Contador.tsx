@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { type QualPrazo, segundosAte, usePrazo } from "../sala/prazo.ts";
 
-/** Quanto falta do turno (INA-01) ou da votação; nada, se não corre. */
+/**
+ * Quanto falta do turno (INA-01), das compras ou da votação; nada, se não corre.
+ * Fica sempre junto de quem precisa agir (INA-06): em destaque, para ele, e no
+ * lugar dele ou ao lado do nome, para os outros.
+ */
 export function Contador({
 	qual = "turno",
 	comIcone = true,

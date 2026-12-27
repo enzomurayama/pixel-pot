@@ -15,11 +15,11 @@ import { Contador } from "./Contador.tsx";
  */
 export function SeuLugar({
 	eu,
-	turno,
+	pausada,
 }: {
 	eu: Assento;
-	/** O de quem tem a vez, que uma votação pausa (INA-02); null fora dele. */
-	turno: "correndo" | "pausado" | null;
+	/** Uma votação pausa a vez, se for a sua (INA-02). */
+	pausada: boolean;
 }) {
 	const { apelido, cor, lider, saldo, aposta, situacao, vez } = eu;
 	const saiu = situacao === "SAIU";
@@ -86,20 +86,14 @@ export function SeuLugar({
 					)}
 					<span className="truncate">{apelido}</span>
 				</Placa>
-				{/* O tempo do turno fica sempre no mesmo lugar, na vez de todos. */}
-				{vez ? (
+				{/* INA-06: o seu tempo só aparece na sua vez; o dos outros, neles. */}
+				{vez && (
 					<Placa cor="vermelha" className="shrink-0 gap-1.5 text-nome">
 						<Sprite nome="seta-vez-pequena" caixa={8} className="sombra" />
-						<span>{turno === "pausado" ? "vez pausada" : "sua vez"}</span>
+						<span>{pausada ? "vez pausada" : "sua vez"}</span>
 						{/* Já tem a seta, e o seu nome precisa do espaço. */}
 						<Contador comIcone={false} />
 					</Placa>
-				) : (
-					turno && (
-						<Placa cor="cinza" className="shrink-0 text-nome">
-							{turno === "pausado" ? "turno pausado" : <Contador />}
-						</Placa>
-					)
 				)}
 			</div>
 		</section>
