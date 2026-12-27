@@ -14,25 +14,43 @@ describe("CONF-04 versão do estado", () => {
 	});
 
 	it("dois comandos ao mesmo tempo: o feito sobre o estado antigo é recusado", () => {
-		const estado = salaCom("Enzo");
-		const ana: Comando = {
-			tipo: "ENTRAR",
-			idJogador: "j2",
-			apelido: "Ana",
+		const estado = salaCom("Enzo", "Ana");
+		const trocar = (idJogador: string, apelido: string): Comando => ({
+			tipo: "TROCAR_APELIDO",
+			idJogador,
+			apelido,
 			versao: estado.versao,
-		};
-		const bia: Comando = {
-			tipo: "ENTRAR",
-			idJogador: "j3",
-			apelido: "Bia",
-			versao: estado.versao,
-		};
+		});
 
-		const primeiro = aplicar(estado, ana, contexto);
+		const primeiro = aplicar(estado, trocar("j1", "Zé"), contexto);
 		if (!primeiro.ok) throw new Error(primeiro.erro);
-		const segundo = aplicar(primeiro.estado, bia, contexto);
+		const segundo = aplicar(primeiro.estado, trocar("j2", "Bia"), contexto);
 
 		expect(segundo).toEqual({ ok: false, erro: "VERSAO_ANTIGA" });
+	});
+
+	it("o ENTRAR vale mesmo que outros tenham entrado antes, e as regras do lobby continuam valendo", () => {
+		const estado = salaCom("Enzo");
+		const entrar = (idJogador: string, apelido: string): Comando => ({
+			tipo: "ENTRAR",
+			idJogador,
+			apelido,
+			versao: estado.versao,
+		});
+
+		const primeiro = aplicar(estado, entrar("j2", "Ana"), contexto);
+		if (!primeiro.ok) throw new Error(primeiro.erro);
+		const segundo = aplicar(primeiro.estado, entrar("j3", "Bia"), contexto);
+		const repetido = aplicar(primeiro.estado, entrar("j3", "ana"), contexto);
+
+		if (!segundo.ok) throw new Error(segundo.erro);
+		expect(segundo.estado.jogadores.map(({ apelido }) => apelido)).toEqual([
+			"Enzo",
+			"Ana",
+			"Bia",
+		]);
+		expect(segundo.estado.versao).toBe(estado.versao + 2);
+		expect(repetido).toEqual({ ok: false, erro: "APELIDO_EM_USO" });
 	});
 
 	it("recusa um comando com versão à frente do estado", () => {

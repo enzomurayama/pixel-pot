@@ -418,11 +418,13 @@ export class Sala extends Server {
 	 * caiu antes de receber o token do comando que o sentou: ela volta ao
 	 * assento e recebe o token de novo (SALA-08). O idComando só é conhecido
 	 * de quem o gerou. Se o assento já foi para outro aparelho por um link, o
-	 * reenvio não o devolve ao antigo (SALA-09).
+	 * reenvio não o devolve ao antigo (SALA-09). Quem não tem mais o assento é
+	 * avisado, porque o cliente espera a resposta do ENTRAR (CONF-04).
 	 */
 	async #repetido(
 		conexao: Conexao,
 		estado: Estado,
+		idComando: string,
 		comando: Comando,
 	): Promise<void> {
 		// Os comandos do servidor, como o TEMPO_ESGOTADO, não têm jogador.
@@ -430,11 +432,17 @@ export class Sala extends Server {
 			return;
 		}
 		const { idJogador: autor } = comando;
-		if (sentado(estado, idJogadorDe(conexao)) || !sentado(estado, autor)) {
+		if (sentado(estado, idJogadorDe(conexao))) {
 			return;
 		}
-		const token = this.persistencia.tokenDaEntrada(autor);
+		const token = sentado(estado, autor)
+			? this.persistencia.tokenDaEntrada(autor)
+			: null;
 		if (token === null) {
+			if (comando.tipo === "ENTRAR") {
+				const erro = "SESSAO_INVALIDA";
+				this.#enviar(conexao, { tipo: "ERRO", idComando, erro });
+			}
 			return;
 		}
 		this.#enviar(conexao, { tipo: "SESSAO", token });
@@ -451,7 +459,7 @@ export class Sala extends Server {
 		// CONF-04: um comando repetido (toque duplo, reenvio) não é aplicado.
 		const aplicado = this.persistencia.comandoAplicado(idComando);
 		if (aplicado !== null) {
-			await this.#repetido(conexao, estado, aplicado);
+			await this.#repetido(conexao, estado, idComando, aplicado);
 			return;
 		}
 		const idJogador = idJogadorDe(conexao);

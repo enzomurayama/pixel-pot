@@ -125,14 +125,16 @@ function mostrar(estado: EstadoSala, visao: VisaoJogador | null): EstadoSala {
 }
 
 /**
- * O voto e a compra esperam a vez deles: valem também depois dos votos e das
- * escolhas dos outros (CONF-04).
+ * A entrada, o voto e a compra esperam a vez deles: valem também depois das
+ * entradas, dos votos e das escolhas dos outros (CONF-04).
  */
 function resolveu(
 	{ comando, versao }: ComandoPendente,
 	visao: VisaoJogador,
 ): boolean {
 	switch (comando.tipo) {
+		case "ENTRAR":
+			return visao.eu !== null;
 		case "VOTAR": {
 			const votacao = visao.mesa?.votacao;
 			return votacao?.id !== comando.votacao || votacao.votou;

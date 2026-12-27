@@ -47,9 +47,11 @@ export function aplicar(
 	comando: Comando,
 	contexto: Contexto,
 ): Resultado {
-	// CONF-04: recusa o comando feito sobre um estado que já mudou. O voto e a
-	// compra dizem de qual votação ou fase são, e quem os confere é ela.
-	if (!TEM_ID.has(comando.tipo) && comando.versao !== estado.versao) {
+	// CONF-04: recusa o comando feito sobre um estado que já mudou.
+	if (
+		!ACEITA_VERSAO_ANTIGA.has(comando.tipo) &&
+		comando.versao !== estado.versao
+	) {
 		return { ok: false, erro: "VERSAO_ANTIGA" };
 	}
 	const novo = executar(estado, comando, contexto);
@@ -70,8 +72,13 @@ export function aplicar(
 	};
 }
 
-/** Os comandos que valem com uma versao antiga, pelo id que levam (CONF-04). */
-const TEM_ID: ReadonlySet<Comando["tipo"]> = new Set([
+/**
+ * Os comandos que valem com uma versao antiga (CONF-04). O voto e a compra
+ * dizem de qual votação ou fase são, e quem os confere é ela. Entrar não
+ * depende de quem entrou antes: as regras do lobby conferem o resto.
+ */
+const ACEITA_VERSAO_ANTIGA: ReadonlySet<Comando["tipo"]> = new Set([
+	"ENTRAR",
 	"VOTAR",
 	"COMPRAR",
 	"NAO_COMPRAR",
