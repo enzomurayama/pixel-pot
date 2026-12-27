@@ -173,9 +173,8 @@
 		display: none;
 	}
 
-	/* Só para os olhos: o leitor de tela já diz se está aberto. */
-	.assunto > summary::after {
-		content: "+" / "";
+	.assunto-sinal::before {
+		content: "+";
 		color: var(--color-ouro-claro);
 		font-size: var(--text-corpo);
 	}
@@ -184,8 +183,8 @@
 		color: var(--color-ouro-claro);
 	}
 
-	.assunto[open] > summary::after {
-		content: "-" / "";
+	.assunto[open] .assunto-sinal::before {
+		content: "-";
 	}
 
 	/* Por dentro: a lista que rola cortaria o de fora. */

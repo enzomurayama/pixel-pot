@@ -232,7 +232,11 @@ function Assunto({
 			className="assunto"
 			onToggle={({ currentTarget }) => mostrarAberto(currentTarget)}
 		>
-			<summary>{titulo}</summary>
+			<summary>
+				{titulo}
+				{/* Só para os olhos: o leitor de tela já diz se está aberto. */}
+				<span aria-hidden="true" className="assunto-sinal" />
+			</summary>
 			<div className="flex flex-col gap-2 pt-2 pb-3">{children}</div>
 		</details>
 	);
