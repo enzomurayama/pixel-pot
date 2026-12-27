@@ -323,7 +323,22 @@ test("LID-02: com o líder offline há 2 min, a chave assume a liderança, e o s
 	await expect(
 		recado(ana, "Enzo está offline há mais de 2 minutos"),
 	).toBeVisible();
-	await ana.getByRole("button", { name: "Assumir a liderança" }).click();
+	// O recado manda tocar na chave, e não pode ficar em cima dela.
+	const chave = ana.getByRole("button", { name: "Assumir a liderança" });
+	const aviso = ana.getByRole("region", { name: /^Recados/ });
+	await expect
+		.poll(async () => {
+			const daChave = await chave.boundingBox();
+			const doAviso = await aviso.getByRole("listitem").boundingBox();
+			return (
+				daChave !== null &&
+				doAviso !== null &&
+				(doAviso.y >= daChave.y + daChave.height ||
+					doAviso.x + doAviso.width <= daChave.x)
+			);
+		})
+		.toBe(true);
+	await chave.click();
 	const menu = ana.getByRole("dialog", { name: "Liderança" });
 	await expect(menu).toContainText("Enzo está offline há mais de 2 minutos");
 	await menu.getByRole("button", { name: "Assumir a liderança" }).click();
