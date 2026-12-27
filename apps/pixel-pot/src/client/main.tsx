@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { manterPixelInteiro } from "./pecas/pixel.ts";
+import { SeQuebrar } from "./telas/SeQuebrar.tsx";
 import "./tema.css";
 
 const raiz = document.getElementById("root");
@@ -13,6 +14,8 @@ manterPixelInteiro();
 
 createRoot(raiz).render(
 	<StrictMode>
-		<App />
+		<SeQuebrar>
+			<App />
+		</SeQuebrar>
 	</StrictMode>,
 );

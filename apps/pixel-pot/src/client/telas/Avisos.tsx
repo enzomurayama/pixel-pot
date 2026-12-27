@@ -61,6 +61,17 @@ export function VersaoIncompativel() {
 	);
 }
 
+/** Um erro ao desenhar a tela; a partida continua no servidor. */
+export function TelaQuebrada() {
+	return (
+		<Aviso
+			titulo="Algo deu errado"
+			texto="Recarregue a página para continuar. Seu assento fica guardado."
+			acao={{ rotulo: "Recarregar", ao: () => location.reload() }}
+		/>
+	);
+}
+
 /**
  * O visitante durante a partida: a sala está travada (SALA-07), ou o link do
  * assento espera as apostas fecharem (SALA-09).

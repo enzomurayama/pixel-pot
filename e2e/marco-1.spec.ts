@@ -1,10 +1,16 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
+	abrirAcao,
 	aparelho,
+	comecar,
+	confirmar,
 	criarSala,
+	daVez,
 	entrar,
 	jogadores,
+	salaCom,
 	semRolagemLateral,
+	seuLugar,
 	test,
 } from "./ajuda.ts";
 
@@ -241,4 +247,45 @@ test("SALA-17: o manual abre no lobby, para o líder e para o visitante, com os 
 		await expect(manual).toHaveCount(0);
 		await expect(botao).toBeFocused();
 	}
+});
+
+test("se a tela quebra, o app diz o que fazer em vez de ficar em branco, e recarregar mantém o assento", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
+	await comecar(paginas[0] as Page, paginas);
+	const naVez = await daVez(paginas);
+	const seguinte = paginas.find((pagina) => pagina !== naVez) as Page;
+	// O tradutor do navegador troca os textos de lugar, e o React quebra ao
+	// atualizar a tela: a página pede para ficar de fora.
+	await expect(seguinte.locator("html")).toHaveAttribute("translate", "no");
+	await seguinte.evaluate(() => {
+		const traduzir = (raiz: Node) => {
+			const andarilho = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+			const textos: Text[] = [];
+			while (andarilho.nextNode()) {
+				textos.push(andarilho.currentNode as Text);
+			}
+			for (const texto of textos) {
+				if (texto.data.trim() !== "" && !texto.parentElement?.closest("font")) {
+					const traduzido = document.createElement("font");
+					traduzido.textContent = texto.data;
+					texto.replaceWith(traduzido);
+				}
+			}
+		};
+		traduzir(document.body);
+		new MutationObserver((mudancas) => {
+			for (const { addedNodes } of mudancas) {
+				addedNodes.forEach(traduzir);
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	});
+	await confirmar(await abrirAcao(naVez, "Passar", "Passar a vez?"), "Passar");
+
+	await expect(
+		seguinte.getByRole("heading", { name: "Algo deu errado" }),
+	).toBeVisible();
+	await seguinte.getByRole("button", { name: "Recarregar" }).click();
+	await expect(seuLugar(seguinte)).toBeVisible();
 });
