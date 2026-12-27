@@ -956,7 +956,7 @@ Ao fim dele: o líder cria os próprios aprimoramentos.
 - **Pronto quando:**
   - o teste do Marco 2 confere que o saldo e a aposta somam o saldo do começo da rodada, para quem apostou e para os outros;
   - no deploy, conferido pelo dono: numa rodada com aumentos, o valor ao lado da ficha é o que saiu do saldo.
-- **Status:** em andamento
+- **Status:** concluída ([PR #45](https://github.com/enzomurayama/pixel-pot/pull/45); conferência do dono pendente: numa rodada com aumentos, o valor ao lado da ficha é o que saiu do saldo)
 
 ### E-52 · O contador junto de quem age
 
