@@ -16,7 +16,7 @@ const visao = { eu: "beto", jogadores: ["Ana", "Beto"].map(jogador) };
 const mesa = { removidos: [jogador("Caio")] };
 
 describe("ARQ-04 as frases do histórico", () => {
-	it("APO-12: as apostas na ordem de ação, sem o ante, e quem saiu da rodada", () => {
+	it("APO-13: as apostas na ordem de ação, com o ante, e quem saiu da rodada", () => {
 		const apostas = [
 			{ id: "beto", ante: 10, aposta: 1_000, saiu: false },
 			{ id: "caio", ante: 10, aposta: 0, saiu: true },
@@ -25,11 +25,11 @@ describe("ARQ-04 as frases do histórico", () => {
 		expect(
 			apostasDaRodada(visao, mesa, { apostas }).replaceAll("\u00a0", " "),
 		).toBe(
-			"Apostas, além do ante de 10: você 1.000, Caio 0 (saiu) e Ana 1.000.",
+			"Apostas, com o ante de 10: você 1.010, Caio 10 (saiu) e Ana 1.010.",
 		);
 	});
 
-	it("numa rodada em que todos só passaram, não repete os zeros", () => {
+	it("numa rodada em que todos só passaram, não repete o ante de cada um", () => {
 		const passou = (id: string) => ({ id, ante: 10, aposta: 0, saiu: false });
 		expect(
 			apostasDaRodada(visao, mesa, { apostas: ["ana", "beto"].map(passou) }),

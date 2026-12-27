@@ -81,8 +81,7 @@ describe("ORD-01 os assentos a partir de quem olha", () => {
 			lider: false,
 			conectado: true,
 			saldo: 440,
-			aposta: 50,
-			noPote: 60,
+			aposta: 60,
 			situacao: "ATIVO",
 			vez: false,
 		});
@@ -93,12 +92,12 @@ describe("ORD-01 os assentos a partir de quem olha", () => {
 		});
 	});
 
-	it("APO-11: o que cada um pôs no pote conta o ante, e soma o pote", () => {
+	it("APO-13: a aposta de cada um conta o ante, e a soma delas é o pote", () => {
 		const { eu, outros } = assentosDe(visao, mesa);
-		const noPote = [eu, ...outros].map((assento) => assento?.noPote ?? 0);
+		const apostas = [eu, ...outros].map((assento) => assento?.aposta ?? 0);
 		// O eliminado não pagou o ante; quem saiu deixou o dele.
-		expect(noPote).toEqual([60, 0, 10, 10]);
-		expect(noPote.reduce((soma, valor) => soma + valor)).toBe(mesa.pote);
+		expect(apostas).toEqual([60, 0, 10, 10]);
+		expect(apostas.reduce((soma, valor) => soma + valor)).toBe(mesa.pote);
 	});
 
 	it("sem lugar na mesa, vê todos os outros", () => {

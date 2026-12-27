@@ -215,7 +215,10 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **APO-10** Quando a maior aposta chega ao teto, ninguém mais pode aumentar: os outros só cobrem ou saem. A fase fecha como em APO-06. **[Padrão]**
 - **APO-11** **Ante:** no início de cada rodada, antes do primeiro turno, o app cobra automaticamente o valor mínimo de todos os jogadores não eliminados e o põe no pote. Quem sai da rodada perde o ante. **[Decidido]** A cobrança nunca passa em silêncio: a cada rodada, um aviso pop-up diz quanto cada um pôs no pote e, a quem lê, o saldo antes e depois. **[Decidido]** (dono, 25/12/2026, depois da partida de teste)
 - **APO-12** **Aumento mínimo:** todo aumento é de pelo menos o valor mínimo da sala: o novo total passa a maior aposta da rodada em pelo menos esse valor. Exceção: se o que falta até o teto da rodada (APO-07) for menor que o mínimo, o jogador só pode aumentar até o teto. **[Decidido]**
-  - **Novo total:** o valor de um aumento é sempre o total que o jogador terá apostado na fase de apostas depois da ação, sem o ante; nunca o acréscimo. Exemplo: quem já apostou 20 e aumenta para 50 paga mais 30. A interface diz sempre "Aumentar para 50", nunca "Aumentar 50". **[Decidido]** (dono, 24/12/2026)
+  - **Novo total:** o valor de um aumento é sempre o total que o jogador terá apostado depois da ação, nunca o acréscimo. Exemplo: quem já apostou 20 e aumenta para 50 paga mais 30. A interface diz sempre "Aumentar para 50", nunca "Aumentar 50". **[Decidido]** (dono, 24/12/2026) Na tela, esse total conta o ante (APO-13); no comando `AUMENTAR`, não.
+- **APO-13** **Aposta com o ante:** a aposta que a interface mostra de um jogador é tudo o que ele pôs no pote na rodada: o ante mais as apostas da fase de apostas. Assim, ela é igual ao que saiu do saldo. **[Decidido]** (dono, 26/12/2026, depois de uma partida de teste em que a aposta parecia menor que o dinheiro que saiu do saldo)
+  - Todo total segue a mesma conta: a aposta ao lado da ficha, o novo total de um aumento, o teto mostrado nos modais e as apostas do histórico. Os botões "Cobrir" e "Máximo" (ou "All-in") dizem quanto sai do saldo agora. **[Padrão]**
+  - As regras não mudam: o `engine` continua a contar o ante à parte, no teto (APO-07), no aumento mínimo (APO-12) e na votação (INA-02).
 
 ### 6.4 Inatividade (`INA`)
 

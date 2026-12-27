@@ -104,6 +104,9 @@ Entrada obrigatória: no início de cada **Rodada**, todos os **Jogadores** não
 **Pote**:
 Soma dos **Antes** e das apostas da **Rodada**.
 
+**Aposta**:
+Tudo o que um **Jogador** pôs no **Pote** na **Rodada**: o **Ante** mais o que apostou na **Fase de apostas** (APO-13). É o que a tela mostra. No código, o campo `aposta` do `engine` é só a segunda parte, sem o ante.
+
 **Ativo na rodada**:
 **Jogador** que não saiu da **Rodada** atual.
 
