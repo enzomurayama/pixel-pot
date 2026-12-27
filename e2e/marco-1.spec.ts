@@ -344,3 +344,15 @@ test("SALA-01: o link da sala tem prévia ao ser compartilhado, e a aba tem íco
 		expect(resposta.headers()["content-type"]).toBe("image/png");
 	}
 });
+
+test("nenhum outro site abre o app dentro do dele, na tela inicial e na sala", async ({
+	page,
+	request,
+}) => {
+	const link = await criarSala(page);
+	for (const endereco of ["/", link]) {
+		const cabecalhos = (await request.get(endereco)).headers();
+		expect(cabecalhos["x-frame-options"]).toBe("DENY");
+		expect(cabecalhos["x-content-type-options"]).toBe("nosniff");
+	}
+});
