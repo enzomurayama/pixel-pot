@@ -29,7 +29,7 @@ export function Sala({ idSala }: { idSala: string }) {
 				<SalaIndisponivel motivo={estado.indisponivel ?? "SALA_INEXISTENTE"} />
 			);
 		case "conectando":
-			return <Conectando />;
+			return <Conectando falhou={reconectando} />;
 		case "partida-em-andamento":
 			return <PartidaEmAndamento linkBloqueado={estado.linkBloqueado} />;
 		case "lobby":
