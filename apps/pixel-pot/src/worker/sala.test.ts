@@ -617,6 +617,34 @@ describe("CONF-04 comando repetido", () => {
 });
 
 describe("CONF-04 e SALA-08 reenvio do ENTRAR depois de uma queda", () => {
+	it("quem reenvia o ENTRAR depois de ser removido fica sabendo que não tem mais o assento", async () => {
+		const idSala = await criarSala();
+		const enzo = await conectar(idSala);
+		await visaoDe(enzo);
+		enzo.comando(0, { tipo: "ENTRAR", apelido: "Enzo" });
+		await sessaoDe(enzo);
+		await visaoDe(enzo);
+		const ana = await conectar(idSala);
+		await visaoDe(ana);
+		const idComando = ana.comando(1, { tipo: "ENTRAR", apelido: "Ana" });
+		await sessaoDe(ana);
+		const { eu } = await visaoDe(ana);
+		await visaoDe(enzo);
+		enzo.comando(2, { tipo: "REMOVER_JOGADOR", jogador: eu ?? "" });
+		await visaoDe(enzo);
+
+		const depois = await conectar(idSala);
+		await visaoDe(depois);
+		depois.comando(1, { tipo: "ENTRAR", apelido: "Ana" }, idComando);
+
+		// Sem a resposta, o botão de entrar ficaria travado à espera dela.
+		expect(await depois.proxima()).toEqual({
+			tipo: "ERRO",
+			idComando,
+			erro: "SESSAO_INVALIDA",
+		});
+	});
+
 	it("quem caiu antes do token e reenvia o ENTRAR volta ao assento com o token", async () => {
 		const idSala = await criarSala();
 		const antes = await conectar(idSala);
@@ -1184,7 +1212,12 @@ describe("SALA-09 reatribuir um assento", () => {
 		await visaoDe(antigo);
 		antigo.comando(1, pedido, idComando);
 
-		// Sem resposta ao reenvio: a primeira mensagem é a do pedido seguinte.
+		// Só o aviso, sem o token; e o aparelho continua como visitante.
+		expect(await antigo.proxima()).toEqual({
+			tipo: "ERRO",
+			idComando,
+			erro: "SESSAO_INVALIDA",
+		});
 		antigo.enviar({ tipo: "REATRIBUIR_ASSENTO", jogador: deAna });
 		expect(await antigo.proxima()).toEqual(erro("SO_O_LIDER"));
 	});

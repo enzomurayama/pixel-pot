@@ -149,6 +149,23 @@ describe("estado da sala no cliente", () => {
 		expect(chega(votando(8, 7))).toBeNull();
 	});
 
+	it("CONF-04: a entrada dos outros não resolve a minha, que ainda está a caminho", () => {
+		const estado = comVisao({ versao: 1 });
+		const meu = { ...estado, pendente: montarComando(estado, entrar, "c1") };
+		const chega = (mensagem: MensagemServidor) =>
+			receber(meu, mensagem).pendente;
+		const comOutro = visao({ versao: 2, jogadores: [{ ...enzo, id: "j2" }] });
+		const comigo = visao({ versao: 3, eu: "j1", jogadores: [enzo] });
+
+		expect(chega({ tipo: "VISAO", agora: 0, visao: comOutro })?.idComando).toBe(
+			"c1",
+		);
+		expect(chega({ tipo: "VISAO", agora: 0, visao: comigo })).toBeNull();
+		expect(
+			chega({ tipo: "ERRO", idComando: "c1", erro: "APELIDO_EM_USO" }),
+		).toBeNull();
+	});
+
 	it("CONF-04: a escolha dos outros não resolve a minha compra, que ainda está a caminho", () => {
 		const comprando = (versao: number, id: number | null, quem: string[]) =>
 			visao({
@@ -180,7 +197,7 @@ describe("estado da sala no cliente", () => {
 		const estado = comVisao({ versao: 2 });
 		const pendente = {
 			...estado,
-			pendente: montarComando(estado, entrar, "c1"),
+			pendente: montarComando(estado, { tipo: "COMECAR_JOGO" }, "c1"),
 		};
 
 		const mesma = receber(pendente, {
@@ -357,7 +374,7 @@ describe("estado da sala no cliente", () => {
 		const sentado = comVisao({ versao: 2, eu: "j1" });
 		const enviado = {
 			...sentado,
-			pendente: montarComando(sentado, entrar, "c1"),
+			pendente: montarComando(sentado, { tipo: "COBRIR" }, "c1"),
 		};
 		const reaberto = abriu(fechou(enviado, 1006), true);
 		const comVisitante = receber(reaberto, {
