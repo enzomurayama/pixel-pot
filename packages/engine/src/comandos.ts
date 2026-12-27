@@ -4,7 +4,8 @@ import type { IdJogador } from "./estado.ts";
 /**
  * Comandos dos jogadores. O servidor preenche o idJogador de quem enviou (no
  * ENTRAR, o id novo do assento), e a versao é a do estado que o cliente via
- * (CONF-04).
+ * (CONF-04). O ENTRAR vale mesmo com uma antiga, para várias pessoas entrarem
+ * ao mesmo tempo.
  */
 export type ComandoJogador = { idJogador: IdJogador; versao: number } & (
 	| { tipo: "ENTRAR"; apelido: string }

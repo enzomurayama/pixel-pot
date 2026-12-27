@@ -5,7 +5,7 @@
 | Projeto | Pixel Pot (`pixel-pot`) |
 | Tipo | Web app (PWA) que funciona como mesa de apostas virtual para jogos de cartas presenciais |
 | Estado | Em implementação: ver [`docs/roteiro-mvp.md`](roteiro-mvp.md) |
-| Última revisão | 26/12/2026 |
+| Última revisão | 27/12/2026 |
 | Idioma do produto | Português do Brasil |
 | Público deste documento | Quem for continuar o projeto, pessoa ou assistente de IA |
 
@@ -109,7 +109,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | Comando | Quem envia | Fase | Modal de confirmação | Regras |
 |---|---|---|---|---|
 | **Sala e lobby** | | | | |
-| `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07, VIS-07 |
+| `ENTRAR(apelido)` | Qualquer pessoa com o link | `LOBBY` | Não | SALA-02, SALA-07, CONF-04, VIS-07 |
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
 | `RECONECTAR(token, link)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer; o link, fora de `COMPRAS` e `APOSTAS` | Não | SALA-08, SALA-09 |
 | `SAIR_DA_SALA` | Jogador sentado, também o líder ou um eliminado | Qualquer | Sim | SALA-16 |
@@ -308,7 +308,8 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - Jogador: passar, cobrir, aumentar (mostrando o novo total, APO-12), sair, máximo, comprar ou não comprar aprimoramento (mostrando o custo, o alvo e o efeito), abrir votação (mostrando o custo), votar, assumir a liderança, sair da sala (SALA-16).
   - Líder: começar o jogo (o modal mostra o resumo dos aprimoramentos ativos), iniciar a rodada real, declarar vencedor(es), anular a rodada, eliminar um jogador, declarar o vencedor da partida, começar uma nova partida, remover um jogador, reatribuir um assento, passar a liderança.
 - **CONF-03** O modal mostra o resumo da ação e o **saldo depois dela**. **[Padrão]** Antes da revelação (APR-11), o saldo dos outros na pré-visualização é o que quem vê já conhece (APR-09), com o aviso "sem contar as compras secretas"; o próprio saldo é sempre o real. O que depende de uma compra alheia, como um bônus ou uma eliminação, não é previsto. **[Decidido]** (dono, 25/12/2026)
-- **CONF-04** O servidor ignora comandos repetidos, como um toque duplo ou um reenvio depois de uma queda de conexão. Cada comando do cliente leva um `idComando` (UUID), usado para descartar duplicatas, e a `versao` do estado que o cliente via; o servidor recusa comandos feitos sobre um estado antigo (por exemplo, um modal aberto antes de outra ação). **[Decidido]** Três exceções, para os modais não caírem sem motivo **[Decidido]** (dono, 25/12/2026):
+- **CONF-04** O servidor ignora comandos repetidos, como um toque duplo ou um reenvio depois de uma queda de conexão. Cada comando do cliente leva um `idComando` (UUID), usado para descartar duplicatas, e a `versao` do estado que o cliente via; o servidor recusa comandos feitos sobre um estado antigo (por exemplo, um modal aberto antes de outra ação). **[Decidido]** Quatro exceções, para os pedidos não caírem sem motivo **[Decidido]** (dono, 25/12/2026; a do `ENTRAR`, 27/12/2026):
+  - O `ENTRAR` vale enquanto a sala estiver no lobby, mesmo que outros já tenham entrado e a `versao` tenha subido, para várias pessoas entrarem ao mesmo tempo. O apelido único e o limite de jogadores continuam valendo.
   - O `VOTAR` diz de qual votação é e vale enquanto **ela** estiver aberta, mesmo que outros já tenham votado e a `versao` tenha subido.
   - O `COMPRAR` e o `NAO_COMPRAR` dizem de qual fase de compras são e valem enquanto **ela** estiver aberta, mesmo que outros já tenham escolhido e a `versao` tenha subido.
   - Mudanças de presença (ARQ-09), incluindo o `LIDER_OFFLINE` e o prazo da INA-05, não sobem a `versao`. Se uma delas fecha a fase de compras (INA-05), a `versao` sobe, porque o jogo mudou.

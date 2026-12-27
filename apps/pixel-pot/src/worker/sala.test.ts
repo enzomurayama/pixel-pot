@@ -616,6 +616,40 @@ describe("CONF-04 comando repetido", () => {
 	});
 });
 
+describe("CONF-04 e SALA-02 entrar ao mesmo tempo", () => {
+	it("quatro pessoas que tocam em Entrar juntas entram todas", async () => {
+		const idSala = await criarSala();
+		const clientes = await Promise.all(
+			["Enzo", "Ana", "Bia", "Zé"].map(async (apelido) => {
+				const cliente = await conectar(idSala);
+				await visaoDe(cliente);
+				return { cliente, apelido };
+			}),
+		);
+
+		// Todas viram a sala vazia: os quatro comandos levam a versao 0.
+		for (const { cliente, apelido } of clientes) {
+			cliente.comando(0, { tipo: "ENTRAR", apelido });
+		}
+
+		for (const { cliente, apelido } of clientes) {
+			let mensagem = await cliente.proxima();
+			while (
+				mensagem.tipo === "SESSAO" ||
+				(mensagem.tipo === "VISAO" && mensagem.visao.jogadores.length < 4)
+			) {
+				mensagem = await cliente.proxima();
+			}
+			if (mensagem.tipo !== "VISAO") {
+				throw new Error(`recusou ${apelido}: ${JSON.stringify(mensagem)}`);
+			}
+			const { visao } = mensagem;
+			const eu = visao.jogadores.find(({ id }) => id === visao.eu);
+			expect(eu?.apelido).toBe(apelido);
+		}
+	});
+});
+
 describe("CONF-04 e SALA-08 reenvio do ENTRAR depois de uma queda", () => {
 	it("quem reenvia o ENTRAR depois de ser removido fica sabendo que não tem mais o assento", async () => {
 		const idSala = await criarSala();
