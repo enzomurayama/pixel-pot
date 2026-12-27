@@ -154,6 +154,45 @@
 		box-shadow: 0 0 0 var(--u) var(--color-ouro);
 	}
 
+	/* Um assunto que se abre no toque, com o sinal dele à direita. */
+	.assunto > summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: calc(var(--u) * 4);
+		min-height: 44px;
+		padding: var(--u) calc(var(--u) * 4);
+		background: var(--color-feltro-sombra);
+		color: var(--color-marfim);
+		line-height: 1;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.assunto > summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.assunto-sinal::before {
+		content: "+";
+		color: var(--color-ouro-claro);
+		font-size: var(--text-corpo);
+	}
+
+	.assunto[open] > summary {
+		color: var(--color-ouro-claro);
+	}
+
+	.assunto[open] .assunto-sinal::before {
+		content: "-";
+	}
+
+	/* Por dentro: a lista que rola cortaria o de fora. */
+	.assunto > summary:focus-visible {
+		outline: var(--u) solid var(--color-ouro-claro);
+		outline-offset: calc(var(--u) * -1);
+	}
+
 	.opcao:has(:focus-visible),
 	.campo:focus-visible,
 	.contorno-de-foco:focus-visible {
@@ -165,7 +204,8 @@
 	@media (forced-colors: active) {
 		.botao,
 		.campo,
-		.opcao {
+		.opcao,
+		.assunto > summary {
 			border: 2px solid;
 		}
 

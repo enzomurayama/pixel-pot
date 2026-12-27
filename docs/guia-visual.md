@@ -229,6 +229,14 @@ Proposta da E-29, conferida pelo dono em 25/12/2026.
 - **Ícones provisórios:** um por aprimoramento, até a E-41. O espelho e o giro vêm do protótipo; os outros são desta etapa: a taça (Pote gordo), o guarda-chuva (Seguro), o cadeado, o cadeado vermelho com corrente (Cadeado geral), o escudo, a bomba (Sabotagem), os dois balões (Voz dupla), as duas cartas (Rodada de compra), a carta virada (Carta aberta), a carta com a seta (Passa uma) e a troca (Descarte e compra).
 - **Começar o jogo:** o modal lista o ícone, o nome e a descrição dos ligados, sem o preço. Só a lista rola (APR-19, pedido do dono em 26/12/2026).
 
+### Manual do jogo
+
+Proposta da E-53, a conferir pelo dono.
+
+- **Onde fica:** um botão cinza no painel da sala, "Como jogar", embaixo do "Aprimoramentos", para todos (SALA-17).
+- **Modal:** um resumo de duas frases sempre à vista e, embaixo, os assuntos fechados, cada um numa faixa de `feltro-sombra` com um "+" de ouro à direita, que vira "-" quando ela abre. Só o meio rola, com o "Voltar" sempre à vista, e ele rola até o assunto que se abriu.
+- **Texto:** em letra de legenda, com o nome de cada passo ou ação em ouro claro, para achar rápido, e os valores da sala em ouro claro.
+
 ### Personalizados
 
 Proposta da E-38, a conferir pelo dono.

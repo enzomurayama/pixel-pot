@@ -189,6 +189,9 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - Na partida, vale o mesmo que na remoção (INA-04): o que ele já pôs no pote fica no pote, o saldo restante sai do jogo e ele sai da ordem; se for a vez dele, conta como "sair"; se sobrar um só ativo, ele vence (APO-09). Ele só pode entrar de novo quando a sala estiver no lobby (SALA-07).
   - Se quem sai é o líder, a liderança passa sozinha para um jogador conectado: o que está na sala há mais tempo. **[Padrão]** Sem nenhum outro conectado, passa para o mais antigo.
   - Quando o último jogador sai, a sala volta ao `LOBBY`, vazia, e o próximo a entrar vira o líder. **[Padrão]**
+- **SALA-17** **Manual do jogo:** no lobby, um botão "Como jogar" abre as regras do jogo em linguagem de quem joga, para o líder, os outros jogadores e quem abriu o link e ainda não entrou. **[Decidido]** (dono, 26/12/2026)
+  - Os valores do texto (saldo inicial, ante, tempo de turno e custo da votação) são os da sala.
+  - O manual resume esta seção 6 e não cria regra. Se os dois discordarem, vale a seção 6, e quem muda uma regra aqui atualiza o manual na mesma PR.
 
 ### 6.2 Ordem dos jogadores (`ORD`)
 

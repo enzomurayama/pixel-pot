@@ -188,3 +188,57 @@ test("VIS-07: a inicial fica no centro da ficha", async ({ browser }) => {
 		});
 	await expect.poll(desvio).toBeLessThan(0.25);
 });
+
+test("SALA-17: o manual abre no lobby, para o líder e para o visitante, com os números da sala", async ({
+	browser,
+}) => {
+	const enzo = await aparelho(browser);
+	const visitante = await aparelho(browser);
+	const link = await criarSala(enzo);
+	await entrar(enzo, "Enzo");
+	await enzo.getByRole("button", { name: "Configurar" }).click();
+	await enzo.getByLabel("Valor mínimo").fill("20");
+	await enzo.getByLabel("Saldo inicial").fill("800");
+	await enzo.getByLabel("Tempo de turno").fill("45");
+	await enzo.getByRole("button", { name: "Salvar" }).click();
+	await expect(enzo.getByRole("dialog")).toHaveCount(0);
+	await visitante.goto(link);
+
+	for (const pagina of [enzo, visitante]) {
+		const botao = pagina.getByRole("button", { name: "Como jogar" });
+		await botao.click();
+		const manual = pagina.getByRole("dialog", { name: "Como jogar" });
+		await expect(manual).toContainText("Cada um começa com 800.");
+
+		const abrir = (assunto: string) =>
+			manual.locator("summary", { hasText: assunto }).click();
+		await expect(manual.getByText("o app cobra 20 de cada um")).toBeHidden();
+		await abrir("A rodada, passo a passo");
+		await expect(manual.getByText("o app cobra 20 de cada um")).toBeVisible();
+		await abrir("O tempo e a votação");
+		await expect(
+			manual.getByText("Cada vez dura até 45 segundos"),
+		).toBeVisible();
+		// O custo padrão da votação é de 5 vezes o valor mínimo (SALA-10).
+		await expect(manual.getByText("pode pagar 100 e abrir")).toBeVisible();
+
+		// Com tudo aberto, só o meio rola, e o botão continua à vista.
+		for (const assunto of [
+			"As apostas",
+			"Os aprimoramentos",
+			"Quem vence e quem sai",
+			"Quem lidera a sala",
+			"Entrar, voltar e trocar de celular",
+		]) {
+			await abrir(assunto);
+		}
+		// O último, embaixo de tudo, rola até o texto dele aparecer.
+		await expect(manual.getByText("Cabem até 10 pessoas")).toBeInViewport();
+		await semRolagemLateral(pagina);
+		const voltar = manual.getByRole("button", { name: "Voltar" });
+		await expect(voltar).toBeInViewport({ ratio: 1 });
+		await voltar.click();
+		await expect(manual).toHaveCount(0);
+		await expect(botao).toBeFocused();
+	}
+});

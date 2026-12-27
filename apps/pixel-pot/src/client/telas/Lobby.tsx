@@ -26,6 +26,7 @@ import { Catalogo } from "./Catalogo.tsx";
 import { Configurar } from "./Configurar.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
 import { Fundo } from "./Fundo.tsx";
+import { Manual } from "./Manual.tsx";
 import { Regras } from "./Regras.tsx";
 
 type Props = {
@@ -46,7 +47,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	const lider = jogadores.find((jogador) => jogador.id === idLider);
 	const conectados = jogadores.filter(({ conectado }) => conectado).length;
 	const [aberto, setAberto] = useState<
-		"apelido" | "configurar" | "catalogo" | null
+		"apelido" | "configurar" | "catalogo" | "manual" | null
 	>(null);
 	const [pedido, setPedido] = useState<Pedido | null>(null);
 	const fechar = useCallback(() => setAberto(null), []);
@@ -103,6 +104,9 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 							<Botao cor="cinza" onClick={() => setAberto("catalogo")}>
 								Aprimoramentos: {configuracao.aprimoramentos.length} de{" "}
 								{aprimoramentosDaSala(configuracao).length}
+							</Botao>
+							<Botao cor="cinza" onClick={() => setAberto("manual")}>
+								Como jogar
 							</Botao>
 						</Painel>
 					</div>
@@ -212,6 +216,9 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 					bloqueado={bloqueado}
 					aoFechar={fechar}
 				/>
+			)}
+			{aberto === "manual" && (
+				<Manual configuracao={configuracao} aoFechar={fechar} />
 			)}
 			{pedido !== null && (
 				<Confirmacao
