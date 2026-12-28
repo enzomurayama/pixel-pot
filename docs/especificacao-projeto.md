@@ -527,6 +527,24 @@ pixel-pot/
   - A fonte é a primeira coisa escolhida no protótipo, antes de montar as telas: as fontes pixeladas têm larguras muito diferentes (a Press Start 2P ocupa quase o dobro da VT323), e trocá-la depois pode quebrar os layouts no celular.
 - **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos (o protótipo visual também num tablet e num notebook) e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]** A paleta e a fonte saem do **protótipo visual** (`prototype/visual`, E-06 do roteiro), a partir das candidatas da proposta de design (E-05) (no fim, o dono recusou as candidatas e escolheu a AAP-64 e a Jersey 10, fora delas); os sons saem do protótipo `prototype/sounds` do Acabamento (E-40), não do protótipo visual. (Ajuste do roteiro de 23/12/2026.) A proposta de design da E-05 está no [guia visual](guia-visual.md).
   - **Registro do protótipo visual (24/12/2026):** a paleta AAP-64 e a fonte Jersey 10 (VIS-02), a mesa na versão Feltro (VIS-02), as cores de ficha (VIS-07) e as decisões de layout e de estilo, no [guia visual](guia-visual.md), seção 8.
+  - **Registro do protótipo dos sons (28/12/2026):** escolha **provisória**, feita pelo agente com o aval do dono (roteiro, seção 2.12). O dono ainda ouve os três candidatos de cada som com os amigos e troca os que quiser. A página e os arquivos estão na branch `prototype/sounds`, em `prototipo-sons/`.
+
+    | Som | Escolhido por enquanto | Arquivo |
+    |---|---|---|
+    | `aposta` (cobrir ou aumentar) | duas fichas batendo | `aposta-1.wav` |
+    | `passar` | dois toques na mesa | `passar-1.wav` |
+    | `sair` | três notas descendo | `sair-1.wav` |
+    | `sua-vez` | campainha de duas notas | `sua-vez-1.wav` |
+    | `compra` | moeda no caixa | `compra-1.wav` |
+    | `revelacao` | escala subindo com brilho | `revelacao-1.wav` |
+    | `efeito` | feitiço que treme | `efeito-1.wav` |
+    | `votacao` | sirene curta | `votacao-1.wav` |
+    | `prazo-acabando` | três tiques | `prazo-acabando-1.wav` |
+    | `vitoria-rodada` | quatro notas subindo | `vitoria-rodada-1.wav` |
+    | `eliminacao` | estrondo caindo | `eliminacao-1.wav` |
+    | `vitoria-partida` | fanfarra | `vitoria-partida-1.wav` |
+    | `erro` | zumbido duplo | `erro-1.wav` |
+
 - **VIS-06** **Design aberto a ajustes:** o guia visual, a paleta, a fonte e as demais decisões visuais podem mudar a qualquer momento, inclusive depois do protótipo visual (E-06), com o aval do dono. A mudança vai para o [guia visual](guia-visual.md) e, quando muda uma regra VIS, também para esta seção, num commit de documentação na `main`. **[Decidido]** (dono, 23/12/2026)
 - **VIS-07** **Cor de ficha:** cada jogador recebe, ao entrar na sala, uma das 10 cores de ficha, sorteada e sem repetir na sala. A cor fica com ele enquanto estiver na sala, também nas partidas seguintes, e ninguém a escolhe. O medalhão, o ícone da aposta e a pilha dele no pote usam essa cor; quem foi eliminado fica cinza. **[Decidido]** (dono, no protótipo visual, 24/12/2026)
 - Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`, no contrato de PNG da E-47 do roteiro; o dono revisa e, se quiser, retoca num editor de pixel art (Aseprite recomendado; Piskel e LibreSprite servem).
