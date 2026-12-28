@@ -70,7 +70,7 @@ export function camposDe(personalizado?: Personalizado): Campos {
 		percentual: String(percentual.inicial),
 		alvo: "COMPRADOR",
 		preco: String(preco.inicial),
-		icone: "raio",
+		icone: "pocao",
 		cor: "ouro",
 	};
 	if (personalizado === undefined) {

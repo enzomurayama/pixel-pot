@@ -22,23 +22,17 @@ export function IconeDoAprimoramento({
 	if (aprimoramento?.origem === "personalizado") {
 		const { icone, cor } = aprimoramento;
 		return (
-			<Sprite
-				nome={spriteDoGenerico(icone)}
-				cor={cor}
-				caixa={10}
-				className={className}
-			/>
+			<Sprite nome={spriteDoGenerico(icone)} cor={cor} className={className} />
 		);
 	}
 	const nome = aprimoramento ? iconeDe(aprimoramento) : null;
-	return (
-		nome !== null && <Sprite nome={nome} caixa={10} className={className} />
-	);
+	return nome !== null && <Sprite nome={nome} className={className} />;
 }
 
 /**
- * A moldura da carta de um aprimoramento: papel frio nos oficiais, e creme com
- * rebites nos personalizados, para ninguém confundir um com o outro (PERS-10).
+ * A moldura da carta de um aprimoramento: papel frio com cantos de ouro nos
+ * oficiais, e creme com cantos de couro nos personalizados, para ninguém
+ * confundir um com o outro (PERS-10).
  */
 export function MolduraDeCarta({
 	aprimoramento,
@@ -52,7 +46,7 @@ export function MolduraDeCarta({
 	const personalizado = aprimoramento?.origem === "personalizado";
 	return (
 		<Moldura
-			nome={personalizado ? "carta-personalizada" : "carta"}
+			nome={personalizado ? "carta-personalizada" : "carta-oficial"}
 			espaco={3}
 			className={cn(
 				"flex h-full flex-col gap-2 text-contorno",

@@ -25,7 +25,7 @@ const FISICO: Personalizado = {
 	precoMultiplo: 1.5,
 	alvo: "TODOS",
 	efeito: { tipo: "FISICO" },
-	icone: "dado",
+	icone: "lixeira",
 	cor: "azul",
 };
 const FINANCEIRO: Personalizado = {
@@ -34,7 +34,7 @@ const FINANCEIRO: Personalizado = {
 	precoMultiplo: 1_000,
 	alvo: "COMPRADOR",
 	efeito: { tipo: "SEGURO", percentual: 50 },
-	icone: "trevo",
+	icone: "trofeu",
 	cor: "verde",
 };
 
@@ -57,7 +57,7 @@ describe("PERS-02 e PERS-03 formulário do personalizado", () => {
 			precoMultiplo: 1,
 			alvo: "COMPRADOR",
 			efeito: { tipo: "FISICO" },
-			icone: "raio",
+			icone: "pocao",
 			cor: "ouro",
 		});
 	});

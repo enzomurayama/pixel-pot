@@ -79,7 +79,7 @@ export const FISICO: Personalizado = {
 	precoMultiplo: 1.5,
 	alvo: "TODOS",
 	efeito: { tipo: "FISICO" },
-	icone: "dado",
+	icone: "lixeira",
 	cor: "azul",
 };
 
@@ -90,7 +90,7 @@ export const FINANCEIRO: Personalizado = {
 	precoMultiplo: 3,
 	alvo: "COMPRADOR",
 	efeito: { tipo: "SEGURO", percentual: 50 },
-	icone: "trevo",
+	icone: "trofeu",
 	cor: "verde",
 };
 
