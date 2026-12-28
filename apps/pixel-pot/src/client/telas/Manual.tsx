@@ -181,7 +181,7 @@ export function Manual({
 							cartas já tem um vencedor, quem lidera pode declará-lo antes.
 						</li>
 					</ul>
-					<p>Nada se desfaz: por isso, toda ação pede uma confirmação.</p>
+					<p>Nada se desfaz: por isso, toda ação final pede uma confirmação.</p>
 				</Assunto>
 				<Assunto titulo="Quem lidera a sala">
 					<p>
