@@ -1033,7 +1033,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Pronto quando:**
   - o catálogo, a fase de compras e o formulário do personalizado mostram os ícones finais em escala inteira, sem borrar;
   - `grep` não acha ícone provisório.
-- **Status:** em andamento
+- **Status:** concluída ([PR #54](https://github.com/enzomurayama/pixel-pot/pull/54); conferência do dono pendente: num Android e num iPhone, os ícones e as duas molduras)
 
 ### E-42 · Animações da mesa
 
