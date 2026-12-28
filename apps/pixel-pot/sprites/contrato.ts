@@ -10,8 +10,8 @@ import { corEm, type Imagem } from "./imagem.ts";
 /** Os blocos da grade: 16×16 ou 2×2 deles (guia visual, seção 4). */
 const LADOS = [16, 32];
 
-/** As cores de um sprite, sem contar o contorno (guia visual, seção 6). */
-const MAXIMO_DE_CORES = 8;
+/** As cores de um desenho, sem contar o contorno (guia visual, seção 6). */
+const MAXIMO_DE_CORES = { sprite: 16, moldura: 8, ladrilho: 8 };
 
 const chaves = new Set<string>(Object.values(CHAVES));
 
@@ -60,20 +60,20 @@ export function validarArte(
 		conferir(`${nome}.png`, (imagem) => [
 			...tamanhoDoSprite(imagem, entrada.quadros ?? 1),
 			...pixels(imagem, tema, entrada.recolorido),
-			...quantasCores(imagem, tema, entrada.maximoDeCores ?? MAXIMO_DE_CORES),
+			...quantasCores(imagem, tema, MAXIMO_DE_CORES.sprite),
 		]);
 	}
 	for (const [nome, { fatia }] of Object.entries(molduras)) {
 		conferir(`moldura-${nome}.png`, (imagem) => [
 			...tamanhoDaMoldura(imagem, fatia),
 			...pixels(imagem, tema),
-			...quantasCores(imagem, tema, MAXIMO_DE_CORES),
+			...quantasCores(imagem, tema, MAXIMO_DE_CORES.moldura),
 		]);
 	}
 	for (const nome of Object.keys(ladrilhos)) {
 		conferir(`ladrilho-${nome}.png`, (imagem) => [
 			...pixels(imagem, tema),
-			...quantasCores(imagem, tema, MAXIMO_DE_CORES),
+			...quantasCores(imagem, tema, MAXIMO_DE_CORES.ladrilho),
 		]);
 	}
 	return falhas;

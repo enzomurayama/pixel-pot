@@ -16,8 +16,6 @@ export type EntradaSprite = {
 	quadros?: number;
 	/** Desenhado com as cores-chave, trocadas no build. */
 	recolorido?: Recolorido;
-	/** Só para a arte que o dono já aprovou com mais que as 8 do guia visual. */
-	maximoDeCores?: number;
 };
 
 export type EntradaMoldura = {
@@ -38,9 +36,8 @@ export type Catalogo = {
 
 export const catalogo = {
 	sprites: {
-		// Aprovada na E-06 com 10 cores, e a pequena com 9.
-		"bolsa-saldo": { maximoDeCores: 10 },
-		"bolsa-saldo-pequena": { maximoDeCores: 9 },
+		"bolsa-saldo": {},
+		"bolsa-saldo-pequena": {},
 		moeda: {},
 		"chave-lider": {},
 		porta: {},

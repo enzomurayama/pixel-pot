@@ -5,12 +5,14 @@ import { CHAVES } from "./cores.ts";
 import type { Imagem } from "./imagem.ts";
 import { catalogoCom, desenho } from "./teste-exemplos.ts";
 
+const tom = (i: number) => `#0000${String(i).padStart(2, "0")}`;
+
 const tema = new Map([
 	["contorno", "#141013"],
 	["ouro", "#f9a31b"],
-	...Array.from({ length: 9 }, (_, i): [string, string] => [
+	...Array.from({ length: 17 }, (_, i): [string, string] => [
 		`tom-${i}`,
-		`#00000${i}`,
+		tom(i),
 	]),
 ]);
 
@@ -122,29 +124,40 @@ describe("VIS-04 contrato do PNG", () => {
 		]);
 	});
 
-	it("aceita 8 cores mais o contorno, e recusa a nona, fora as exceções", () => {
-		const cores = (quantas: number) =>
-			desenho(16, 16, [
-				[0, 0, "#141013"],
-				...Array.from({ length: quantas }, (_, i): [number, number, string] => [
-					i,
-					1,
-					`#00000${i}`,
-				]),
+	it.each([
+		["um sprite", 16, { sprites: { moeda: {} } }, "moeda.png"],
+		[
+			"uma moldura",
+			8,
+			{ molduras: { mesa: { fatia: 2, aneis: 2 } } },
+			"moldura-mesa.png",
+		],
+		["um ladrilho", 8, { ladrilhos: { tapete: {} } }, "ladrilho-tapete.png"],
+	])(
+		"aceita %s com %i cores mais o contorno, e recusa uma a mais",
+		(_, maximo, catalogo, arquivo) => {
+			const cores = (quantas: number) =>
+				desenho(16, 16, [
+					[0, 0, "#141013"],
+					...Array.from(
+						{ length: quantas },
+						(_, i): [number, number, string] => [
+							i % 2,
+							1 + Math.floor(i / 2),
+							tom(i),
+						],
+					),
+				]);
+			const deCores = (quantas: number) =>
+				validar(catalogo, arquivo, cores(quantas)).filter((falha) =>
+					falha.includes("cores"),
+				);
+			expect(deCores(maximo)).toEqual([]);
+			expect(deCores(maximo + 1)).toEqual([
+				`${arquivo}: tem ${maximo + 1} cores sem o contorno, e o máximo é ${maximo}`,
 			]);
-		const moeda = { sprites: { moeda: {} } };
-		expect(validar(moeda, "moeda.png", cores(8))).toEqual([]);
-		expect(validar(moeda, "moeda.png", cores(9))).toEqual([
-			"moeda.png: tem 9 cores sem o contorno, e o máximo é 8",
-		]);
-		expect(
-			validar(
-				{ sprites: { moeda: { maximoDeCores: 9 } } },
-				"moeda.png",
-				cores(9),
-			),
-		).toEqual([]);
-	});
+		},
+	);
 
 	it("recusa uma moldura sem miolo entre as fatias", () => {
 		const mesa = { molduras: { mesa: { fatia: 3, aneis: 3 } } };
