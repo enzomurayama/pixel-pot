@@ -509,7 +509,7 @@ Ao fim dele: o twist jogável, com o catálogo pré-definido. O sigilo sai pela 
 
 - **Status:** concluída ([PR #37](https://github.com/enzomurayama/pixel-pot/pull/37); conferida pelo dono em 25/12/2026).
 - **Regras:** APR-10, EFE-01, EFE-02, EFE-03, EFE-04, EFE-05, EFE-06, EFE-07, EFE-11
-- **Escopo:** o visual dos efeitos da E-32 e da E-33. Antes da revelação, a tela diz "você comprou", e não que o efeito está valendo (EFE-09).
+- **Escopo:** o visual dos efeitos da E-32 e da E-33. Antes da revelação, a tela diz "você comprou", e não que o efeito está valendo (EFE-09). Desde esta etapa, uma sala nova começa com o catálogo ligado (PERS-01), e um teste que não trata de compras precisa desligá-lo.
 
 ### E-35 · Histórico da partida
 
