@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { dinheiro } from "../dinheiro.ts";
 import { Moldura } from "../pecas/Moldura.tsx";
 import { Pilhas } from "../pecas/Pilhas.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
+import { SpriteAnimado } from "../pecas/SpriteAnimado.tsx";
 import type { Assento } from "./assentos.ts";
+import { useChegadas } from "./fichasNoAr.ts";
 
 type Props = { valor: number; assentos: readonly Assento[] };
 
@@ -53,11 +56,33 @@ function pilhasDe(assentos: readonly Assento[]) {
 function ValorDoPote({ valor }: { valor: number }) {
 	return (
 		<span className="flex shrink-0 items-center gap-2 leading-none">
-			<Sprite nome="moeda" caixa={10} className="sombra" />
+			<MoedaDoPote />
 			<span className="texto-contorno text-ouro-claro text-titulo tabular-nums">
 				<span className="sr-only">Pote: </span>
 				{dinheiro(valor)}
 			</span>
+		</span>
+	);
+}
+
+/** A moeda dá uma volta quando as fichas chegam, e fica parada no resto. */
+function MoedaDoPote() {
+	const vezes = useChegadas((chegadas) => chegadas.vezes);
+	const [giradas, setGiradas] = useState(vezes);
+	const girando = vezes > giradas;
+	return (
+		<span data-pote className="sombra relative block">
+			<Sprite nome="moeda" caixa={10} className={girando ? "opacity-0" : ""} />
+			{girando && (
+				<SpriteAnimado
+					key={vezes}
+					nome="moeda-girando"
+					caixa={10}
+					porQuadro={60}
+					aoAcabar={() => setGiradas(vezes)}
+					className="absolute! top-0 left-0"
+				/>
+			)}
 		</span>
 	);
 }

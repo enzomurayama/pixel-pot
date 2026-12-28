@@ -47,6 +47,7 @@ function EmJogo({ visao, mesa, reconectando, bloqueado }: Props) {
 				visao={visao}
 				mesa={mesa}
 				canto={<Canto visao={visao} bloqueado={bloqueado} />}
+				coberta={comeco.aberto}
 			>
 				<Rodape
 					aviso={

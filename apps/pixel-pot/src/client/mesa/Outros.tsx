@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils.ts";
 import { dinheiro } from "../dinheiro.ts";
+import { useConsulta } from "../pecas/consulta.ts";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Offline } from "../pecas/Offline.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import type { Assento } from "./assentos.ts";
 import { Contador } from "./Contador.tsx";
-import { useConsulta } from "./consulta.ts";
 import { NomeRiscavel } from "./ListaDeSaldos.tsx";
 
 /** Uma tela mais larga que alta, em que cabem mais assentos no alto da mesa. */
@@ -104,7 +104,7 @@ function Reserva({
  * fica apagado, e quem foi eliminado, riscado, só com o medalhão cinza.
  */
 function AssentoDoOutro({
-	assento: { apelido, cor, lider, conectado, saldo, aposta, situacao, vez },
+	assento: { id, apelido, cor, lider, conectado, saldo, aposta, situacao, vez },
 	className,
 }: {
 	assento: Assento;
@@ -115,6 +115,7 @@ function AssentoDoOutro({
 	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<li
+			data-assento={id}
 			data-vez={vez || undefined}
 			className={cn(
 				"assento flex flex-col items-center gap-(--e-linha) leading-none",

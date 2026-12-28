@@ -6,14 +6,17 @@ import type {
 	VisaoJogador,
 	VisaoMesa,
 } from "@pixel-pot/engine";
-import { useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { cn } from "@/lib/utils.ts";
 import {
 	IconeDoAprimoramento,
 	MolduraDeCarta,
 } from "../pecas/Aprimoramento.tsx";
 import { Botao } from "../pecas/Botao.tsx";
+import { useMovimentoReduzido } from "../pecas/consulta.ts";
 import { Dialogo, Rolagem } from "../pecas/Dialogo.tsx";
+import { useEntrada } from "../pecas/movimento.ts";
+import { SpriteAnimado } from "../pecas/SpriteAnimado.tsx";
 import {
 	aprimoramentoDe,
 	comprasSecretas,
@@ -72,10 +75,18 @@ export function BotaoDasCompras({
 									aria-label="Efeitos a cumprir"
 									className="flex flex-col gap-2 deitado:grid deitado:grid-cols-2"
 								>
-									{mesa.efeitosACumprir.map((efeito) => (
-										<li key={`${efeito.aprimoramento} ${efeito.participantes}`}>
-											<Banner visao={visao} mesa={mesa} efeito={efeito} />
-										</li>
+									{mesa.efeitosACumprir.map((efeito, i) => (
+										<Entrada
+											key={`${efeito.aprimoramento} ${efeito.participantes}`}
+											ordem={i}
+										>
+											<Banner
+												visao={visao}
+												mesa={mesa}
+												efeito={efeito}
+												ordem={i}
+											/>
+										</Entrada>
 									))}
 								</ol>
 							</>
@@ -98,15 +109,47 @@ export function BotaoDasCompras({
 	);
 }
 
+/** Entre um banner e o seguinte, em segundos. */
+const INTERVALO = 0.15;
+
+/** Um banner que entra na revelação, depois dos que vêm antes dele (VIS-03). */
+function Entrada({ ordem, children }: { ordem: number; children: ReactNode }) {
+	const peca = useRef<HTMLLIElement>(null);
+	useEntrada(peca, ordem * INTERVALO);
+	return (
+		<li ref={peca} data-movel="banner">
+			{children}
+		</li>
+	);
+}
+
 /** Um efeito físico: o que ele faz, quem o comprou e contra quem. */
-function Banner({ visao, mesa, efeito }: DaMesa & { efeito: EfeitoACumprir }) {
+function Banner({
+	visao,
+	mesa,
+	efeito,
+	ordem,
+}: DaMesa & { efeito: EfeitoACumprir; ordem: number }) {
+	const reduzido = useMovimentoReduzido();
 	const { aprimoramento: id, compradores, alvo } = efeito;
 	const aprimoramento = aprimoramentoDe(visao, id);
 	const cumpre = quemCumpre(visao, mesa, efeito, quemEstaNaPartida(mesa));
 	return (
 		<MolduraDeCarta aprimoramento={aprimoramento} className="text-legenda">
 			<h3 className="flex items-center gap-2 text-corpo leading-none">
-				<IconeDoAprimoramento aprimoramento={aprimoramento} />
+				<span className="relative">
+					<IconeDoAprimoramento aprimoramento={aprimoramento} />
+					{!reduzido && (
+						// No meio do ícone: o bloco dela tem o dobro do dele.
+						<SpriteAnimado
+							nome="explosao"
+							caixa={16}
+							porQuadro={60}
+							atraso={(ordem * INTERVALO + 0.2) * 1000}
+							className="absolute! top-0 left-0 z-10"
+						/>
+					)}
+				</span>
 				<span className="min-w-0 wrap-anywhere text-vermelho-sombra">
 					{nomeDoAprimoramento(visao, id)}
 				</span>

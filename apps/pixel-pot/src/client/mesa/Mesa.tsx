@@ -1,10 +1,11 @@
 import type { VisaoJogador, VisaoMesa } from "@pixel-pot/engine";
 import { type ReactNode, useRef } from "react";
 import { cn } from "@/lib/utils.ts";
+import { useConsulta } from "../pecas/consulta.ts";
 import { Moldura } from "../pecas/Moldura.tsx";
 import { useAperto } from "./aperto.ts";
 import { assentosDe } from "./assentos.ts";
-import { useConsulta } from "./consulta.ts";
+import { FichasAoPote } from "./FichasAoPote.tsx";
 import { BotaoDoHistorico } from "./Historico.tsx";
 import { Outros } from "./Outros.tsx";
 import { Bandeja, PoteNoMeio } from "./Pote.tsx";
@@ -26,12 +27,15 @@ export function Mesa({
 	visao,
 	mesa,
 	canto,
+	coberta,
 	children,
 }: {
 	visao: VisaoJogador;
 	mesa: VisaoMesa;
 	/** O que fica no canto de cima, à direita. */
 	canto: ReactNode;
+	/** O aviso do começo da rodada está por cima dela. */
+	coberta: boolean;
 	/** O rodapé, embaixo da mesa ou na coluna da direita: as ações. */
 	children: ReactNode;
 }) {
@@ -98,6 +102,11 @@ export function Mesa({
 				<div className={cn("absolute left-0", noTopo)}>{historico}</div>
 			)}
 			{canto && <div className={cn("absolute right-0", noTopo)}>{canto}</div>}
+			<FichasAoPote
+				rodada={`${mesa.partida}.${mesa.rodada}`}
+				assentos={assentos}
+				esperar={coberta}
+			/>
 		</div>
 	);
 }
