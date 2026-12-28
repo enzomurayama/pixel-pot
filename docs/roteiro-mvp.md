@@ -1085,7 +1085,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - com dois aparelhos, cada som toca no evento certo e só nos celulares certos;
   - o botão desliga o som e lembra a escolha depois de recarregar;
   - no iPhone, o som toca depois do primeiro toque.
-- **Status:** em andamento
+- **Status:** concluída ([PR #59](https://github.com/enzomurayama/pixel-pot/pull/59); conferência do dono pendente: ouvir os sons em dois celulares e, no iPhone, depois do primeiro toque; conferir o botão e o espaço dele)
 
 ### E-45 · Wake Lock
 
