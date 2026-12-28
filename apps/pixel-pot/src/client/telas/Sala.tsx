@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { conectarSala } from "../sala/conexao.ts";
 import { podeEnviar, telaDaSala } from "../sala/estado.ts";
 import { useSala } from "../sala/loja.ts";
+import { useTelaAcesa } from "../sala/telaAcesa.ts";
 import { prepararSons } from "../som/tocar.ts";
 import {
 	Conectando,
@@ -17,13 +18,18 @@ export function Sala({ idSala }: { idSala: string }) {
 	useEffect(prepararSons, []);
 	useEffect(() => conectarSala(idSala), [idSala]);
 	const estado = useSala();
+	const tela = telaDaSala(estado);
+	// Do lobby ao fim (seção 10): uma sala que não existe não segura a tela.
+	useTelaAcesa(
+		tela === "lobby" || tela === "partida" || tela === "partida-em-andamento",
+	);
 
 	// Até o efeito rodar, o store ainda é o da sala anterior.
 	if (estado.idSala !== idSala) {
 		return <Conectando />;
 	}
 	const reconectando = estado.conexao === "reconectando";
-	switch (telaDaSala(estado)) {
+	switch (tela) {
 		case "versao-incompativel":
 			return <VersaoIncompativel />;
 		case "indisponivel":
