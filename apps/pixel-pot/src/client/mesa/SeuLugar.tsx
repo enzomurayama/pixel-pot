@@ -21,13 +21,14 @@ export function SeuLugar({
 	/** Uma votação pausa a vez, se for a sua (INA-02). */
 	pausada: boolean;
 }) {
-	const { apelido, cor, lider, saldo, aposta, situacao, vez } = eu;
+	const { id, apelido, cor, lider, saldo, aposta, situacao, vez } = eu;
 	const saiu = situacao === "SAIU";
 	const eliminado = situacao === "ELIMINADO";
 	const arte = cn("sombra", saiu && "opacity-60");
 	return (
 		<section
 			aria-label="Seu lugar"
+			data-assento={id}
 			className="cartao relative mx-auto mt-auto w-full max-w-xl leading-none"
 		>
 			<Moldura

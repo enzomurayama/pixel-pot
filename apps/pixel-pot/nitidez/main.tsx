@@ -12,6 +12,7 @@ import { Moldura } from "../src/client/pecas/Moldura.tsx";
 import { Pilha } from "../src/client/pecas/Pilha.tsx";
 import { manterPixelInteiro } from "../src/client/pecas/pixel.ts";
 import { fundoDeLadrilho, Sprite } from "../src/client/pecas/Sprite.tsx";
+import { SpriteAnimado } from "../src/client/pecas/SpriteAnimado.tsx";
 import "../src/client/tema.css";
 
 /*
@@ -109,6 +110,19 @@ function Mostruario() {
 						<Pilha cor={cor} quantas={(i % 7) + 1} className="sombra" />
 						<Pilha cor={cor} quantas={(i % 3) + 1} pequena className="sombra" />
 					</span>
+				))}
+			</Grupo>
+			<Grupo titulo="Animações">
+				<SpriteAnimado nome="moeda-girando" porQuadro={60} repetir />
+				<SpriteAnimado nome="explosao" porQuadro={60} repetir />
+				{CORES_FICHA.map((cor) => (
+					<SpriteAnimado
+						key={cor}
+						nome="ficha-girando"
+						cor={cor}
+						porQuadro={50}
+						repetir
+					/>
 				))}
 			</Grupo>
 			<Grupo titulo="Medalhões">

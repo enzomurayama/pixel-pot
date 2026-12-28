@@ -80,8 +80,15 @@ function encaixar(): void {
  */
 function observarTela(): ResizeObserver {
 	new MutationObserver((mudancas) => {
-		// O próprio encaixe escreve nas peças, e não pode pedir outro.
-		if (mudancas.some(({ target }) => !pecas.has(target as HTMLElement))) {
+		// O próprio encaixe escreve nas peças, e não pode pedir outro. Uma peça
+		// que se desloca anda em pixels inteiros, e o que ela leva segue encaixado.
+		if (
+			mudancas.some(
+				({ target, type }) =>
+					!pecas.has(target as HTMLElement) &&
+					!(type === "attributes" && (target as HTMLElement).dataset.movel),
+			)
+		) {
 			agendar();
 		}
 	}).observe(document.body, {

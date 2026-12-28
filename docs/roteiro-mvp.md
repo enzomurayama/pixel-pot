@@ -1057,7 +1057,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - num Android intermediário, sem engasgo visível numa rodada;
   - com "reduzir movimento" ligado no sistema, só fade;
   - só `transform` e `opacity` animados (conferido na revisão).
-- **Status:** em andamento
+- **Status:** concluída ([PR #57](https://github.com/enzomurayama/pixel-pot/pull/57); conferência do dono pendente: num Android intermediário, uma rodada sem engasgo visível, a opção de menos movimento e a arte da ficha, da moeda e da explosão)
 
 ### E-43 · Efeitos do jogo
 

@@ -12,3 +12,8 @@ export function useConsulta(consulta: string): boolean {
 	);
 	return useSyncExternalStore(assinar, () => matchMedia(consulta).matches);
 }
+
+/** O aparelho pede menos movimento: nada se desloca, só aparece e some. */
+export function useMovimentoReduzido(): boolean {
+	return useConsulta("(prefers-reduced-motion: reduce)");
+}

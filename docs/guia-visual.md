@@ -271,6 +271,16 @@ Proposta da E-34, conferida pelo dono em 25/12/2026.
 - **Quem cumpre:** o efeito de todos diz "Todos participam" ou quem fica de fora, e o refletido diz quem cumpre, na carta e no modal do líder.
 - **Seguro e bônus:** uma linha para cada pagamento, em ouro claro e na letra de legenda, no modal de declarar, no fim da rodada e no fim da partida.
 
+### Animações da mesa
+
+Proposta da E-42, a conferir pelo dono.
+
+- **Fichas ao pote:** quando alguém põe dinheiro no pote, uma ficha da cor dele sai girando do medalhão e vai até a moeda do pote, em meio segundo. No começo da rodada, saem as de todos, uma atrás da outra, depois do "Continuar" do aviso. Os números mudam na hora, sem esperar a ficha.
+- **Moeda do pote:** dá uma volta quando as fichas chegam, e fica parada no resto do tempo.
+- **Revelação:** as cartas dos efeitos a cumprir entram uma a uma, da esquerda, e uma explosão pequena passa por cima do ícone de cada uma.
+- **Movimento:** em pixels inteiros da arte, com uma mola que chega sem balançar. Só a posição e a opacidade mudam, e nada disso pega toques nem é lido pelo leitor de tela.
+- **Menos movimento:** com essa opção ligada no aparelho, nada se desloca nem gira: a ficha aparece parada no pote e some, e as cartas só aparecem.
+
 ### Histórico
 
 Proposta da E-35, conferida pelo dono em 25/12/2026.
