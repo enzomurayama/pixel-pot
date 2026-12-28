@@ -146,7 +146,7 @@ describe("PERS-05 os personalizados da sala", () => {
 					precoMultiplo: 1,
 					alvo: "TODOS" as const,
 					efeito: { tipo: "FISICO" as const },
-					icone: "dado" as const,
+					icone: "lixeira" as const,
 					cor: "azul" as const,
 				},
 			],

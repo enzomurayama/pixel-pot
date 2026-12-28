@@ -52,9 +52,12 @@ export function ControlesDoLider({
 				cor="cinza"
 				aria-label="Controles do líder"
 				onClick={() => setAberto({ tipo: "jogadores" })}
-				className={cn("flex min-w-11 items-center justify-center", className)}
+				className={cn(
+					"botao-icone flex min-w-11 items-center justify-center",
+					className,
+				)}
 			>
-				<Sprite nome="chave-lider" caixa={10} className="sombra" />
+				<Sprite nome="chave-lider-grande" className="sombra" />
 			</Botao>
 			{aberto !== null && aberto.tipo !== "pedido" && (
 				<Dialogo titulo="Controles do líder" aoFechar={fechar}>

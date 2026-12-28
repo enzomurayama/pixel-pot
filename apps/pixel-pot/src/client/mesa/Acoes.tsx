@@ -76,7 +76,7 @@ export function Acoes({
 								travada && "flex items-center justify-center gap-1",
 							)}
 						>
-							{travada && <Sprite nome="cadeado" caixa={10} />}
+							{travada && <Sprite nome="cadeado-pequeno" caixa={10} />}
 							{rotulo}
 							{travada && <span className="sr-only"> (bloqueado)</span>}
 						</Botao>

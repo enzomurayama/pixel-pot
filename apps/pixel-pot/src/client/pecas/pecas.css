@@ -49,6 +49,11 @@
 			var(--sombra, transparent);
 	}
 
+	/* Só com um ícone de 16 pixels: a folga menor não o deixa cobrir a mesa. */
+	.botao-icone {
+		padding: calc(var(--u) * 2);
+	}
+
 	.botao-azul {
 		--b-luz: var(--color-azul-claro);
 		--b-base: var(--color-azul);

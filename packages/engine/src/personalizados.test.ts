@@ -383,7 +383,7 @@ describe("PERS-10 e PERS-11 o visual", () => {
 	it("o registro diz que é personalizado, com o ícone e a cor do líder", () => {
 		expect(registroDoPersonalizado(FINANCEIRO)).toMatchObject({
 			origem: "personalizado",
-			icone: "trevo",
+			icone: "trofeu",
 			cor: "verde",
 		});
 		expect(CATALOGO.every(({ origem }) => origem === "padrao")).toBe(true);

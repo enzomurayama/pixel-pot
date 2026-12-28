@@ -16,8 +16,6 @@ export type EntradaSprite = {
 	quadros?: number;
 	/** Desenhado com as cores-chave, trocadas no build. */
 	recolorido?: Recolorido;
-	/** Só para a arte que o dono já aprovou com mais que as 8 do guia visual. */
-	maximoDeCores?: number;
 };
 
 export type EntradaMoldura = {
@@ -38,17 +36,16 @@ export type Catalogo = {
 
 export const catalogo = {
 	sprites: {
-		// Aprovada na E-06 com 10 cores, e a pequena com 9.
-		"bolsa-saldo": { maximoDeCores: 10 },
-		"bolsa-saldo-pequena": { maximoDeCores: 9 },
+		"bolsa-saldo": {},
+		"bolsa-saldo-pequena": {},
 		moeda: {},
 		"chave-lider": {},
+		"chave-lider-grande": {},
 		porta: {},
 		recibo: {},
 		"sem-sinal": {},
 		ampulheta: {},
-		// Um por aprimoramento do catálogo (pecas/aprimoramentos.ts), provisórios
-		// até a E-41; o espelho e o giro vêm do protótipo visual.
+		// Um por aprimoramento do catálogo (pecas/aprimoramentos.ts).
 		"pote-gordo": {},
 		seguro: {},
 		cadeado: {},
@@ -62,17 +59,19 @@ export const catalogo = {
 		"carta-aberta": {},
 		"passa-uma": {},
 		"descarte-e-compra": {},
-		// Os genéricos dos personalizados (PERS-11), também provisórios.
-		"generico-raio": { recolorido: "icone" },
-		"generico-escudo": { recolorido: "icone" },
+		// O aumento bloqueado, no peso dos ícones da mesa.
+		"cadeado-pequeno": {},
+		// Os genéricos dos personalizados (PERS-11).
+		"generico-pocao": { recolorido: "icone" },
+		"generico-bola-de-cristal": { recolorido: "icone" },
 		"generico-caveira": { recolorido: "icone" },
-		"generico-trevo": { recolorido: "icone" },
-		"generico-olho": { recolorido: "icone" },
+		"generico-aviao-de-papel": { recolorido: "icone" },
+		"generico-relogio": { recolorido: "icone" },
 		"generico-coracao": { recolorido: "icone" },
+		"generico-trofeu": { recolorido: "icone" },
+		"generico-lixeira": { recolorido: "icone" },
 		"generico-estrela": { recolorido: "icone" },
-		"generico-bomba": { recolorido: "icone" },
-		"generico-dado": { recolorido: "icone" },
-		"generico-fogo": { recolorido: "icone" },
+		"generico-pato": { recolorido: "icone" },
 		"seta-vez": {},
 		"seta-vez-pequena": {},
 		aposta: { recolorido: "jogador" },
@@ -98,8 +97,9 @@ export const catalogo = {
 		"placa-vermelha": { fatia: 2, aneis: 2 },
 		"placa-cinza": { fatia: 2, aneis: 2 },
 		carta: { fatia: 2, aneis: 2 },
-		// A dos personalizados (PERS-10), provisória até a E-41.
-		"carta-personalizada": { fatia: 3, aneis: 2 },
+		// As dos aprimoramentos: oficiais e personalizados (PERS-10).
+		"carta-oficial": { fatia: 6, aneis: 2 },
+		"carta-personalizada": { fatia: 6, aneis: 2 },
 	},
 	ladrilhos: {
 		tapete: {},

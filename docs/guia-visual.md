@@ -88,7 +88,7 @@ A VIS-02 pede uma só fonte. A sugestão é testar primeiro a Pixelify Sans, em 
 
 ## 4. Grade e escala
 
-- **Sprites e ícones:** grade de 16×16 px (VIS-04). Fichas, ícones de ação e de aprimoramento cabem num bloco; os assentos e retratos podem usar 2×2 blocos (32×32), nunca tamanhos quebrados. No protótipo, os ícones ocupam 10×10, centrados no bloco, todos com o mesmo peso ao lado do número; os de saldo e aposta dos outros jogadores, 8×8. O medalhão tem 20×20 (o seu e o do lobby) ou 16×16 (os outros, na mesa).
+- **Sprites e ícones:** grade de 16×16 px (VIS-04). Fichas, ícones de ação e de aprimoramento cabem num bloco; os assentos e retratos podem usar 2×2 blocos (32×32), nunca tamanhos quebrados. Os ícones de aprimoramento e os dos botões que só têm um ícone enchem o bloco: 14×14, mais o contorno (E-41). Os que ficam ao lado de um texto ou de um número ocupam 10×10, centrados no bloco, todos com o mesmo peso; os de saldo e aposta dos outros jogadores, 8×8. O medalhão tem 20×20 (o seu e o do lobby) ou 16×16 (os outros, na mesa).
 - **Escala:** só por números inteiros, com `image-rendering: pixelated` (VIS-02). Numa mesma tela, toda a arte usa o mesmo tamanho de pixel (`--u`): nada de misturar pixels de tamanhos diferentes (mixels). Em telas maiores, o pixel cresce (o alvo é 2 px no celular, 3 no tablet e 4 no notebook), e o tamanho real é sempre um número inteiro de pixels do aparelho: numa tela de densidade 2,625, o pixel da arte tem 5 pixels do aparelho (1,905 px CSS), não 5,25. A conta e o encaixe na grade do aparelho estão na E-47 do roteiro e no [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md).
 - **Maior é desenhado maior:** nenhum sprite é ampliado sozinho para parecer maior (`transform: scale`, `zoom`, largura em porcentagem). Um medalhão de 20×20 é outro desenho, não o de 16×16 ampliado.
 - **Formato:** cada sprite é um PNG na paleta, desenhado num editor (Aseprite recomendado; Piskel e LibreSprite servem), com transparência só de 0 ou de 100%. O que muda de cor por jogador é desenhado uma vez com cores-chave, trocadas no build pela rampa de cada cor de ficha. O contrato completo está na E-47.
@@ -120,14 +120,15 @@ O protótipo testa a mesa com 3, 6, 8 e 10 jogadores, com apelidos curtos e de 1
 
 Valem para toda a arte: sprites, ícones, efeitos e telas.
 
-- **Contorno:** de 1 pixel, no `contorno` (`#141013`, um quase preto quente, nunca o preto puro), em volta de tudo o que tem forma, como no protótipo aprovado; o contorno some do lado da luz quando isso deixar a forma mais clara. Linhas internas só onde a leitura pede. Sem antisserrilhado manual em sprites de 16×16.
+- **Contorno:** de 1 pixel, no `contorno` (`#141013`, um quase preto quente, nunca o preto puro), em volta de tudo o que tem forma, como no protótipo aprovado. Nos ícones, ele é quase preto só embaixo; em cima e dos lados, usa o tom mais escuro do próprio material (E-41). Linhas internas só onde a leitura pede. Sem antisserrilhado manual em sprites de 16×16.
 - **Luz:** uma fonte só, de cima e da esquerda, em todo o jogo. A sombra fica embaixo e à direita, inclusive no chanfro de botões e painéis.
-- **Sombreamento:** cada material usa uma rampa de 3 tons da paleta (sombra, base e luz), mais um brilho opcional. As sombras puxam para o frio e as luzes para o quente (variação de matiz). Nada de sombra "almofada", que escurece todas as bordas por igual.
+- **Sombreamento:** cada material usa uma rampa de 3 tons da paleta (sombra, base e luz), mais um brilho opcional. As sombras puxam para o frio e as luzes para o quente (variação de matiz). Nada de sombra "almofada", que escurece todas as bordas por igual. Um ícone que enche o bloco é a exceção (E-41): o material principal tem de 5 a 8 tons, em faixas que descem da luz para a sombra, com um brilho branco de 2 ou 3 pixels.
 - **Dithering:** só em áreas grandes, como a textura do feltro e o fundo de um efeito, com o xadrez de 50% entre duas cores vizinhas da rampa. Nunca em sprites de 16×16, em ícones, em texto ou em componentes da interface.
+- **Um objeto só:** um ícone é um objeto grande e de silhueta clara, com um detalhe só, e não uma cena com várias peças. O de um aprimoramento mostra o que o efeito faz (dono, 27/12/2026).
 - **Densidade:** cada objeto é desenhado na grade dele (seção 4) e não é girado em ângulos livres nem redimensionado fora dos inteiros. Um giro é feito com quadros desenhados; os deslocamentos com o Motion andam só por `transform` e `opacity` (VIS-02).
-- **Paleta nos ícones:** de 2 a 4 cores mais o contorno, com o mesmo significado em todo o app: dourado para dinheiro (saldo, aposta, pote), `perigo` para perdas (eliminação, votação), verde para a mesa e o que é neutro. Exceção, pedida pelo dono em 24/12/2026: a placa "sua vez" é vermelha, com a seta de ouro e o texto marfim; a seta e as palavras dizem que é a vez, não uma perda.
+- **Paleta nos ícones:** as cores têm o mesmo significado em todo o app: dourado para dinheiro (saldo, aposta, pote), `perigo` para perdas (eliminação, votação), verde para a mesa e o que é neutro. Exceção, pedida pelo dono em 24/12/2026: a placa "sua vez" é vermelha, com a seta de ouro e o texto marfim; a seta e as palavras dizem que é a vez, não uma perda.
 - **Sombra projetada:** o tom escuro da superfície embaixo (`--sombra`), 1 pixel da arte para baixo e para a direita (2 nos painéis). Exceção: as placas que ficam metade no feltro e metade no couro do seu cartão projetam o contorno a 55%, que escurece o que está embaixo em vez de pintar o verde do feltro sobre o couro.
-- **Paleta nos sprites:** as rampas da paleta escolhida, sem cores novas; um sprite usa no máximo 8 cores.
+- **Paleta nos sprites:** as rampas da paleta escolhida, sem cores novas; um sprite usa no máximo 16 cores, e uma moldura ou um ladrilho, 8, sem contar o contorno (dono, 27/12/2026; antes eram 8 para todos).
 - **Paleta nos efeitos:** as cores mais claras e saturadas da paleta, de 4 a 8 quadros (VIS-03); partículas de 1 ou 2 pixels da arte.
 - **Paleta nas telas:** só os tokens do `tema.css` (VIS-04). Uma cor nova é antes acrescentada ao tema, e só pode vir da paleta. As únicas exceções são o brilho do tapete e o risco do eliminado (seção 2).
 - **Cores fixas:** o modo escuro e a economia de energia do aparelho não mudam as cores do jogo (decisão do dono, 24/12/2026). O jogo já é escuro e diz isso ao navegador: `<meta name="color-scheme" content="only dark">` e `color-scheme: only dark` no `:root`, mais `<meta name="darkreader-lock">` para a extensão Dark Reader. O Chrome e a WebView do Android respeitam; o Samsung Internet com "Modo escuro forçado" ainda pode escurecer a página, e não há saída garantida do lado do site.
@@ -215,7 +216,7 @@ Proposta da E-27, conferida pelo dono em 25/12/2026.
 - **Logo:** por enquanto, só o texto "Pixel Pot" na Jersey 10, sem a pilha do pote.
 - **Apelido:** até 12 caracteres (SALA-02).
 - **Painéis:** as mesmas peças da mesa (mogno, filete de ouro e feltro), com o título numa placa de ouro pequena.
-- **Cartas de aprimoramento:** papel claro e neutro (`papel`), com o ícone do aprimoramento ao lado do nome e o preço como "2,5x = 25" (PERS-12). Cada item do catálogo ganha um ícone próprio no Acabamento (E-41 a E-43); os personalizados usam os ícones genéricos da PERS-11, que nunca repetem um ícone com significado no jogo: a chave e a moeda deram lugar ao trevo e ao dado (decisão do dono).
+- **Cartas de aprimoramento:** papel claro e neutro (`papel`), com o ícone do aprimoramento ao lado do nome e o preço como "2,5x = 25" (PERS-12). Cada item do catálogo tem um ícone próprio; os personalizados usam os ícones genéricos da PERS-11, que nunca repetem um ícone com significado no jogo, como a chave e a moeda (decisão do dono).
 
 ### Catálogo da sala
 
@@ -226,7 +227,7 @@ Proposta da E-29, conferida pelo dono em 25/12/2026.
 - **Carta:** o ícone e o nome em cima, a descrição no meio e o preço embaixo, à esquerda. À direita dele fica o que dá para fazer com a carta.
 - **Ligado e desligado:** um botão com a palavra, verde ou cinza, nunca só a cor. Para quem não é líder, uma placa de ouro ou cinza. O ícone de um desligado fica a 50%, e o texto continua legível.
 - **Todos de uma vez:** o botão azul no alto da lista. Nada vale até o "Salvar".
-- **Ícones provisórios:** um por aprimoramento, até a E-41. O espelho e o giro vêm do protótipo; os outros são desta etapa: a taça (Pote gordo), o guarda-chuva (Seguro), o cadeado, o cadeado vermelho com corrente (Cadeado geral), o escudo, a bomba (Sabotagem), os dois balões (Voz dupla), as duas cartas (Rodada de compra), a carta virada (Carta aberta), a carta com a seta (Passa uma) e a troca (Descarte e compra).
+- **Ícones:** um por aprimoramento, aprovados pelo dono em 27/12/2026 (E-41): o caldeirão de moedas (Pote gordo), o porquinho (Seguro), o cadeado de ouro, o cadeado de ferro (Cadeado geral), o escudo, a bomba (Sabotagem), o espelho de mão, o peso com o "2" (Voz dupla) e o tornado (Gira a mesa). Os quatro que mexem com cartas são uma carta em cima do maço, cada uma de uma cor, com a borda em tons mais claros da mesma cor e um símbolo de ouro no centro, sem encostar na borda: "+2" (Rodada de compra), o olho (Carta aberta), a seta (Passa uma) e as duas setas (Descarte e compra).
 - **Começar o jogo:** o modal lista o ícone, o nome e a descrição dos ligados, sem o preço. Só a lista rola (APR-19, pedido do dono em 26/12/2026).
 
 ### Manual do jogo
@@ -241,8 +242,8 @@ Proposta da E-53, a conferir pelo dono.
 
 Proposta da E-38, a conferir pelo dono.
 
-- **Moldura:** a carta de um personalizado é creme (`marfim`), com o aro em `couro-claro` e um rebite escuro em cada canto; a dos oficiais continua de papel frio (`papel`). Vale na lista da sala, na loja e na revelação.
-- **Ícones genéricos:** raio, escudo com uma cruz, caveira, trevo, olho, coração, estrela, bomba, dado e fogo, em blocos de 16×16 com o desenho de 10×10, provisórios até a E-41. A cor escolhida pinta só o ícone, com os 4 tons da cor de ficha (PERS-11).
+- **Moldura:** a carta de um personalizado é creme (`marfim`), com cantos de couro e um rebite claro em cada um; a dos oficiais é de papel frio (`papel`), com cantos de ouro (E-41). Vale na lista da sala, na loja e na revelação.
+- **Ícones genéricos:** poção, bola de cristal, caveira, avião de papel, relógio, coração, troféu, lixeira, estrela e pato, aprovados pelo dono em 27/12/2026 (E-41). A cor escolhida pinta só o ícone, com os 4 tons da cor de ficha (PERS-11); o que é de outro material, como o vidro da poção e a base da bola de cristal, não muda.
 - **Lista da sala:** os personalizados vêm depois dos oficiais, com "Editar" azul e "Excluir" vermelho embaixo do botão de ligar. "Criar", de ouro, fica no alto, ao lado do "Desligar todos", e apaga com 20 criados. Criar, editar e excluir valem na hora; ligar e desligar continuam à espera do "Salvar".
 - **Formulário:** uma coluna no celular em pé e duas nas outras telas. O modal inteiro rola, com os botões no fim, para o campo em uso ficar à vista com o teclado aberto. As escolhas (tipo, alvo, ícone e cor) são um grupo de teclas à vista, com a escolhida em marfim e aro de ouro; o efeito financeiro é uma lista do aparelho; o percentual e o preço têm as teclas de menos e de mais. No fim, "Como fica" mostra a carta pronta, também com a descrição que o app escreve para o financeiro.
 - **Erros:** embaixo do campo, em ouro claro. O que só falta preencher não é erro: o "Criar" fica apagado.

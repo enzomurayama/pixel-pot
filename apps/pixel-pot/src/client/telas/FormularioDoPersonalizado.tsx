@@ -44,16 +44,16 @@ const { nome: MAXIMO_NOME, descricao: MAXIMO_DESCRICAO } =
 	LIMITES_DO_PERSONALIZADO;
 
 const NOMES_DOS_ICONES: Record<IconeGenerico, string> = {
-	raio: "Raio",
-	escudo: "Escudo",
+	pocao: "Poção",
+	"bola-de-cristal": "Bola de cristal",
 	caveira: "Caveira",
-	trevo: "Trevo",
-	olho: "Olho",
+	"aviao-de-papel": "Avião de papel",
+	relogio: "Relógio",
 	coracao: "Coração",
+	trofeu: "Troféu",
+	lixeira: "Lixeira",
 	estrela: "Estrela",
-	bomba: "Bomba",
-	dado: "Dado",
-	fogo: "Fogo",
+	pato: "Pato",
 };
 
 const NOMES_DAS_CORES: Record<CorFicha, string> = {
@@ -254,11 +254,7 @@ export function FormularioDoPersonalizado({
 							nomes={NOMES_DOS_ICONES}
 						>
 							{(icone) => (
-								<Sprite
-									nome={spriteDoGenerico(icone)}
-									cor={campos.cor}
-									caixa={10}
-								/>
+								<Sprite nome={spriteDoGenerico(icone)} cor={campos.cor} />
 							)}
 						</Escolha>
 						<Escolha
@@ -271,11 +267,7 @@ export function FormularioDoPersonalizado({
 							nomes={NOMES_DAS_CORES}
 						>
 							{(cor) => (
-								<Sprite
-									nome={spriteDoGenerico(campos.icone)}
-									cor={cor}
-									caixa={10}
-								/>
+								<Sprite nome={spriteDoGenerico(campos.icone)} cor={cor} />
 							)}
 						</Escolha>
 						<section aria-label="Como fica" className="flex flex-col gap-1">

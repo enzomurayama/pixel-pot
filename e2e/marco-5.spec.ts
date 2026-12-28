@@ -89,7 +89,7 @@ test("PERS-02: o líder cria um físico e um financeiro, edita um, exclui um ter
 	await expect(botao).toBeDisabled();
 	await fisico.getByLabel("Nome").fill("Mão trocada");
 	await marcar(fisico, "Quem o efeito atinge", "Todos");
-	await marcar(fisico, "Ícone", "Dado");
+	await marcar(fisico, "Ícone", "Lixeira");
 	await marcar(fisico, "Cor do ícone", "Azul");
 	await semRolagemLateral(enzo);
 	await salvar(fisico, "Criar");

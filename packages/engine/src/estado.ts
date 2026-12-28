@@ -3,7 +3,7 @@ import { CONFIGURACAO_PADRAO, esquemaConfiguracao } from "./configuracao.ts";
 import { esquemaCorFicha } from "./cores.ts";
 
 /** Sobe a cada mudança no formato do Estado, ou nas tabelas da sala (ARQ-12). */
-export const VERSAO_ESQUEMA = 16;
+export const VERSAO_ESQUEMA = 17;
 
 /** O estado inteiro é regravado a cada comando: o histórico tem um limite (ARQ-04). */
 export const RODADAS_NO_HISTORICO = 20;

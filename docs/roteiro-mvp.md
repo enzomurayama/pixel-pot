@@ -514,7 +514,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
   1. **Contrato do PNG.** O gerador valida cada arquivo e quebra o build, dizendo o arquivo e o pixel, se algo falhar:
      - Um PNG por sprite em `apps/pixel-pot/src/client/arte/`, com nome em kebab-case em português (`bolsa-saldo.png`, `ficha-lado.png`). Uma animação é uma tira horizontal de quadros do mesmo tamanho. Os arquivos do editor (`.aseprite`, `.piskel`), quando houver, ficam em `arte/fontes/` e não entram no build. O editor é livre (Aseprite recomendado; Piskel e LibreSprite servem): o contrato é o PNG.
      - A tela do sprite é um bloco da grade, de 16×16 ou de 32×32 (2×2 blocos, guia visual, seção 4). O desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual (os ícones de 10×10 e de 8×8 ficam centrados num bloco de 16×16, como no protótipo). As únicas exceções, declaradas no manifesto, são as fatias de moldura e as tiras de animação.
-     - Só as cores do `tema.css` (a AAP-64 e as exceções aceitas pelo dono, guia visual, seção 2), mais as cores-chave. Transparência só de 0 ou de 100%, porque a semitransparência borra a borda na ampliação. No máximo 8 cores por sprite, sem contar o contorno (guia visual, seção 6).
+     - Só as cores do `tema.css` (a AAP-64 e as exceções aceitas pelo dono, guia visual, seção 2), mais as cores-chave. Transparência só de 0 ou de 100%, porque a semitransparência borra a borda na ampliação. No máximo 8 cores por sprite, sem contar o contorno (guia visual, seção 6); desde a E-41, 16.
      - Os pixels são lidos crus, ignorando o perfil de cor (os chunks `iCCP`, `gAMA` e `sRGB`), e a saída sai sem esses chunks, para nenhum navegador "corrigir" as cores.
   2. **Cores-chave e variações:**
      - Os sprites que mudam por jogador (a ficha de cima e a de lado, os medalhões de 16×16 e de 20×20 e o ícone da aposta) usam uma rampa-chave de 4 cores (profundo, sombra, base e claro) e uma cor-chave para as listras, todas fora da AAP-64 (magentas puros), que nunca aparecem na tela.
@@ -1028,12 +1028,12 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Branch:** `feat/art-icons`
 - **Depende de:** E-39, E-38, E-47
 - **Regras:** VIS-01, VIS-02, VIS-04, PERS-10, PERS-11
-- **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (raio, escudo, caveira, trevo, olho, coração, estrela, bomba, dado, fogo; sem a chave do líder nem a moeda do pote), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
+- **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (poção, bola de cristal, caveira, avião de papel, relógio, coração, troféu, lixeira, estrela, pato, escolhidos pelo dono em 27/12/2026; sem a chave do líder nem a moeda do pote), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
 - **Fora:** sprites animados (E-42); ícone do app (E-45).
 - **Pronto quando:**
   - o catálogo, a fase de compras e o formulário do personalizado mostram os ícones finais em escala inteira, sem borrar;
   - `grep` não acha ícone provisório.
-- **Status:** em andamento
+- **Status:** concluída ([PR #54](https://github.com/enzomurayama/pixel-pot/pull/54); conferência do dono pendente: num Android e num iPhone, os ícones e as duas molduras)
 
 ### E-42 · Animações da mesa
 

@@ -68,16 +68,16 @@ export const ALVOS_DO_EFEITO: Record<Efeito["tipo"], readonly AlvoDoEfeito[]> =
 
 /** Os ícones que o líder pode dar a um personalizado (PERS-11). */
 export const ICONES_GENERICOS = [
-	"raio",
-	"escudo",
+	"pocao",
+	"bola-de-cristal",
 	"caveira",
-	"trevo",
-	"olho",
+	"aviao-de-papel",
+	"relogio",
 	"coracao",
+	"trofeu",
+	"lixeira",
 	"estrela",
-	"bomba",
-	"dado",
-	"fogo",
+	"pato",
 ] as const;
 
 export type IconeGenerico = (typeof ICONES_GENERICOS)[number];

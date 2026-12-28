@@ -67,7 +67,7 @@ export function AumentoBloqueado({ aoFechar }: { aoFechar: () => void }) {
 	return (
 		<Dialogo titulo="Aumento bloqueado" aoFechar={aoFechar}>
 			<div className="flex flex-col items-center gap-3 text-balance text-center">
-				<Sprite nome="cadeado" caixa={10} className="sombra" />
+				<Sprite nome="cadeado" className="sombra" />
 				<p>
 					Um aprimoramento atingiu você: nesta rodada, você só pode passar,
 					cobrir ou sair.

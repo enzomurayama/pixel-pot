@@ -58,7 +58,7 @@ export function personalizadoDe(numero: number, id: string): Personalizado {
 		nome: `Nome ${id}`,
 		precoMultiplo: 0.5 + (numero % 4) / 2,
 		alvo: alvos[numero % alvos.length] ?? "COMPRADOR",
-		icone: ICONES_GENERICOS[numero % ICONES_GENERICOS.length] ?? "raio",
+		icone: ICONES_GENERICOS[numero % ICONES_GENERICOS.length] ?? "pocao",
 		cor: CORES_FICHA[numero % CORES_FICHA.length] ?? "azul",
 	} as const;
 	const cincos = Math.floor(numero / TIPOS.length);

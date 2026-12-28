@@ -44,11 +44,13 @@ function PortaOuChave({ visao, bloqueado, className }: Props) {
 				cor={livre ? "azul" : "cinza"}
 				aria-label={livre ? "Assumir a liderança" : "Sair da sala"}
 				onClick={livre ? () => setAberto("lideranca") : sair}
-				className={cn("flex min-w-11 items-center justify-center", className)}
+				className={cn(
+					"botao-icone flex min-w-11 items-center justify-center",
+					className,
+				)}
 			>
 				<Sprite
-					nome={livre ? "chave-lider" : "porta"}
-					caixa={10}
+					nome={livre ? "chave-lider-grande" : "porta"}
 					className="sombra"
 				/>
 			</Botao>

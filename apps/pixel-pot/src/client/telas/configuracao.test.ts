@@ -16,7 +16,7 @@ const TROCA: Personalizado = {
 	precoMultiplo: 1,
 	alvo: "TODOS",
 	efeito: { tipo: "FISICO" },
-	icone: "dado",
+	icone: "lixeira",
 	cor: "azul",
 };
 
@@ -120,7 +120,7 @@ describe("SALA-15 formulário da configuração", () => {
 			{ nome: "Troca dupla" },
 			{ descricao: "Outra coisa." },
 			{ precoMultiplo: 2 },
-			{ icone: "raio" as const },
+			{ icone: "pocao" as const },
 		]) {
 			expect(
 				mesmaConfiguracao(

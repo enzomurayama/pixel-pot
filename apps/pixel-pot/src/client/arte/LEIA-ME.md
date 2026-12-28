@@ -7,7 +7,7 @@ Cada desenho é um PNG nesta pasta, com uma entrada no [catálogo](catalogo.ts).
 - **Editor:** qualquer um que exporte PNG. Os arquivos dele (`.aseprite`, `.piskel`) ficam em `fontes/`.
 - **Nome:** em português, em kebab-case: `bolsa-saldo.png`.
 - **Tamanho:** um bloco de 16×16 ou de 32×32, com o desenho dentro e o resto transparente. Uma animação é uma tira horizontal de quadros, com `quadros` no catálogo.
-- **Cores:** só as dos blocos `@theme static` do [tema.css](../tema.css), no máximo 8 por desenho, sem contar o contorno.
+- **Cores:** só as dos blocos `@theme static` do [tema.css](../tema.css), no máximo 16 por sprite e 8 por moldura ou ladrilho, sem contar o contorno.
 - **Transparência:** só total ou nenhuma.
 
 ## O que muda com o jogador

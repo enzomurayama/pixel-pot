@@ -41,10 +41,13 @@ export function BotaoDoHistorico({
 			<Botao
 				cor="cinza"
 				aria-label="Histórico"
-				className={cn("flex min-w-11 items-center justify-center", className)}
+				className={cn(
+					"botao-icone flex min-w-11 items-center justify-center",
+					className,
+				)}
 				onClick={() => setAberta(true)}
 			>
-				<Sprite nome="recibo" caixa={10} className="sombra" />
+				<Sprite nome="recibo" className="sombra" />
 			</Botao>
 			{aberta && (
 				<Gaveta
