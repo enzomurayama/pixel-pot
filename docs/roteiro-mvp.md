@@ -1101,4 +1101,4 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Fora:** vibração em "sua vez" (depois do MVP).
 - **Pronto quando:**
   - no Android e no iPhone, a tela não apaga em 5 min com a sala aberta.
-- **Status:** pendente
+- **Status:** em andamento
