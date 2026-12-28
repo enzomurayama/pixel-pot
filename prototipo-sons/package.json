@@ -1,0 +1,11 @@
+{
+	"name": "pixel-pot-prototipo-sons",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"gerar": "node gerar.mjs"
+	},
+	"dependencies": {
+		"jsfxr": "1.4.1"
+	}
+}

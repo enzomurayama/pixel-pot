@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Pot: escolha dos sons</title>
+<style>
+body { margin: 0 auto; max-width: 40rem; padding: 1rem; background: #24523b; color: #fef3c0; font: 1rem/1.4 system-ui, sans-serif; }
+h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+section { margin: 1rem 0; padding: .75rem; background: #143464; border-radius: .25rem; }
+h2 { font-size: 1.1rem; margin: 0; }
+section p { margin: 0 0 .5rem; color: #e4d2aa; font-size: .9rem; }
+.candidato { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
+button { min-height: 2.75rem; padding: 0 .9rem; border: 0; border-radius: .25rem; background: #f9a31b; color: #141013; font: inherit; cursor: pointer; }
+label { display: flex; flex: 1; gap: .5rem; align-items: center; min-height: 2.75rem; }
+input { width: 1.25rem; height: 1.25rem; }
+#lista { width: 100%; box-sizing: border-box; min-height: 14rem; margin-top: .5rem; font: .9rem monospace; }
+</style>
+<h1>Pixel Pot: escolha dos sons</h1>
+<p>Toque para ouvir e marque um de cada. O que já vem marcado é o provisório, que o app usa até a escolha. No fim, copie a lista.</p>
+<main></main>
+<button id="copiar">Copiar a lista</button>
+<textarea id="lista" readonly aria-label="Os escolhidos"></textarea>
+<script>
+/* DADOS */
+const QUANDO = {
+	aposta: "Você cobre ou aumenta", passar: "Você passa", sair: "Você sai da rodada", "sua-vez": "Chegou a sua vez",
+	compra: "Você compra um aprimoramento", revelacao: "As compras são reveladas", efeito: "Há efeitos a cumprir com as cartas",
+	votacao: "Uma votação abre", "prazo-acabando": "O seu tempo está no fim", "vitoria-rodada": "A rodada acaba",
+	eliminacao: "Alguém é eliminado", "vitoria-partida": "A partida acaba", erro: "O app recusa o que você fez",
+};
+const CHAVE = "pixel-pot:sons-escolhidos";
+let guardadas = {};
+try { guardadas = JSON.parse(localStorage.getItem(CHAVE)) ?? {}; } catch {}
+const escolhas = {};
+let tocando = null;
+const mostrar = () => {
+	document.querySelector("#lista").value = Object.entries(escolhas).map(([nome, i]) => `${nome}: ${i + 1} (${DADOS[nome][i].descricao})`).join("\n");
+	try { localStorage.setItem(CHAVE, JSON.stringify(escolhas)); } catch {}
+};
+for (const [nome, lista] of Object.entries(DADOS)) {
+	escolhas[nome] = lista[guardadas[nome]] ? guardadas[nome] : lista.findIndex(({ provisorio }) => provisorio);
+	const bloco = document.createElement("section");
+	bloco.innerHTML = `<h2>${nome}</h2><p>${QUANDO[nome]}</p>`;
+	lista.forEach(({ descricao, wav }, i) => {
+		const linha = document.createElement("div");
+		linha.className = "candidato";
+		linha.innerHTML = `<button aria-label="Ouvir ${nome} ${i + 1}">▶ ${i + 1}</button><label><input type="radio" name="${nome}" ${i === escolhas[nome] ? "checked" : ""}>${descricao}</label>`;
+		const som = new Audio(`data:audio/wav;base64,${wav}`);
+		linha.querySelector("button").onclick = () => { tocando?.pause(); tocando = som; som.currentTime = 0; som.play(); };
+		linha.querySelector("input").onchange = () => { escolhas[nome] = i; mostrar(); };
+		bloco.append(linha);
+	});
+	document.querySelector("main").append(bloco);
+}
+mostrar();
+document.querySelector("#copiar").onclick = async () => {
+	const lista = document.querySelector("#lista");
+	try { await navigator.clipboard.writeText(lista.value); } catch { lista.select(); document.execCommand("copy"); }
+	document.querySelector("#copiar").textContent = "Copiada";
+};
+</script>
+</html>
