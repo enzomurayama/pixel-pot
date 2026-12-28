@@ -18,7 +18,7 @@ export function naGrade(distancia: number, u: number): number {
 }
 
 /** O pixel da arte agora, em px do CSS (pecas/pixel.ts). */
-function pixelDaArte(): number {
+export function pixelDaArte(): number {
 	const raiz = getComputedStyle(document.documentElement);
 	return Number.parseFloat(raiz.getPropertyValue("--u"));
 }

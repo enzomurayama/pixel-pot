@@ -11,6 +11,7 @@ import { Espera } from "../mesa/Espera.tsx";
 import { Mesa } from "../mesa/Mesa.tsx";
 import { AvisoDoBloqueio } from "../mesa/MinhaCompra.tsx";
 import { RodadaReal } from "../mesa/RodadaReal.tsx";
+import { useTremor } from "../mesa/tremor.ts";
 import { BotaoDaVotacao, VotacaoAberta } from "../mesa/Votacao.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Canto } from "./Canto.tsx";
@@ -27,6 +28,7 @@ type Props = {
 
 /** A partida: a mesa, até haver um vencedor, e depois o fim. */
 export function Partida(props: Props) {
+	useTremor(props.mesa);
 	return props.visao.fase === "FIM" ? (
 		<Fim {...props} />
 	) : (

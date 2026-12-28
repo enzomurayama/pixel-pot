@@ -115,6 +115,7 @@ function Mostruario() {
 			<Grupo titulo="Animações">
 				<SpriteAnimado nome="moeda-girando" porQuadro={60} repetir />
 				<SpriteAnimado nome="explosao" porQuadro={60} repetir />
+				<SpriteAnimado nome="faisca" porQuadro={110} repetir />
 				{CORES_FICHA.map((cor) => (
 					<SpriteAnimado
 						key={cor}

@@ -19,11 +19,13 @@ export function Fundo({
 		<main
 			className={cn(
 				"arte flex w-full flex-col bg-tapete text-corpo text-marfim leading-tight [--sombra:var(--color-tapete-sombra)]",
-				semRolagem ? "h-dvh overflow-hidden" : "min-h-dvh",
+				// O que treme (mesa/tremor.ts) não pode criar uma barra de rolagem.
+				semRolagem ? "h-dvh overflow-hidden" : "min-h-dvh overflow-clip",
 			)}
 			style={fundoDeLadrilho("tapete")}
 		>
 			<div
+				data-treme
 				className={cn(
 					"mx-auto flex w-full flex-1 flex-col gap-3 p-3",
 					semRolagem ? "min-h-0" : "max-w-5xl",
