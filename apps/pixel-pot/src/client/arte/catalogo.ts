@@ -89,6 +89,7 @@ export const catalogo = {
 		"ficha-girando": { recolorido: "jogador", quadros: 8 },
 		"moeda-girando": { quadros: 8 },
 		explosao: { quadros: 8 },
+		faisca: { quadros: 6 },
 		// Na ordem de LETRAS, em pecas/letras.ts.
 		letras: { recolorido: "letra", quadros: 49 },
 	},

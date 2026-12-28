@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { dinheiro } from "../dinheiro.ts";
 import { Moldura } from "../pecas/Moldura.tsx";
+import { Particulas } from "../pecas/Particulas.tsx";
 import { Pilhas } from "../pecas/Pilhas.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
 import { SpriteAnimado } from "../pecas/SpriteAnimado.tsx";
@@ -65,7 +66,10 @@ function ValorDoPote({ valor }: { valor: number }) {
 	);
 }
 
-/** A moeda dá uma volta quando as fichas chegam, e fica parada no resto. */
+/**
+ * A moeda dá uma volta e solta faíscas quando as fichas chegam, e fica parada
+ * no resto do tempo.
+ */
 function MoedaDoPote() {
 	const vezes = useChegadas((chegadas) => chegadas.vezes);
 	const [giradas, setGiradas] = useState(vezes);
@@ -74,11 +78,14 @@ function MoedaDoPote() {
 		<span data-pote className="sombra relative block">
 			<Sprite nome="moeda" caixa={10} className={girando ? "opacity-0" : ""} />
 			{girando && (
+				<Particulas key={`faíscas ${vezes}`} quantas={8} alcance={22} />
+			)}
+			{girando && (
 				<SpriteAnimado
 					key={vezes}
 					nome="moeda-girando"
 					caixa={10}
-					porQuadro={60}
+					porQuadro={80}
 					aoAcabar={() => setGiradas(vezes)}
 					className="absolute! top-0 left-0"
 				/>

@@ -5,7 +5,7 @@ import { useEncaixe } from "./encaixe.ts";
 import { type CorDeJogador, fundoDoQuadro, SOBRA, u } from "./Sprite.tsx";
 
 type Animacao =
-	| { nome: "moeda-girando" | "explosao"; cor?: never }
+	| { nome: "moeda-girando" | "explosao" | "faisca"; cor?: never }
 	| {
 			nome: Extract<SpriteRecolorido<"jogador">, "ficha-girando">;
 			cor: CorDeJogador;

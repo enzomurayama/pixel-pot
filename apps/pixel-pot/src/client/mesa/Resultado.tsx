@@ -7,6 +7,7 @@ import { ListaDeCompras, PagosPelosEfeitos } from "./Efeitos.tsx";
 import { quemFicouSemSaldo } from "./historico.ts";
 import { ListaDeSaldos } from "./ListaDeSaldos.tsx";
 import { comoAcabou } from "./resultado.ts";
+import { Vitoria } from "./Vitoria.tsx";
 
 /** Como a rodada acabou, quanto cada um recebeu e quem saiu da partida. */
 export function Resultado({
@@ -18,10 +19,14 @@ export function Resultado({
 	mesa: VisaoMesa;
 	resultado: ResultadoRodada;
 }) {
-	const { recebidos, eliminados, compras } = resultado;
+	const { tipo, recebidos, eliminados, compras } = resultado;
 	return (
 		<>
-			<p>{comoAcabou(visao, mesa, resultado)}</p>
+			{tipo === "ANULADA" ? (
+				<p>{comoAcabou(visao, mesa, resultado)}</p>
+			) : (
+				<Vitoria>{comoAcabou(visao, mesa, resultado)}</Vitoria>
+			)}
 			{recebidos.length > 1 && (
 				<ListaDeSaldos
 					visao={visao}

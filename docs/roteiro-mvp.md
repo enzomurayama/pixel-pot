@@ -1071,7 +1071,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - num Android intermediário, sem engasgo visível numa rodada;
   - com "reduzir movimento" ligado no sistema, sem tremor nem partículas, só fade;
   - só `transform` e `opacity` animados (conferido na revisão).
-- **Status:** em andamento
+- **Status:** concluída ([PR #58](https://github.com/enzomurayama/pixel-pot/pull/58); conferência do dono pendente: num Android intermediário, uma rodada sem engasgo visível, e o piscar da vitória, o tremor da eliminação e as faíscas)
 
 ### E-44 · Sons
 

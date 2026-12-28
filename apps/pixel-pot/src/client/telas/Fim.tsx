@@ -6,9 +6,11 @@ import { BotaoDoHistorico } from "../mesa/Historico.tsx";
 import { ListaDeSaldos } from "../mesa/ListaDeSaldos.tsx";
 import { Valor } from "../mesa/pedidos.tsx";
 import { comoAcabou, frase, jogadorDe, nomes } from "../mesa/resultado.ts";
+import { Vitoria } from "../mesa/Vitoria.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Medalhao } from "../pecas/Medalhao.tsx";
 import { Painel } from "../pecas/Painel.tsx";
+import { Particulas } from "../pecas/Particulas.tsx";
 import { Placa } from "../pecas/Placa.tsx";
 import { Canto } from "./Canto.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
@@ -74,21 +76,23 @@ export function Fim({
 								const jogador = jogadorDe(visao, mesa, id);
 								return (
 									jogador && (
-										<Medalhao
-											key={id}
-											apelido={jogador.apelido}
-											cor={jogador.cor}
-											vez
-											className="sombra"
-										/>
+										<span key={id} className="relative">
+											<Medalhao
+												apelido={jogador.apelido}
+												cor={jogador.cor}
+												vez
+												className="sombra"
+											/>
+											<Particulas quantas={12} alcance={34} atraso={200} />
+										</span>
 									)
 								);
 							})}
 						</div>
-						<p className="texto-contorno text-balance text-center text-ouro-claro text-titulo leading-none">
+						<Vitoria className="texto-contorno text-balance text-center text-ouro-claro text-titulo leading-none">
 							{frase(nomes(visao, mesa, vencedores))}{" "}
 							{vencedores.length > 1 ? "venceram" : "venceu"} a partida!
-						</p>
+						</Vitoria>
 						{ultimaRodada && (
 							<div className="text-balance text-center">
 								<p className="text-legenda text-marfim-sombra">

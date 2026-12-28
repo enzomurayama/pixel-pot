@@ -16,6 +16,7 @@ import { Botao } from "../pecas/Botao.tsx";
 import { useMovimentoReduzido } from "../pecas/consulta.ts";
 import { Dialogo, Rolagem } from "../pecas/Dialogo.tsx";
 import { useEntrada } from "../pecas/movimento.ts";
+import { Particulas } from "../pecas/Particulas.tsx";
 import { SpriteAnimado } from "../pecas/SpriteAnimado.tsx";
 import {
 	aprimoramentoDe,
@@ -139,6 +140,11 @@ function Banner({
 			<h3 className="flex items-center gap-2 text-corpo leading-none">
 				<span className="relative">
 					<IconeDoAprimoramento aprimoramento={aprimoramento} />
+					<Particulas
+						quantas={8}
+						alcance={26}
+						atraso={(ordem * INTERVALO + 0.3) * 1000}
+					/>
 					{!reduzido && (
 						// No meio do ícone: o bloco dela tem o dobro do dele.
 						<SpriteAnimado

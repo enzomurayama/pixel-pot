@@ -281,6 +281,17 @@ Proposta da E-42, a conferir pelo dono.
 - **Movimento:** em pixels inteiros da arte, com uma mola que chega sem balançar. Só a posição e a opacidade mudam, e nada disso pega toques nem é lido pelo leitor de tela.
 - **Menos movimento:** com essa opção ligada no aparelho, nada se desloca nem gira: a ficha aparece parada no pote e some, e as cartas só aparecem.
 
+### Efeitos do jogo
+
+Proposta da E-43, a conferir pelo dono.
+
+- **Vitória:** a frase que diz quem venceu pisca três vezes, no fim da rodada e no fim da partida, sem passar de 3 piscadas por segundo. No fim da partida, saem faíscas do medalhão de quem venceu. Uma rodada anulada não pisca.
+- **Eliminação:** a tela treme por um terço de segundo, cada vez menos, em todos os aparelhos, com o modal que estiver aberto.
+- **Revelação:** faíscas saem do ícone de cada efeito a cumprir, junto da explosão.
+- **Pote:** a moeda solta faíscas quando as fichas chegam.
+- **Faíscas:** estrelinhas de ouro de 4 pontas, que saem com força, fazem uma curva, freiam e somem, em pixels inteiros da arte. O voo vem da `pixelfx`, com a licença em `/licencas.txt`.
+- **Menos movimento:** nada treme nem pisca, e não há faíscas: a frase da vitória só aparece.
+
 ### Histórico
 
 Proposta da E-35, conferida pelo dono em 25/12/2026.
