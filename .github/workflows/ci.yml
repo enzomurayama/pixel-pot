@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   check:
+    # Only on pull requests: the ruleset of main requires it before the merge,
+    # so running it again after the merge would repeat the same tests.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,7 +27,6 @@ jobs:
       - run: pnpm check
 
   deploy:
-    needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:

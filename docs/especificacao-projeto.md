@@ -473,7 +473,7 @@ A stack foi sugerida e não houve objeção. **[Padrão]** A validação está n
 | Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin` 2.x, configurado no `cloudflare.config.ts`), domínio `pixel-pot.<conta>.workers.dev` |
 | Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `cf deploy` (o Wrangler não publica builds do plugin 2.x) |
 | Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura, com mínimo de 90% de linhas e de ramos no `engine`; Playwright com o Chromium (vários contextos simulando jogadores) e, só no teste de nitidez da arte (E-47 do roteiro), também com o WebKit. A estratégia por etapa está na seção 3 do [roteiro](roteiro-mvp.md) |
-| CI | GitHub Actions, com Node lido do `.nvmrc`: roda os testes e, se passarem, faz o `cf deploy` (token da Cloudflare nos segredos do repositório) |
+| CI | GitHub Actions, com Node lido do `.nvmrc`: roda os testes em cada PR, e o merge na `main` exige que passem; o push na `main` faz o `cf deploy`, quando ele está ligado (token da Cloudflare nos segredos do repositório) |
 | Logs | Log de eventos no Durable Object (para reproduzir uma partida, ARQ-04) + Workers Logs (erros operacionais) |
 
 Estrutura do repositório **[Decidido]** (T-04):

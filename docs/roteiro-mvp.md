@@ -69,7 +69,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
 3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2, 3, 4 e 5, o agente faz este passo (seções 2.7 a 2.10).
-4. Cada push na `main` roda o job `check` e, se ele passar, o job `deploy`.
+4. O job `check` roda só na PR, e o merge exige que ele passe. O push na `main` não repete os testes: roda só o job `deploy`, quando a variável `DEPLOY_ENABLED` do repositório é `true`. O dono pausou o deploy em 28/12/2026.
 
 ### 2.6 Itens comuns do "Pronto quando"
 
