@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { conectarSala } from "../sala/conexao.ts";
 import { podeEnviar, telaDaSala } from "../sala/estado.ts";
 import { useSala } from "../sala/loja.ts";
+import { prepararSons } from "../som/tocar.ts";
 import {
 	Conectando,
 	PartidaEmAndamento,
@@ -13,6 +14,7 @@ import { Partida } from "./Partida.tsx";
 
 /** A sala (`/s/:id`): conecta e escolhe a tela pelo estado. */
 export function Sala({ idSala }: { idSala: string }) {
+	useEffect(prepararSons, []);
 	useEffect(() => conectarSala(idSala), [idSala]);
 	const estado = useSala();
 

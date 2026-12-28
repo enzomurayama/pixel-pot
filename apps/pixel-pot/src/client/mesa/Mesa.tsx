@@ -49,7 +49,7 @@ export function Mesa({
 		<BotaoDoHistorico visao={visao} mesa={mesa} />
 	);
 	// No trilho, um pouco para fora, para não descer até os assentos.
-	const noTopo = emPe || deitado ? "top-0" : "-top-2";
+	const noTopo = emPe || deitado ? "top-0" : "-top-3";
 	const seuLugar = eu !== null && (
 		<SeuLugar eu={eu} pausada={mesa.votacao !== null} />
 	);
@@ -60,7 +60,13 @@ export function Mesa({
 			ref={raiz}
 			className="relative mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-4 deitado:grid-cols-[minmax(0,1fr)_17rem] deitado:grid-rows-1"
 		>
-			<div className="relative flex min-h-0 flex-col">
+			{/* Fora do celular, a mesa desce: os botões não cobrem os assentos. */}
+			<div
+				className={cn(
+					"relative flex min-h-0 flex-col",
+					!emPe && !deitado && "pt-[18px]",
+				)}
+			>
 				<Moldura
 					nome="mesa"
 					espaco={null}
@@ -85,7 +91,7 @@ export function Mesa({
 						{/* A bandeja só sai do centro se um canto precisar do espaço. */}
 						<div className={cn("flex-1", historico && "min-w-13")} />
 						<Bandeja {...pote} />
-						<div className={cn("flex-1", canto && "min-w-13")} />
+						<div className={cn("flex-1", canto && "min-w-26")} />
 					</div>
 				)}
 			</div>

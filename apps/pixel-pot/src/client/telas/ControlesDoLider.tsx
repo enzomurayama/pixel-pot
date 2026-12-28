@@ -1,6 +1,5 @@
 import type { IdJogador, VisaoJogador } from "@pixel-pot/engine";
 import { useState } from "react";
-import { cn } from "@/lib/utils.ts";
 import { BotaoDoJogador } from "../mesa/BotaoDoJogador.tsx";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
@@ -27,11 +26,9 @@ type Aberto =
 export function ControlesDoLider({
 	visao,
 	bloqueado,
-	className,
 }: {
 	visao: VisaoJogador;
 	bloqueado: boolean;
-	className?: string;
 }) {
 	const [aberto, setAberto] = useState<Aberto | null>(null);
 	const fechar = () => setAberto(null);
@@ -52,10 +49,7 @@ export function ControlesDoLider({
 				cor="cinza"
 				aria-label="Controles do líder"
 				onClick={() => setAberto({ tipo: "jogadores" })}
-				className={cn(
-					"botao-icone flex min-w-11 items-center justify-center",
-					className,
-				)}
+				className="botao-icone flex min-w-11 items-center justify-center"
 			>
 				<Sprite nome="chave-lider-grande" className="sombra" />
 			</Botao>

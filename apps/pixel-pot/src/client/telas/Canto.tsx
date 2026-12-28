@@ -4,27 +4,34 @@ import { cn } from "@/lib/utils.ts";
 import { Botao } from "../pecas/Botao.tsx";
 import { Dialogo } from "../pecas/Dialogo.tsx";
 import { Sprite } from "../pecas/Sprite.tsx";
+import { BotaoDoSom } from "./BotaoDoSom.tsx";
 import { Confirmacao, type Pedido } from "./Confirmacao.tsx";
 import { ControlesDoLider } from "./ControlesDoLider.tsx";
 import { pedidoDeAssumirLideranca, pedidoDeSairDaSala } from "./controles.tsx";
 
-type Props = { visao: VisaoJogador; bloqueado: boolean; className?: string };
+type Props = { visao: VisaoJogador; bloqueado: boolean };
 
 /**
- * O canto de cima, à direita, o mesmo em todas as telas da sala: a chave do
- * líder, com a saída da sala dentro, ou a porta, direto, para os outros. Com o
- * líder offline há 2 min, a porta dos outros dá lugar à chave, para assumir a
- * liderança (LID-02). Um visitante não tem nada ali.
+ * O canto de cima, à direita, o mesmo em todas as telas da sala: o botão do som
+ * e a chave do líder, com a saída da sala dentro, ou a porta, direto, para os
+ * outros. Com o líder offline há 2 min, a porta dos outros dá lugar à chave,
+ * para assumir a liderança (LID-02). Um visitante não tem nada ali.
  */
-export function Canto(props: Props) {
+export function Canto(props: Props & { className?: string }) {
+	const { className, ...resto } = props;
 	const { eu, idLider } = props.visao;
 	if (eu === null) {
 		return null;
 	}
-	return eu === idLider ? (
-		<ControlesDoLider {...props} />
-	) : (
-		<PortaOuChave {...props} />
+	return (
+		<div className={cn("flex gap-1 md:gap-2", className)}>
+			<BotaoDoSom />
+			{eu === idLider ? (
+				<ControlesDoLider {...resto} />
+			) : (
+				<PortaOuChave {...resto} />
+			)}
+		</div>
 	);
 }
 
@@ -32,7 +39,7 @@ export function Canto(props: Props) {
  * SALA-16 e LID-02. O modal aberto é um pedido guardado: se o líder volta, só o
  * botão muda, e o servidor recusa quem confirmar (CONF-04).
  */
-function PortaOuChave({ visao, bloqueado, className }: Props) {
+function PortaOuChave({ visao, bloqueado }: Props) {
 	const [aberto, setAberto] = useState<"lideranca" | Pedido | null>(null);
 	const { podeAssumirLideranca: livre, jogadores, idLider } = visao;
 	const lider = jogadores.find(({ id }) => id === idLider)?.apelido;
@@ -44,10 +51,7 @@ function PortaOuChave({ visao, bloqueado, className }: Props) {
 				cor={livre ? "azul" : "cinza"}
 				aria-label={livre ? "Assumir a liderança" : "Sair da sala"}
 				onClick={livre ? () => setAberto("lideranca") : sair}
-				className={cn(
-					"botao-icone flex min-w-11 items-center justify-center",
-					className,
-				)}
+				className="botao-icone flex min-w-11 items-center justify-center"
 			>
 				<Sprite
 					nome={livre ? "chave-lider-grande" : "porta"}

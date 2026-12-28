@@ -54,6 +54,14 @@
 		padding: calc(var(--u) * 5) calc(var(--u) * 8);
 	}
 
+	/* Num celular estreito, três botões dividem o alto da mesa com a bandeja. */
+	@media (max-width: 403px) {
+		.bandeja {
+			--text-titulo: var(--text-corpo);
+			padding-inline: calc(var(--u) * 3);
+		}
+	}
+
 	/*
 	 * No notebook, os nomes têm no mínimo 28 px, e o assento acompanha, em
 	 * todos os degraus.

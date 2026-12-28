@@ -55,7 +55,7 @@ export function Lobby({ visao, reconectando, bloqueado }: Props) {
 	return (
 		<Fundo>
 			<div className="flex flex-col gap-3 md:my-auto md:gap-6">
-				<header className="relative flex min-h-13 flex-wrap items-center justify-center gap-3">
+				<header className="relative flex min-h-13 flex-wrap items-center justify-center gap-3 px-24">
 					<h1 className="texto-contorno text-ouro-claro text-titulo leading-none md:text-numero">
 						Pixel Pot
 					</h1>

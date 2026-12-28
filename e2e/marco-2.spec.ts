@@ -87,6 +87,7 @@ async function sobreposicoes(pagina: Page): Promise<string[]> {
 		// O que fica na borda da mesa também não cobre ninguém.
 		for (const [nome, seletor] of [
 			["a chave", "[aria-label='Controles do líder']"],
+			["o som", "[aria-label='Som']"],
 			["a bandeja", ".bandeja"],
 			["a seta com o tempo", "[data-borda]:not([hidden]) .seta-acima"],
 			["a seta com o tempo", "[data-reserva]:not([hidden]) .seta-acima"],
@@ -521,12 +522,13 @@ async function controle(
 }
 
 /**
- * ELI-05: o espectador não tem nenhuma ação, só a saída da sala (SALA-16) e o
- * histórico, que não muda nada (ARQ-04).
+ * ELI-05: o espectador não tem nenhuma ação, só a saída da sala (SALA-16), o
+ * som deste aparelho e o histórico, que não muda nada (ARQ-04).
  */
 async function soPodeSair(pagina: Page): Promise<void> {
-	await expect(pagina.getByRole("button")).toHaveCount(2);
+	await expect(pagina.getByRole("button")).toHaveCount(3);
 	await expect(pagina.getByRole("button", { name: "Histórico" })).toBeVisible();
+	await expect(pagina.getByRole("button", { name: "Som" })).toBeVisible();
 	await expect(
 		pagina.getByRole("button", { name: "Sair da sala" }),
 	).toBeVisible();

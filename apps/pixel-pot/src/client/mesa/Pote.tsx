@@ -35,7 +35,7 @@ export function Bandeja({ valor, assentos }: Props) {
 			espaco={null}
 			className="bandeja sombra-grande min-w-0"
 		>
-			<div className="flex items-center gap-3 [--sombra:var(--color-feltro-fundo)]">
+			<div className="flex items-center gap-2 min-[404px]:gap-3 [--sombra:var(--color-feltro-fundo)]">
 				<span data-pilhas className="flex min-w-0">
 					<Pilhas pilhas={pilhasDe(assentos)} pequenas />
 				</span>

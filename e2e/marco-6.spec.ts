@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import {
 	abrirAcao,
@@ -282,4 +283,131 @@ test.describe("com menos movimento", () => {
 		expect(propriedades).toEqual(["opacity"]);
 		expect(passos).toEqual([]);
 	});
+});
+
+const pastaDosSons = new URL(
+	"../apps/pixel-pot/src/client/som/arquivos/",
+	import.meta.url,
+);
+
+/** Anota os sons que saem de verdade do aparelho, pelo conteúdo do arquivo. */
+async function escutar(pagina: Page): Promise<void> {
+	await pagina.addInitScript(() => {
+		const tocados: number[] = [];
+		Object.assign(window, { tocados });
+		const somas = new WeakMap<AudioBuffer, number>();
+		const { decodeAudioData } = BaseAudioContext.prototype;
+		BaseAudioContext.prototype.decodeAudioData = async function (dados) {
+			const soma = new Uint8Array(dados).reduce(
+				(s, b, i) => s + b * (i % 97),
+				0,
+			);
+			const som = await decodeAudioData.call(this, dados);
+			somas.set(som, soma);
+			return som;
+		};
+		const { start } = AudioBufferSourceNode.prototype;
+		AudioBufferSourceNode.prototype.start = function (...quando) {
+			const soma = this.buffer && somas.get(this.buffer);
+			if (soma) {
+				tocados.push(soma);
+			}
+			start.apply(this, quando);
+		};
+	});
+	await pagina.reload();
+	// O áudio só destrava com um toque na página.
+	await pagina.getByRole("heading", { name: "Pixel Pot" }).click();
+}
+
+const nomePelaSoma = new Map(
+	readdirSync(pastaDosSons).map((arquivo) => [
+		readFileSync(new URL(arquivo, pastaDosSons)).reduce(
+			(s, b, i) => s + b * (i % 97),
+			0,
+		),
+		arquivo.replace(".wav", ""),
+	]),
+);
+
+/** Os sons que tocaram desde a última vez que a página abriu, na ordem. */
+async function ouvidos(pagina: Page): Promise<(string | undefined)[]> {
+	const somas = await pagina.evaluate(
+		() => (window as unknown as { tocados: number[] }).tocados,
+	);
+	return somas.map((soma) => nomePelaSoma.get(soma));
+}
+
+test("VIS-04: cada som toca no evento certo e só nos celulares certos", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"], {
+		catalogo: true,
+	});
+	const [enzo, ana] = paginas as [Page, Page];
+	for (const pagina of paginas) {
+		await escutar(pagina);
+		await expect(pagina.getByRole("button", { name: "Som" })).toBeVisible();
+	}
+	await comecar(enzo, paginas);
+	await ateARevelacao(paginas);
+	const daMesa = ["revelacao", "efeito"];
+	for (const pagina of paginas) {
+		const compra = pagina === ana ? ["compra"] : [];
+		await expect
+			.poll(() => ouvidos(pagina))
+			.toEqual([...compra, "sua-vez", "aposta", ...daMesa]);
+	}
+});
+
+test("VIS-04: o botão desliga o som e lembra a escolha depois de recarregar", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
+	const [enzo, ana] = paginas as [Page, Page];
+	for (const pagina of paginas) {
+		await escutar(pagina);
+	}
+	const botao = ana.getByRole("button", { name: "Som" });
+	await expect(botao).toHaveAttribute("aria-pressed", "true");
+	await botao.click();
+	await expect(botao).toHaveAttribute("aria-pressed", "false");
+	await ana.reload();
+	await expect(botao).toHaveAttribute("aria-pressed", "false");
+
+	await comecar(enzo, paginas);
+	await ateOFim(paginas);
+	await expect
+		.poll(() => ouvidos(enzo))
+		.toEqual(["sua-vez", "aposta", "eliminacao", "vitoria-partida"]);
+	expect(await ouvidos(ana)).toEqual([]);
+});
+
+test("VIS-04: o fim do prazo avisa só o jogador da vez, uma vez, e o app sair por ele não toca", async ({
+	browser,
+}, { project }) => {
+	test.skip(project.name !== "celular", "a espera de um turno basta uma vez");
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana", "Beto"]);
+	const [enzo] = paginas as [Page];
+	await enzo.getByRole("button", { name: "Configurar" }).click();
+	const configurar = enzo.getByRole("dialog", { name: "Configurar" });
+	await configurar.getByLabel(/tempo/i).fill("15");
+	await configurar.getByRole("button", { name: "Salvar" }).click();
+	await expect(configurar).toHaveCount(0);
+	for (const pagina of paginas) {
+		await escutar(pagina);
+	}
+	await comecar(enzo, paginas);
+	const lento = await daVez(paginas);
+	await expect(lento.getByText("Você saiu da rodada")).toBeVisible({
+		timeout: 20_000,
+	});
+	expect(await ouvidos(lento)).toEqual(["sua-vez", "prazo-acabando"]);
+	const seguinte = await daVez(paginas);
+	await expect.poll(() => ouvidos(seguinte)).toEqual(["sua-vez"]);
+	for (const pagina of paginas) {
+		if (pagina !== lento && pagina !== seguinte) {
+			expect(await ouvidos(pagina)).toEqual([]);
+		}
+	}
 });

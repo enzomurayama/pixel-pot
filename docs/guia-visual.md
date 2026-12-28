@@ -292,6 +292,18 @@ Proposta da E-43, a conferir pelo dono.
 - **Faíscas:** estrelinhas de ouro de 4 pontas, que saem com força, fazem uma curva, freiam e somem, em pixels inteiros da arte. O voo vem da `pixelfx`, com a licença em `/licencas.txt`.
 - **Menos movimento:** nada treme nem pisca, e não há faíscas: a frase da vitória só aparece.
 
+### Sons
+
+Proposta da E-44, a conferir pelo dono. Os 13 sons e os arquivos estão na VIS-05 da especificação.
+
+- **Botão:** um alto-falante no canto de cima, à esquerda da chave ou da porta, no lobby, na mesa e no fim. Ligado, tem ondas de ouro; desligado, um "x" vermelho. Um toque troca, e o aparelho lembra a escolha.
+- **Espaço:** no tablet e no notebook, a mesa desce 18 px para os botões não cobrirem os assentos. No celular em pé com menos de 404 px de largura, a bandeja do pote usa a fonte do corpo e margens menores, para as pilhas de fichas continuarem à vista.
+- **Vários de uma vez:** tocam um depois do outro, na ordem: o que a pessoa fez, o que houve na mesa e a vez dela. O que esperaria mais de 3 s não toca.
+- **Ação:** toca quando a mesa a mostra, e não no toque do botão. Se o tempo acaba e o app age pela pessoa, não toca.
+- **Fim da partida:** toca só a vitória da partida, sem a da rodada; a eliminação vem antes, junto com o tremor. A rodada anulada não toca.
+- **Revelação:** não toca se ninguém comprou; o som de efeito vem depois dela, se há algo a cumprir com as cartas.
+- **Prazo:** o aviso toca uma vez, quando faltam 10 s do turno.
+
 ### Histórico
 
 Proposta da E-35, conferida pelo dono em 25/12/2026.
