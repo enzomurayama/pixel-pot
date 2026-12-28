@@ -1071,7 +1071,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - num Android intermediário, sem engasgo visível numa rodada;
   - com "reduzir movimento" ligado no sistema, sem tremor nem partículas, só fade;
   - só `transform` e `opacity` animados (conferido na revisão).
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-44 · Sons
 
