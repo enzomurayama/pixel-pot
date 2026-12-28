@@ -45,6 +45,12 @@ function rodadaDe({ mesa }: VisaoJogador): string {
 	return `${mesa?.partida}.${mesa?.rodada}`;
 }
 
+/** Uma rodada acabou entre as duas visões da mesma partida. */
+function acabouRodada(antes: VisaoJogador, depois: VisaoJogador): boolean {
+	const ultima = depois.mesa?.ultimaRodada ?? null;
+	return ultima !== null && ultima.numero !== antes.mesa?.ultimaRodada?.numero;
+}
+
 /**
  * O que esta pessoa pediu e já se vê na mesa. Se o tempo acabou e o app agiu
  * por ela (INA-01), ou se outro comando passou na frente (CONF-04), não toca.
@@ -58,7 +64,6 @@ function daAcao(
 	if (pendente === null || lugar === undefined) {
 		return [];
 	}
-	const mudouDeRodada = rodadaDe(antes) !== rodadaDe(depois);
 	switch (pendente.comando.tipo) {
 		case "COBRIR":
 		case "AUMENTAR":
@@ -70,7 +75,11 @@ function daAcao(
 				: [];
 		case "SAIR":
 			// Quando só resta um, a rodada acaba no mesmo comando (APO-09).
-			return lugar.situacao === "SAIU" || mudouDeRodada ? ["sair"] : [];
+			return lugar.situacao === "SAIU" ||
+				(acabouRodada(antes, depois) &&
+					depois.mesa?.ultimaRodada?.tipo === "VITORIA_AUTOMATICA")
+				? ["sair"]
+				: [];
 		case "COMPRAR":
 			return antes.mesa?.minhaCompra == null && depois.mesa?.minhaCompra != null
 				? ["compra"]
@@ -91,7 +100,7 @@ function daMesa(antes: VisaoJogador, depois: VisaoJogador): NomeDoSom[] {
 		return [];
 	}
 	const sons: NomeDoSom[] = [];
-	const { votacao, ultimaRodada } = mesa;
+	const { votacao } = mesa;
 	if (votacao !== null && votacao.id !== antes.mesa.votacao?.id) {
 		sons.push("votacao");
 	}
@@ -114,9 +123,8 @@ function daMesa(antes: VisaoJogador, depois: VisaoJogador): NomeDoSom[] {
 			sons.push("vitoria-partida");
 		}
 	} else if (
-		ultimaRodada !== null &&
-		ultimaRodada.numero !== antes.mesa.ultimaRodada?.numero &&
-		ultimaRodada.tipo !== "ANULADA"
+		acabouRodada(antes, depois) &&
+		mesa.ultimaRodada?.tipo !== "ANULADA"
 	) {
 		sons.push("vitoria-rodada");
 	}

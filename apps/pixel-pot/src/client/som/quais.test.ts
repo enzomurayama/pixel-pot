@@ -125,6 +125,17 @@ describe("VIS-04 os sons de quem agiu", () => {
 			"sair",
 			"vitoria-rodada",
 		]);
+		// A saída que acaba a partida: a rodada continua a mesma.
+		const fim = visao(mesa({ ultimaRodada: rodada(2, "VITORIA_AUTOMATICA") }), {
+			fase: "FIM",
+		});
+		expect(sons(minhaVez, fim, { tipo: "SAIR" })).toEqual([
+			"sair",
+			"vitoria-partida",
+		]);
+		// O líder anulou a rodada antes de a saída chegar.
+		const anulada = mesa({ rodada: 3, ultimaRodada: rodada(2, "ANULADA") });
+		expect(sons(minhaVez, visao(anulada), { tipo: "SAIR" })).toEqual([]);
 	});
 
 	it("comprar toca só com a compra feita", () => {
