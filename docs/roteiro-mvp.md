@@ -136,7 +136,7 @@ Decidida pelo dono em 28/12/2026. Vale para a E-42, a E-43, a E-40, a E-44 e a E
 
 - **Entrega, conferência do dono e regra de parada:** as da seção 2.7. O agente mescla com merge commit (`gh pr merge --merge`), com o ID da etapa no título e só com o `check` da PR verde. O deploy está pausado (seção 2.5), então a etapa seguinte não espera por ele.
 - **Visual:** o guia visual não desenha as animações nem os efeitos. O agente os cria pelas regras do guia, registra a proposta nele e deixa capturas para o dono conferir depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
-- **Sons provisórios:** exceção à VIS-05. O agente escolhe um candidato para cada um dos 13 sons da E-40, para a E-44 não esperar. O dono ouve os candidatos depois, com os amigos, e troca os que quiser: cada som é um arquivo na tabela do `tocarSom`.
+- **Sons provisórios:** exceção à VIS-05. O agente escolhe um candidato para cada um dos 13 sons da E-40, para a E-44 não esperar. O dono ouve os candidatos depois, com os amigos, e troca os que quiser: cada som é um arquivo na tabela do `tocarSom`. O dono escolheu os 13 em 28/12/2026 (VIS-05).
 - **Skills de arte:** a `codixel` e a `pixelfx` ficam em `.claude/skills/` até o dono aprovar a arte da E-42 e da E-43, e não são apagadas na E-45.
 
 ## 3. Estratégia de testes
@@ -1029,7 +1029,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - a VIS-05 tem a tabela dos 13 nomes com o som escolhido para cada um;
   - os 13 arquivos `.wav` escolhidos estão guardados para a E-44;
   - a branch `prototype/sounds` está no GitHub, sem PR.
-- **Status:** concluída (escolha provisória do agente em 28/12/2026, seção 2.12; a branch `prototype/sounds` está no GitHub, sem PR; conferência do dono pendente: ouvir os candidatos com os amigos no celular e trocar os que quiser)
+- **Status:** concluída (os 13 sons escolhidos pelo dono em 28/12/2026, na VIS-05; a branch `prototype/sounds` está no GitHub, sem PR)
 
 ### E-41 · Ícones e molduras
 
