@@ -15,6 +15,8 @@ import PartySocket from "partysocket";
 import { avisar, avisarSemFalta } from "../avisar.tsx";
 import { mensagensDeErro } from "../erros.ts";
 import { caminhoDaSala, lerCodigo, navegar } from "../rotas.ts";
+import { sonsDaMensagem } from "../som/quais.ts";
+import { tocarSom } from "../som/tocar.ts";
 import {
 	abriu,
 	estadoInicialSala,
@@ -168,6 +170,7 @@ export function conectarSala(idSala: string): () => void {
 		if (lida.data.tipo === "VISAO") {
 			contarNovidade(idSala, lida.data.visao);
 		}
+		sonsDaMensagem(useSala.getState(), lida.data).forEach(tocarSom);
 		useSala.setState((estado) => receber(estado, lida.data, Date.now()));
 	});
 

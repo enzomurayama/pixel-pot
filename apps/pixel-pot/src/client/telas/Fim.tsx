@@ -44,7 +44,7 @@ export function Fim({
 	return (
 		<Fundo>
 			<div className="mx-auto flex w-full max-w-md flex-col gap-3 md:my-auto md:gap-6 lg:max-w-none deitado:max-w-none">
-				<header className="relative flex min-h-13 flex-wrap items-center justify-center gap-3">
+				<header className="relative flex min-h-13 flex-wrap items-center justify-center gap-y-3 pr-24 pl-12 md:gap-x-3 md:px-0 deitado:gap-x-3 deitado:px-0">
 					<h1 className="texto-contorno text-ouro-claro text-titulo leading-none">
 						Fim da partida
 					</h1>

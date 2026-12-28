@@ -42,6 +42,8 @@ export const catalogo = {
 		"chave-lider": {},
 		"chave-lider-grande": {},
 		porta: {},
+		"som-ligado": {},
+		"som-desligado": {},
 		recibo: {},
 		"sem-sinal": {},
 		ampulheta: {},
