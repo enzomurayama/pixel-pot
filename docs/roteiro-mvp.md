@@ -1101,4 +1101,4 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Fora:** vibração em "sua vez" (depois do MVP).
 - **Pronto quando:**
   - no Android e no iPhone, a tela não apaga em 5 min com a sala aberta.
-- **Status:** em andamento
+- **Status:** concluída ([PR #60](https://github.com/enzomurayama/pixel-pot/pull/60); conferência do dono pendente: deixar a sala aberta por 5 min num Android e num iPhone)
