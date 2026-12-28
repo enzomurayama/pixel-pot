@@ -23,6 +23,8 @@ Um desenho com `recolorido` no catálogo usa as cores-chave no lugar das cores d
 | listra | `#ff00ff` |
 | sombra da listra | `#ff0080` |
 
+Essas cores ficam fora da paleta de propósito e nunca aparecem na tela. Uma cor-chave num sprite sem `recolorido`, ou um `recolorido` sem cor-chave, quebra o build.
+
 As `letras.png` usam só a da listra. Os `generico-*.png`, os ícones dos aprimoramentos personalizados, usam os quatro tons, com `recolorido: "icone"`: só as 10 cores, sem o cinza.
 
 ## Molduras e ladrilhos
