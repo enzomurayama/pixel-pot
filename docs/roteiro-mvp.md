@@ -171,7 +171,7 @@ Encerrada. O que ainda vale está na seção 2.7, na E-39 (as skills de arte) e 
 | 5. Personalizados | O líder cria os próprios aprimoramentos | E-37 e E-38, com os ajustes da E-51 à E-53 | E-38 |
 | 6. Acabamento | O MVP no ar | E-39 a E-45 | E-45 |
 
-**Conferências do dono pendentes:** E-38, E-41, E-42, E-43, E-44, E-45, E-51, E-52 e E-53. O que falta conferir está no Status de cada uma.
+**Conferências do dono pendentes:** E-38, E-41, E-42, E-43, E-44, E-45, E-51, E-52 e E-53. O que falta conferir está no Status de cada uma. Falta também o aviso "Seu assento está guardado" (seção 8 do [guia visual](guia-visual.md), "Link do assento").
 
 **Regras sem etapa própria:** CONF-01 (não existe desfazer) e ELI-04 (sem limite de rodadas nem de tempo) são ausências, sem código a escrever. APR-03 ("quanto mais caro, maior o efeito") e o risco de design da seção 6.6 da especificação orientam os preços do catálogo, revistos na E-36. A VIS-06 (design aberto a ajustes) é uma regra de processo, sem código. A APO-08 foi removida. Toda outra regra das seções 6, 9 e 11 da especificação aparece no campo Regras de pelo menos uma etapa.
 

@@ -5,7 +5,7 @@
 | Projeto | Pixel Pot (`pixel-pot`) |
 | Tipo | Web app que funciona como mesa de apostas virtual para jogos de cartas presenciais |
 | Estado | Em implementação: ver [`docs/roteiro-mvp.md`](roteiro-mvp.md) |
-| Última revisão | 27/12/2026 |
+| Última revisão | 28/12/2026 |
 | Idioma do produto | Português do Brasil |
 | Público deste documento | Quem for continuar o projeto, pessoa ou assistente de IA |
 
@@ -13,7 +13,7 @@
 
 ## 0. Como usar este documento
 
-Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a proposta, as regras, a arquitetura, as decisões tomadas e as que ainda faltam. A precedência é esta: as regras da seção 6, depois o resto deste documento, depois o [roteiro](roteiro-mvp.md) e por último o código. Código que contraria uma regra é bug.
+Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a proposta, as regras, a arquitetura e as decisões, com os motivos. A precedência é esta: as regras da seção 6, depois o resto deste documento, depois o [roteiro](roteiro-mvp.md) e por último o código. Código que contraria uma regra é bug.
 
 **Etiquetas de origem** (toda regra tem uma):
 
@@ -21,14 +21,14 @@ Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a pro
 |---|---|
 | **[Decidido]** | Escolha explícita do dono do projeto. Só muda com a aprovação dele. |
 | **[Padrão]** | Recomendação técnica assumida sem discussão explícita. Vale até alguém mudar. |
-| **[Em aberto]** | Precisa de decisão. Fica na seção 13, com uma recomendação. Em 24/12/2026 não há nenhuma pendente. |
-| **⚠ P-xx / T-xx** | A regra tem um problema apontado numa revisão (seção 14). Não implemente sem resolver o problema citado. Em 24/12/2026 nenhuma regra tem essa marca. |
+| **[Em aberto]** | Precisa de decisão. Fica na seção 13, com uma recomendação. Em 28/12/2026 não há nenhuma pendente. |
+| **⚠ P-xx / T-xx** | A regra tem um problema apontado numa revisão (seção 14). Não implemente sem resolver o problema citado. Em 28/12/2026 nenhuma regra tem essa marca. |
 
-**IDs:** cada regra tem um ID estável (por exemplo, `APO-07`). Use os IDs em discussões, testes e commits. Não renumere: se uma regra sair, marque-a como removida.
+**IDs:** cada regra tem um ID estável (por exemplo, `APO-07`). Use os IDs em discussões, testes e commits. Não renumere: se uma regra sair, marque-a como removida. Os outros IDs do texto são os das decisões e dos seus motivos (`D-x`, `P-xx`, `T-xx` e `G-xx`, seções 13 a 15) e os das etapas (`E-xx`), que o [roteiro](roteiro-mvp.md) agrupa em marcos.
 
 **Instruções para assistentes de IA:**
 
-1. Leia as seções 1 a 9 antes de propor código: elas definem o vocabulário, as regras e a arquitetura. As regras da seção 6 prevalecem sobre qualquer outro trecho; as seções 13 a 15 são o histórico das decisões.
+1. Antes de propor código, leia as regras do assunto (seção 6), as fases e os comandos que ele toca (seção 5) e a arquitetura (seção 9). As regras da seção 6 prevalecem sobre qualquer outro trecho. As seções 13 a 15 dizem o motivo das decisões e o que já foi recusado: leia o item antes de propor mudar uma regra.
 2. Não implemente regras marcadas com ⚠ até o problema citado ser decidido. Pergunte ao dono do projeto.
 3. Se algo não estiver coberto pelas regras, pergunte em vez de inventar. Ao sugerir algo, diga se muda uma regra [Decidido].
 4. O app **não conhece o jogo de cartas**. Nenhuma regra pode depender de qual jogo está sendo jogado.
@@ -50,11 +50,9 @@ Este documento é a **fonte da verdade** das regras do projeto. Ele reúne a pro
 
 ## 2. Visão
 
-Web app que serve de **mesa de apostas auxiliar** para jogos de cartas presenciais. Os amigos jogam com um baralho real, e o celular de cada um controla o dinheiro virtual: saldo de cada jogador, apostas da rodada, pote, vencedor e eliminações.
+O app é uma **mesa de apostas auxiliar**: não substitui o baralho nem conhece o jogo, só controla o dinheiro virtual e vende os aprimoramentos (seção 1).
 
-O app **não conhece o jogo de cartas** e serve para qualquer jogo. O diferencial é o twist: o dinheiro virtual também compra **aprimoramentos**, efeitos que dão vantagem a quem compra ou prejudicam outros jogadores.
-
-O dinheiro é **sempre virtual**: não existe compra de fichas nem prêmio real. Assim o app fica fora da regulação de apostas (no Brasil, a Lei 14.790/2023).
+Como não existe compra de fichas nem prêmio real, o app fica fora da regulação de apostas (no Brasil, a Lei 14.790/2023).
 
 ## 3. Glossário
 
@@ -93,7 +91,7 @@ LOBBY
 
 | Fase | Começa quando | Quem age | Termina quando | Vai para |
 |---|---|---|---|---|
-| `LOBBY` | A sala é criada, ou o líder pede uma nova partida depois do `FIM` | Líder configura; jogadores entram | Líder começa o jogo (mínimo de 2 jogadores conectados, SALA-11) | `SORTEIO` |
+| `LOBBY` | A sala é criada, o líder pede uma nova partida depois do `FIM`, ou o último jogador sai da sala, em qualquer fase (SALA-16) | Líder configura; jogadores entram | Líder começa o jogo (mínimo de 2 jogadores conectados, SALA-11) | `SORTEIO` |
 | `SORTEIO` | O jogo começa | Sistema | Imediatamente; cobra o ante da primeira rodada | `COMPRAS`, ou `APOSTAS` se nenhum aprimoramento estiver ativo (PERS-08) |
 | `COMPRAS` | Começa uma rodada (o ante já foi cobrado de todos) | Todos os jogadores não eliminados, ao mesmo tempo | Todos escolheram (ou só faltam desconectados, INA-05), o prazo (tempo de turno) acabou, ou só resta 1 ativo. Pulada se nenhum aprimoramento estiver ativo | `APOSTAS`, ou `LIQUIDACAO` se só resta 1 |
 | `APOSTAS` | A fase de compras fecha (os efeitos que agem nas apostas já valem), ou a rodada começa sem fase de compras | Jogador da vez; qualquer jogador pode abrir uma votação contra ele | Todos os ativos igualaram a maior aposta, ou só resta 1 ativo | `AGUARDANDO_RODADA_REAL`, ou `LIQUIDACAO` se só resta 1 |
@@ -113,7 +111,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
 | `RECONECTAR(token, link)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer; o link, fora de `COMPRAS` e `APOSTAS` | Não | SALA-08, SALA-09 |
 | `SAIR_DA_SALA` | Jogador sentado, também o líder ou um eliminado | Qualquer | Sim | SALA-16 |
-| `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
+| `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo), a não ser para excluir um personalizado (PERS-02) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
 | `COMECAR_JOGO` | Líder | `LOBBY` | Sim, com o resumo dos aprimoramentos ativos | SALA-11, CONF-02 |
 | `NOVA_PARTIDA` | Líder | `FIM` | Sim | SALA-14 |
 | **Compras** | | | | |
@@ -154,9 +152,9 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - É único na sala, sem diferenciar maiúsculas de minúsculas: se "Enzo" já está sentado, "enzo" é recusado. Dois apelidos que só diferem em algo que a tela não mostra, como um espaço a mais no meio, também contam como iguais.
   - Pode ser trocado no lobby (`TROCAR_APELIDO`), mas não durante a partida. **[Decidido]**
 - **SALA-03** A sala aceita de **2 a 10 jogadores**. **[Decidido]**
-- **SALA-04** Ao criar a sala, o líder define o **saldo inicial** de cada jogador (faixa e padrão em SALA-15). **[Decidido]**
-- **SALA-05** Ao criar a sala, o líder define o **valor mínimo** da rodada, que é cobrado como ante (APO-11); faixa e padrão em SALA-15. **[Decidido]** O saldo inicial precisa ser maior que o valor mínimo; o formulário avisa quando for menor que 10 vezes o mínimo, porque a partida acaba rápido demais. **[Padrão]**
-- **SALA-06** Ao criar a sala, o líder define o **tempo de turno**, de 60 s por padrão (faixa em SALA-15). **[Decidido]**
+- **SALA-04** No lobby, o líder define o **saldo inicial** de cada jogador (faixa e padrão em SALA-15). **[Decidido]**
+- **SALA-05** No lobby, o líder define o **valor mínimo** da rodada, que é cobrado como ante (APO-11); faixa e padrão em SALA-15. **[Decidido]** O saldo inicial precisa ser maior que o valor mínimo; o formulário avisa quando for menor que 10 vezes o mínimo, porque a partida acaba rápido demais. **[Padrão]**
+- **SALA-06** No lobby, o líder define o **tempo de turno**, de 60 s por padrão (faixa em SALA-15). **[Decidido]**
 - **SALA-07** A sala é **travada** durante a partida: ninguém entra depois que o jogo começa. No lobby, antes da primeira partida ou entre partidas, o link aceita novos jogadores. **[Padrão]**
 - **SALA-08** O aparelho guarda um token da sessão. Se o app fechar ou a conexão cair, o jogador volta ao mesmo lugar. **[Padrão]** No roteiro, entra no Marco 1, com o lobby (E-10).
 - **SALA-09** **Reatribuir assento:** o líder pode gerar um link de uso único que liga um novo aparelho a um assento existente e invalida o token antigo. Serve para quem trocou de celular, limpou o navegador ou abriu a sala em outro navegador. **[Decidido]** Detalhes **[Decidido]** (dono, 25/12/2026):
@@ -165,7 +163,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - Vale para qualquer assento, também o de um eliminado e o do próprio líder. Por isso o líder tem os controles, com a saída da sala dentro deles (SALA-16), mesmo sozinho na sala.
   - Um aparelho que já tem **outro** assento na sala não pode usar o link: é recusado, fica com o assento que tem, e o link continua valendo.
   - Durante as fases de **compras e de apostas**, o link **não abre**: é recusado, continua valendo, e quem o abriu espera, com a página aberta, e entra quando as apostas fecharem, mesmo se a rodada acabar na hora, sem rodada real (APO-09), e a seguinte já começar. Sem isso, o líder abriria o link de um jogador em outro navegador e veria a compra secreta dele (APR-09). Vale para qualquer assento e também com os aprimoramentos desligados. O token do próprio aparelho (SALA-08) funciona em qualquer fase. **[Decidido]** (dono, 26/12/2026)
-- **SALA-10** Ao criar a sala, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
+- **SALA-10** No lobby, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
 - **SALA-11** O líder só pode começar o jogo com pelo menos **2 jogadores conectados**. **[Decidido]**
 - **SALA-12** O ID da sala no link de convite é **aleatório e longo**, impossível de adivinhar. **[Decidido]**
 - **SALA-13** **Ciclo de vida:** o armazenamento da sala (estado e log de eventos) é apagado depois de **1 h sem atividade**, por um alarme do Durable Object. **[Decidido]** "Sem atividade" significa nenhum jogador conectado e nenhum comando nesse período; assim, uma rodada real longa, com os celulares conectados, não apaga a partida. **[Decidido]** Só contam os comandos dos jogadores: os do sistema, como o `TEMPO_ESGOTADO`, não são atividade, para uma partida abandonada também ser apagada. **[Decidido]** (dono, 24/12/2026)
@@ -405,6 +403,7 @@ Notas:
 | Líder eliminado | Continua líder, com os controles, sem apostar | LID-01 |
 | Jogador sem saldo para o mínimo | Não acontece: é eliminado na liquidação em que o saldo fica abaixo do mínimo | ELI-01 |
 | Todos saem menos um | Vitória automática | APO-09 |
+| Alguém fica com saldo 0 depois do ante | O teto da rodada é 0: só dá para passar ou sair | APO-07 |
 | Todos apostaram o teto | Ninguém pode mais aumentar e a fase fecha | APO-07, APO-10 |
 | Guerra de aumentos | Sem limite de quantidade **[Decidido]**, mas cada aumento é de pelo menos o valor mínimo, e as apostas são limitadas pela menor pilha | APO-05, APO-07, APO-12 |
 | Empate | Pote dividido; a sobra vai para o primeiro, entre os vencedores, na ordem de ação | VEN-04 |
@@ -440,23 +439,34 @@ Notas:
 - **ARQ-01** **Servidor autoritativo:** o cliente só envia **comandos** (`aumentar para 50`, `sair`, `comprar X`). O servidor valida, aplica as regras e manda a cada jogador a **sua visão** do novo estado (ARQ-07). O cliente nunca decide regras. **[Padrão]**
 - **ARQ-02** **Regras como função pura:** `(estado, comando) → novo estado`, num pacote compartilhado entre servidor e frontend. Fica fácil testar todos os casos da seção 7. O frontend usa o pacote só para pré-visualizar (por exemplo, o saldo depois da ação, CONF-03), nunca para decidir. O `engine` nunca chama `Math.random()` nem `Date.now()`: o servidor gera a semente do sorteio e o horário e os passa dentro do comando. Assim os testes e o log de eventos reproduzem a partida. **[Decidido]**
 - **ARQ-03** **Uma sala = uma instância de servidor** (um Durable Object), com o estado da sala e da partida e os WebSockets dos jogadores. **[Padrão]**
-- **ARQ-04** **Log de eventos:** cada comando aplicado vira um evento gravado no armazenamento SQLite da sala (o Durable Object). Ele permite reproduzir uma partida para depurar. O log é apagado junto com a sala. O Workers Logs serve só para erros operacionais. Não há desfazer. **[Decidido]** O histórico que o app mostra não vem do log: o `engine` mantém no estado um `historico` público da partida atual (apostas, compras reveladas, vencedores, eliminações), filtrado pela `visaoDoJogador` (ARQ-07), porque mandar o log cru ao cliente vazaria as compras secretas (APR-09). Ele guarda só as **últimas 20 rodadas**, porque o estado inteiro é regravado e reenviado a cada comando e a partida não tem limite de rodadas (ELI-04). **[Decidido]** (dono, 25/12/2026) (Ajuste do roteiro de 23/12/2026, etapa E-35.)
+- **ARQ-04** **Log de eventos:** cada comando aplicado vira um evento gravado no armazenamento SQLite da sala (o Durable Object); um comando recusado não. O log permite reproduzir uma partida para depurar e é apagado junto com a sala. O Workers Logs serve só para erros operacionais. Não há desfazer. **[Decidido]**
+  - **O histórico que o app mostra não vem do log:** o `engine` mantém no estado um `historico` público da partida atual (apostas, compras reveladas, vencedores, eliminações), filtrado pela `visaoDoJogador` (ARQ-07). Mandar o log cru ao cliente vazaria as compras secretas (APR-09).
+  - Ele guarda só as **últimas 20 rodadas**, porque o estado inteiro é regravado e reenviado a cada comando e a partida não tem limite de rodadas (ELI-04). **[Decidido]** (dono, 25/12/2026)
 - **ARQ-05** **Aprimoramentos são dados, não código:** cada um é um registro `{ id, nome, descricao, precoMultiplo, alvo, efeito: { tipo, ...parametros }, origem: "padrao" | "personalizado" }`; o personalizado tem também o ícone e a cor (PERS-11). O `engine` só sabe executar alguns **tipos de efeito**, e cada tipo declara de onde sai e para onde vai o dinheiro (APR-12). Os pré-definidos são esses registros preenchidos de fábrica, e os personalizados são preenchidos pelo líder num formulário validado com Zod. Assim os personalizados saem quase de graça e o balanceamento fica mais fácil, porque ajustar um aprimoramento vira mudar um número. **[Padrão]**
 - **ARQ-06** O servidor é um adaptador fino sobre o `engine`. Se for preciso sair da Cloudflare, troca-se só o adaptador (por exemplo, por Node + Socket.IO). **[Padrão]**
 - **ARQ-07** **Visão por jogador:** por causa do sigilo (APR-09), o servidor não manda o mesmo estado para todos. Uma função pura do `engine`, `visaoDoJogador(estado, idJogador)`, monta o que cada um pode ver. O líder, eliminado ou não, não recebe nada além disso (APR-09). **[Padrão]**
-- **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens. Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (o Durable Object é declarado com `storage: "sqlite"` no `cloudflare.config.ts`, exigência do plano gratuito). Nenhum timer fica em memória: todos os prazos do jogo (turno, fase de compras, votação, líder offline) ficam no estado, o da limpeza da sala (SALA-13), que é só do servidor, fica ao lado dele no armazenamento, e um **único alarme** é marcado para o prazo mais próximo. Quando dispara, o alarme vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado. **[Decidido]** Cuidados de implementação (T-09): agendar com `this.ctx.storage.setAlarm` e tratar o disparo no `onAlarm` do PartyServer, nunca sobrescrevendo `alarm`, `webSocketMessage`, `webSocketClose` ou `webSocketError`; endereçar cada sala pelo nome (`idFromName`/`getServerByName`), para o `this.name` valer também nos alarmes; usar partyserver 0.5.10 ou mais recente.
-- **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho. **[Decidido]** Cuidados de implementação (T-09): o ping é a string fixa `"ping"`, respondida com `"pong"`, e faz parte do protocolo (ARQ-10); o par é registrado no `onStart`, porque a memória some a cada hibernação; enquanto a conexão ainda não mandou ping, o timestamp é `null`, e vale o horário da conexão; o `state` da conexão guarda só o id do jogador e o link de assento que espera para abrir (SALA-09) (limite de 16 KiB), e o resto fica no SQLite. O servidor avalia a presença a cada comando e, em qualquer fase, enquanto houver jogador conectado, numa verificação a cada 30 s que entra como mais um prazo no alarme único (ARQ-08) (era só durante a partida; mudou em 25/12/2026, com o aval do dono, por causa da LID-02); é ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). A verificação não é atividade (SALA-13), não sobe a `versao` (CONF-04) e só vai para o log de eventos quando muda o estado. **[Padrão]**
+- **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens (T-01). Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (`storage: "sqlite"` no `cloudflare.config.ts`, exigência do plano gratuito), e nenhum timer fica em memória. **[Decidido]**
+  - Todos os prazos do jogo (turno, fase de compras, votação, líder offline) ficam no estado. O da limpeza da sala (SALA-13), que é só do servidor, fica no mesmo armazenamento, fora das três tabelas da ARQ-11.
+  - Um **único alarme** é marcado para o prazo mais próximo. Quando dispara, vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado.
+  - Cuidados de implementação (T-09): agendar com `this.ctx.storage.setAlarm` e tratar o disparo no `onAlarm` do PartyServer, nunca sobrescrevendo `alarm`, `webSocketMessage`, `webSocketClose` ou `webSocketError`; endereçar cada sala pelo nome (`idFromName`/`getServerByName`), para o `this.name` valer também nos alarmes; usar partyserver 0.5.10 ou mais recente.
+- **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho, em 1 a 2 s, para voltar dentro dos 10 s da INA-05. **[Decidido]**
+  - **Quando o servidor confere:** a cada comando, quando um jogador se conecta ou a conexão dele fecha e, em qualquer fase, enquanto houver jogador conectado, numa verificação a cada 30 s, que entra como mais um prazo no alarme único (ARQ-08). Vale também fora da partida por causa da LID-02 (dono, 25/12/2026). É ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). Se o aparelho some sem fechar a conexão, a queda pode levar até 60 s para ser notada, e os prazos dessas regras contam desse momento. **[Padrão]**
+  - A verificação não é atividade (SALA-13), não sobe a `versao` (CONF-04) e só vai para o log de eventos quando muda o estado. **[Padrão]**
+  - Cuidados de implementação (T-09): o ping é a string fixa `"ping"`, respondida com `"pong"`, e faz parte do protocolo (ARQ-10); o par é registrado no `onStart`, porque a memória some a cada hibernação; enquanto a conexão ainda não mandou ping, o timestamp é `null`, e vale o horário da conexão; o `state` da conexão guarda só o id do jogador e o link de assento que espera para abrir (SALA-09) (limite de 16 KiB), e o resto fica no SQLite.
 - **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre as abas antigas depois de um deploy. **[Decidido]**
-- **ARQ-11** **Formato da persistência:** o SQLite da sala tem três tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]** (a tabela `sessoes` entrou no roteiro de 23/12/2026)
+  - **Códigos de fechamento da conexão:** 4001, versão incompatível; 4004, sala expirada ou inexistente; 1013, visitantes demais (seção 10.1). Com os dois primeiros, o cliente para de reconectar.
+  - O cliente recarrega sozinho no máximo uma vez por minuto; depois, mostra a tela com o botão "Recarregar", para não entrar em ciclo.
+  - O cliente manda um comando por vez e, se a conexão cair, reenvia o mesmo, com o mesmo `idComando` (CONF-04).
+- **ARQ-11** **Formato da persistência:** o SQLite da sala tem três tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]**
   - `estado`: uma linha com o estado inteiro da sala em JSON, regravada a cada comando.
   - `eventos`: o log de ARQ-04, só com inserções (comando, horário, semente, quem estava conectado, partida e versão).
-  - `sessoes`: os tokens da SALA-08 (token → id do jogador) e os códigos de uso único da SALA-09. O token nunca vai para `eventos`.
+  - `sessoes`: os tokens da SALA-08 (token → id do jogador) e os códigos de uso único da SALA-09, com o tipo de cada um. Nem o token nem o código vão para `eventos`, porque são segredos.
   - Não é event sourcing puro: o servidor lê o estado direto da tabela, sem reconstruí-lo a partir do log. O log serve para reproduzir uma partida ao depurar; o histórico que o app mostra fica no estado (ARQ-04).
-- **ARQ-12** **Versão do esquema do estado:** o estado guarda um campo `versaoEsquema`. Ao carregar a sala, o servidor aplica as migrações em sequência até a versão atual e valida o resultado com Zod. Cada migração tem um teste com um estado antigo de exemplo. Se uma migração falhar, a sala é descartada e os jogadores veem "esta sala expirou, crie outra", em vez de uma sala quebrada. Complementa ARQ-10, que cobre o cliente desatualizado. **[Decidido]** Migrações obrigatórias a partir do MVP no ar: até lá, uma mudança no formato do estado só aumenta a `versaoEsquema`, e as salas antigas expiram. (Ajuste do roteiro de 23/12/2026.)
+- **ARQ-12** **Versão do esquema do estado:** o estado guarda um campo `versaoEsquema`. Ao carregar a sala, o servidor aplica as migrações em sequência até a versão atual e valida o resultado com Zod. Cada migração tem um teste com um estado antigo de exemplo. Se uma migração falhar, a sala é descartada e os jogadores veem "esta sala expirou, crie outra", em vez de uma sala quebrada. Complementa ARQ-10, que cobre o cliente desatualizado. **[Decidido]** Migrações obrigatórias a partir do MVP no ar: até lá, uma mudança no formato do estado só aumenta a `versaoEsquema`, e as salas antigas expiram.
 
 ## 10. Stack (100% gratuita)
 
-A stack foi sugerida e não houve objeção. **[Padrão]** A validação está na seção 14.5. Componentes, ferramentas, estado do cliente e licença foram decididos no grilling (seção 15). **[Decidido]** Versões e trocas revistas pela pesquisa de 23/12/2026 (T-09): a especificação fixa só as linhas maiores e os mínimos; as versões exatas ficam no lockfile.
+A stack é **[Padrão]**, menos os componentes, as ferramentas, o estado do cliente e a licença, que são **[Decidido]** (seção 15). Os motivos estão na seção 14.5. Este documento fixa só as linhas maiores e os mínimos; as versões exatas ficam no lockfile.
 
 | Camada | Escolha |
 |---|---|
@@ -467,9 +477,10 @@ A stack foi sugerida e não houve objeção. **[Padrão]** A validação está n
 | Regras | `packages/engine` (função pura) + Zod para validar as mensagens |
 | Frontend | React 19 + Vite 8 + Tailwind CSS 4 + Motion (antigo Framer Motion) |
 | Estado e rotas no cliente | O estado do cliente é a visão que chega do servidor (ARQ-07), guardada num store Zustand. Sem biblioteca de rotas: são só duas telas, a inicial (criar sala) e a sala (`/s/:id`), resolvidas por um roteador mínimo |
-| Componentes | Peças próprias, em `src/client/pecas/`, feitas com os sprites e o tema (VIS-04) sobre os primitivos da Radix (`radix-ui`), a única biblioteca de primitivos. Os componentes do 8bitcn/ui e do shadcn/ui, instalados na E-07 para servir de base, não chegaram a ser usados e saíram do repositório em 26/12/2026 |
+| Componentes | Peças próprias, em `src/client/pecas/`, feitas com os sprites e o tema (VIS-04) sobre os primitivos da Radix (`radix-ui`), a única biblioteca de primitivos. Os do 8bitcn/ui e do shadcn/ui, instalados na E-07, não chegaram a ser usados e saíram em 26/12/2026 |
+| Avisos e som | `sonner` para os recados na tela e Howler.js para os sons (VIS-04) |
 | Tela acesa | Wake Lock API, para a tela não apagar com a sala aberta |
-| Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer (0.5.10 ou mais recente) e **hibernação de WebSocket ligada**; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
+| Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer (0.5.10 ou mais recente) e **hibernação de WebSocket ligada**, e PartySocket no cliente; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
 | Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin` 2.x, configurado no `cloudflare.config.ts`), domínio `pixel-pot.<conta>.workers.dev` |
 | Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `cf deploy` (o Wrangler não publica builds do plugin 2.x) |
 | Testes | Vitest 5 no monorepo inteiro. fast-check no `engine` (casos da seção 7 e testes de propriedade dos invariantes); `@cloudflare/vitest-plugin` (sucessor do `@cloudflare/vitest-pool-workers`) para o Durable Object, com `runDurableObjectAlarm()` para os alarmes e Istanbul para a cobertura, com mínimo de 90% de linhas e de ramos no `engine`; Playwright com o Chromium (vários contextos simulando jogadores) e, só no teste de nitidez da arte (E-47 do roteiro), também com o WebKit. A estratégia por etapa está na seção 3 do [roteiro](roteiro-mvp.md) |
@@ -481,17 +492,21 @@ Estrutura do repositório **[Decidido]** (T-04):
 ```
 pixel-pot/
 ├── packages/
-│   └── engine/          # regras puras: estados, comandos, aprimoramentos, visões, testes
+│   └── engine/          # regras puras: estados, comandos, aprimoramentos, visões, mensagens, testes
 ├── apps/
 │   └── pixel-pot/       # um app só, com @cloudflare/vite-plugin
 │       ├── cloudflare.config.ts  # Worker, assets e Durable Object (SQLite)
-│       ├── src/client/  # React + Vite + Tailwind + Motion
-│       └── src/worker/  # Worker + Durable Object (uma instância por sala)
+│       ├── src/client/  # React + Vite + Tailwind + Motion; a arte em PNG fica em arte/
+│       ├── src/worker/  # Worker + Durable Object (uma instância por sala)
+│       ├── sprites/     # o gerador da arte: confere os PNGs, troca as cores e monta o atlas
+│       ├── nitidez/     # página só de teste, com toda a arte
+│       └── public/      # ícone, prévia do link, cabeçalhos de segurança e licenças
 ├── e2e/                 # Playwright simulando vários jogadores
-├── docs/especificacao-projeto.md  # este documento
-├── docs/roteiro-mvp.md  # roteiro de implementação do MVP
-├── docs/guia-visual.md  # guia visual: paleta, fonte, layout e regras de estilo
-├── docs/adr/            # registros de decisões de arquitetura
+├── scripts/             # a conferência da documentação
+├── docs/                # este documento, o roteiro, o guia visual, adr/ e agents/
+├── .github/             # CI e modelo de PR
+├── README.md            # o que é, como rodar e onde procurar
+├── CLAUDE.md            # instruções para os agentes
 ├── GLOSSARY.md          # o vocabulário do domínio
 ├── LICENSE              # MIT
 ├── .nvmrc               # Node 26
@@ -521,13 +536,13 @@ pixel-pot/
   - Toques que valorizam o jogo: tremor de tela na eliminação, piscar ao ganhar, partículas no pote, sons 8 bits (jsfxr, Howler.js) e vibração em "sua vez" (funciona no Android; no iPhone, o Safari não suporta). Vibração em "sua vez": depois do MVP (adiada pelo dono no roteiro de 23/12/2026).
 - **VIS-03** **Mistura de animação:** quadro a quadro em sprites para o que tem vida própria (fichas girando, cartas, explosões de efeito) e movimento suave com Motion para deslocamentos (fichas indo ao pote, banners entrando). **[Decidido]** (D-7)
 - **VIS-04** **Visual centralizado desde o primeiro componente**, para que o design possa ser ajustado durante o desenvolvimento sem retrabalho. **[Decidido]**
-  - Cores, fontes e tamanhos de texto são variáveis no `@theme` do Tailwind v4, num arquivo só (`tema.css`). Os componentes usam só os nomes (`bg-mesa`, `text-destaque`), nunca valores escritos direto. Até a E-13 aplicar a paleta e a fonte escolhidas (VIS-02), o app usa valores provisórios.
-  - Os sons tocam sempre por uma única função, `tocarSom('aposta')`, com uma tabela que liga cada nome a um arquivo. A tabela pode começar vazia.
+  - Cores, fontes e tamanhos de texto são variáveis no `@theme` do Tailwind v4, num arquivo só (`tema.css`). Os componentes usam só os nomes (`bg-feltro-sombra`, `text-ouro-claro`), nunca valores escritos direto.
+  - Os sons tocam sempre por uma única função, `tocarSom('aposta')`, com uma tabela que liga cada nome a um arquivo.
   - A grade dos sprites é de **16×16 px**, ampliada só por múltiplos inteiros (VIS-02). É a escolha mais cara de mudar depois, porque obriga a redesenhar os sprites.
-  - A fonte é a primeira coisa escolhida no protótipo, antes de montar as telas: as fontes pixeladas têm larguras muito diferentes (a Press Start 2P ocupa quase o dobro da VT323), e trocá-la depois pode quebrar os layouts no celular.
-- **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos (o protótipo visual também num tablet e num notebook) e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]** A paleta e a fonte saem do **protótipo visual** (`prototype/visual`, E-06 do roteiro), a partir das candidatas da proposta de design (E-05) (no fim, o dono recusou as candidatas e escolheu a AAP-64 e a Jersey 10, fora delas); os sons saem do protótipo `prototype/sounds` do Acabamento (E-40), não do protótipo visual. (Ajuste do roteiro de 23/12/2026.) A proposta de design da E-05 está no [guia visual](guia-visual.md).
-  - **Registro do protótipo visual (24/12/2026):** a paleta AAP-64 e a fonte Jersey 10 (VIS-02), a mesa na versão Feltro (VIS-02), as cores de ficha (VIS-07) e as decisões de layout e de estilo, no [guia visual](guia-visual.md), seção 8.
-  - **Registro do protótipo dos sons (28/12/2026):** o dono ouviu os três candidatos de cada som e escolheu os 13 abaixo. **[Decidido]** A página e os arquivos estão na branch `prototype/sounds`, em `prototipo-sons/`.
+  - A fonte foi a primeira coisa escolhida no protótipo, antes de montar as telas. Trocá-la agora pode quebrar os layouts no celular: as fontes pixeladas têm larguras muito diferentes (a Press Start 2P ocupa 2,5 vezes a largura da VT323).
+- **VIS-05** A paleta, a fonte e os sons são decididos em protótipos testados no celular com os amigos (o visual também num tablet e num notebook) e registrados nesta seção. Nada disso trava o `engine` nem o servidor. **[Decidido]**
+  - **Protótipo visual (E-06, `prototype/visual`, 24/12/2026):** o dono recusou as candidatas da proposta de design (E-05) e escolheu a paleta AAP-64 e a fonte Jersey 10 (VIS-02), a mesa na versão Feltro (VIS-02), as cores de ficha (VIS-07) e as decisões de layout e de estilo, no [guia visual](guia-visual.md), seção 8.
+  - **Protótipo dos sons (E-40, 28/12/2026):** o dono ouviu os três candidatos de cada som e escolheu os 13 abaixo. **[Decidido]** A página e os arquivos estão na branch `prototype/sounds`, em `prototipo-sons/`; a coluna "Arquivo" traz o nome de lá. No app, cada som tem o próprio nome (`aposta.wav`).
 
     | Som | Escolhido | Arquivo |
     |---|---|---|
@@ -547,14 +562,13 @@ pixel-pot/
 
 - **VIS-06** **Design aberto a ajustes:** o guia visual, a paleta, a fonte e as demais decisões visuais podem mudar a qualquer momento, inclusive depois do protótipo visual (E-06), com o aval do dono. A mudança vai para o [guia visual](guia-visual.md) e, quando muda uma regra VIS, também para esta seção, num commit de documentação na `main`. **[Decidido]** (dono, 23/12/2026)
 - **VIS-07** **Cor de ficha:** cada jogador recebe, ao entrar na sala, uma das 10 cores de ficha, sorteada e sem repetir na sala. A cor fica com ele enquanto estiver na sala, também nas partidas seguintes, e ninguém a escolhe. O medalhão, o ícone da aposta e a pilha dele no pote usam essa cor; quem foi eliminado fica cinza. **[Decidido]** (dono, no protótipo visual, 24/12/2026)
-- Ferramentas: sem Figma. A proposta de design (E-05 do roteiro) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`, no contrato de PNG da E-47 do roteiro; o dono revisa e, se quiser, retoca num editor de pixel art (Aseprite recomendado; Piskel e LibreSprite servem).
-- Recomendação de processo: fazer primeiro um **protótipo só visual** da mesa, com dados falsos, para validar o visual com os amigos antes do backend.
+- **Ferramentas:** sem Figma. O [guia visual](guia-visual.md) parte de referências profissionais de pixel art e fixa um só padrão de estilo para toda a arte. O agente gera os sprites e os ícones com as skills `codixel` e `pixelfx`, no contrato de PNG da E-47 do roteiro; o dono revisa e, se quiser, retoca num editor de pixel art (Aseprite recomendado; Piskel e LibreSprite servem).
 
 ### 11.1 Skills públicas do Claude Code relevantes
 
 Todas são de terceiros. Antes de instalar, revise o `SKILL.md` e os scripts.
 
-A `pixelfx` e a `codixel` foram revisadas na E-39 e estão instaladas só neste projeto, em `.claude/skills/`, fora do git, até o fim do Marco 6. Elas não entram no repositório de skills nem são publicadas (decisão do dono em 27/12/2026). As cópias são fixas, dos commits `5294518` (`pixelfx`) e `604a9dc` (`codixel`). O código delas que entrar no jogo leva junto o aviso da licença MIT. As outras duas não estão instaladas.
+A `pixelfx` e a `codixel` foram revisadas na E-39 e estão instaladas só neste projeto, em `.claude/skills/`, fora do git, até o dono aprovar a arte da E-42 e da E-43 (E-39 do roteiro). Elas não entram no repositório de skills nem são publicadas (decisão do dono em 27/12/2026). As cópias são fixas, dos commits `5294518` (`pixelfx`) e `604a9dc` (`codixel`). O código delas que entrar no jogo leva junto o aviso da licença MIT. As outras duas não estão instaladas.
 
 - **pixelfx** (`patch-gg/pixelfx`): cerca de 244 efeitos em pixel art feitos em código, com uma categoria de UI. É a mais útil para efeitos de vitória, aprimoramento e eliminação.
 - **codixel** (`mankidev/codixel`): sprites, avatares, ícones e efeitos.
@@ -565,204 +579,135 @@ A `pixelfx` e a `codixel` foram revisadas na E-39 e estão instaladas só neste 
 
 A base do app (fichas virtuais no celular para jogar com baralho real) **já existe em vários apps**. Não foi encontrado nenhum **app auxiliar de mesa com aprimoramentos comprados com fichas**. O diferencial do Pixel Pot é a combinação de quatro coisas: aprimoramentos, visual pixel art, qualquer jogo de cartas (não só poker) e entrada por link, sem instalar nada.
 
-**Apps parecidos (referência de experiência de uso):**
-
-- **Chips of Fury / Poker 4 Friends** (iOS): fichas virtuais com baralho próprio, sem cadastro, até 10 jogadores.
-- **Rocket Poker Chips** (iOS e Android): fichas digitais sincronizadas para até 6 jogadores, via WiFi ou Bluetooth.
-- **Poker Chip** (pokerchip.app): fichas digitais para jogos em casa, grátis com recursos premium.
-- **Pocket Poker Chips** (Android): fichas virtuais para Texas Hold'em.
-
-**Código aberto (referência técnica; conferir a licença antes de reaproveitar):**
-
-- `Benjam11n/Chip`: web app que substitui as fichas físicas.
-- `w3rr0/pokerchips`: FastAPI + React, fichas em tempo real.
-- `iliasderos/virtual-chips`: fichas com Firebase (de 2018).
-
-**Poker com power-ups (fora da proposta, mas servem de inspiração para os aprimoramentos):**
-
-- **PokerStars Power Up**: poker online, não um app auxiliar. Tinha efeitos como destruir uma carta da mesa ou trocar as cartas da mão.
-- `pitta-bread/powerup-poker` (GitHub): projeto pessoal de poker com power-ups no estilo Balatro, jogado contra um bot.
+- **Apps parecidos (referência de experiência de uso):**
+  - **Chips of Fury / Poker 4 Friends** (iOS): fichas virtuais com baralho próprio, sem cadastro, até 10 jogadores.
+  - **Rocket Poker Chips** (iOS e Android): fichas digitais sincronizadas para até 6 jogadores, via WiFi ou Bluetooth.
+  - **Poker Chip** (pokerchip.app): fichas digitais para jogos em casa, grátis com recursos premium.
+  - **Pocket Poker Chips** (Android): fichas virtuais para Texas Hold'em.
+- **Código aberto (referência técnica; conferir a licença antes de reaproveitar):**
+  - `Benjam11n/Chip`: web app que substitui as fichas físicas.
+  - `w3rr0/pokerchips`: FastAPI + React, fichas em tempo real.
+  - `iliasderos/virtual-chips`: fichas com Firebase (de 2018).
+- **Poker com power-ups (fora da proposta, mas inspiram os aprimoramentos):**
+  - **PokerStars Power Up**: poker online, não um app auxiliar. Tinha efeitos como destruir uma carta da mesa ou trocar as cartas da mão.
+  - `pitta-bread/powerup-poker` (GitHub): projeto pessoal no estilo Balatro, jogado contra um bot.
 
 **Nome:** não foi encontrado nenhum app ou jogo chamado exatamente "Pixel Pot". Os mais próximos são *Pixel Pocket* (quebra-cabeça) e *PixelPop* (colorir por números), de outros gêneros.
 
 ## 13. Decisões (D-1 a D-8)
 
-Os itens D-1 a D-8 vêm da versão anterior deste documento (antiga seção 11, na mesma ordem) e foram todos decididos em 23/12/2026. Novas pendências entram aqui, com uma recomendação. Os problemas encontrados na revisão estão na seção 14, e as decisões do grilling, na seção 15.
+Todas foram tomadas em 23/12/2026, e a regra citada em cada uma tem o texto que vale. Uma pendência nova entra aqui, com uma recomendação.
 
-**D-1 Catálogo inicial de aprimoramentos e escala de preço** *(resolvido em 23/12/2026)*
-Os tipos de efeito estão na seção 6.11 e o catálogo pré-definido, com preços em múltiplos do mínimo, na seção 6.12. Não há preço sugerido: os personalizados começam em 1x e o líder ajusta (PERS-07).
+- **D-1 Catálogo inicial e escala de preço:** os tipos de efeito estão na seção 6.11, e o catálogo, com preços em múltiplos do mínimo, na seção 6.12. Não há preço sugerido: um personalizado começa em 1x, e o líder ajusta (PERS-07).
+- **D-2 Como os efeitos físicos aparecem:** num banner na revelação, para todos, com o texto, o comprador e o alvo, e no histórico. Ninguém confirma o cumprimento (APR-15).
+- **D-3 Limite de compras:** no máximo 1 aprimoramento por jogador por rodada, na fase de compras (APR-04, P-05).
+- **D-4 Aprimoramentos e "sair":** os efeitos que beneficiam o comprador caem se ele sair da rodada; os efeitos contra os outros continuam; o dinheiro não volta (APR-17).
+- **D-5 Garantia de fim de partida:** nenhuma, nem por rodadas nem por tempo. O ante e a eliminação abaixo do mínimo empurram a partida para o fim (ELI-04).
+- **D-6 Outras formas de eliminação:** nenhuma automática além do saldo abaixo do mínimo; reavaliar depois das primeiras partidas (ELI-03). Depois entrou a eliminação manual pelo líder (ELI-06).
+- **D-7 Mistura de estilo de animação:** quadro a quadro para o que tem vida própria, e Motion para deslocamentos (VIS-03).
+- **D-8 Nome e domínio:** o projeto e o repositório se chamam **Pixel Pot** (`pixel-pot`). Usar o subdomínio grátis `pixel-pot.<conta>.workers.dev` até o projeto estabilizar. Antes de comprar um domínio ou usar o nome como marca, confirmar que não surgiu nenhum app ou jogo com esse nome (seção 12). **[Decidido]**
 
-**D-2 Como os efeitos físicos aparecem** *(resolvido em 23/12/2026)*
-Banner na revelação, para todos, com o texto do efeito, o comprador e o alvo, e registro no histórico; sem confirmação de cumprimento (APR-15).
+## 14. Motivos das regras: a revisão de 23/12/2026
 
-**D-3 Limite de compras por turno** *(resolvido por P-05)*
-No máximo 1 aprimoramento por jogador por rodada, na fase de compras (APR-04).
+Por que várias regras são como são, e o que já foi recusado. Leia o item antes de propor mudar uma regra que o cita. As regras da seção 6 prevalecem sobre este registro.
 
-**D-4 Aprimoramentos e "sair"** *(resolvido em 23/12/2026)*
-Os efeitos que beneficiam o comprador caem se ele sair da rodada; os efeitos contra os outros continuam; o dinheiro não volta (APR-17).
-
-**D-5 Garantia de fim de partida** *(resolvido em 23/12/2026)*
-Sem garantia: nenhum limite de rodadas ou de tempo. O ante e a eliminação abaixo do mínimo empurram a partida para o fim (ELI-04).
-
-**D-6 Outras formas de eliminação** *(resolvido em 23/12/2026)*
-Nenhuma regra automática além do saldo abaixo do mínimo; reavaliar depois das primeiras partidas (ELI-03). Depois, entrou a eliminação manual pelo líder (ELI-06).
-
-**D-7 Mistura de estilo de animação** *(resolvido em 23/12/2026)*
-Sprites quadro a quadro para o que tem vida própria e Motion para deslocamentos (VIS-03).
-
-**D-8 Domínio próprio** *(resolvido em 23/12/2026)*
-O nome do projeto e do repositório é **Pixel Pot** (`pixel-pot`). **[Decidido]**
-Usar o subdomínio grátis `pixel-pot.<conta>.workers.dev` até o projeto estabilizar. Antes de comprar um domínio ou usar o nome como marca, confirmar que não surgiu nenhum app ou jogo chamado "Pixel Pot" (seção 12). **[Decidido]**
-
-## 14. Registro da revisão de 23/12/2026: brechas, inconsistências e validação da stack
-
-Histórico da revisão. Cada item traz o problema, as regras afetadas, a decisão e as alternativas descartadas. **Todos foram decididos em 23/12/2026 e aplicados às regras** da seção 6, que prevalecem sobre este registro. A tabela indica os que mudaram uma regra **[Decidido]**.
+Cada item traz o problema, a decisão e as alternativas recusadas. Todos foram decididos em 23/12/2026; uma mudança posterior tem a própria data.
 
 ### 14.1 Resumo
 
-| ID | Problema | Tipo | Gravidade | Muda regra [Decidido]? | Situação |
-|---|---|---|---|---|---|
-| P-01 | Sair da rodada não custa nada | Brecha | Alta | Não (define SALA-05) | Resolvido |
-| P-02 | Saldo abaixo do mínimo não cabe no teto da menor pilha | Inconsistência | Alta | Sim (ELI-01) | Resolvido |
-| P-03 | Não há aumento mínimo | Brecha | Média | Não | Resolvido |
-| P-04 | O teto da menor pilha e o "all-in" são ambíguos | Inconsistência | Média | Não | Resolvido |
-| P-05 | Comprar durante as apostas quebra o teto e o "nesta rodada" | Inconsistência e brecha | Alta | Sim (APR-04) | Resolvido |
-| P-06 | Origem e destino do dinheiro dos efeitos financeiros | Inconsistência e brecha | Alta | Não | Resolvido |
-| P-07 | Quando as cartas são dadas e os efeitos físicos são cumpridos | Lacuna | Média | Não | Resolvido |
-| P-08 | Rodada real sem vencedor válido | Lacuna | Média | Não | Resolvido |
-| P-09 | Liderança transferida no meio da rodada real | Brecha | Alta | Sim (LID-02) | Resolvido |
-| P-10 | Jogador que vai embora ou troca de aparelho | Lacuna | Alta | Não | Resolvido |
-| P-11 | Forçar saída pode ser usado contra um adversário | Brecha | Baixa | Sim (INA-02) | Resolvido |
-| P-12 | Preço absoluto contra preço em múltiplos do mínimo | Inconsistência | Baixa | Não | Resolvido |
-| P-13 | Log de eventos contra Workers Logs | Inconsistência | Baixa | Não | Resolvido |
-| P-14 | Etiquetas conflitantes | Inconsistência | Baixa | Não | Resolvido |
-| P-15 | Lacunas menores | Lacuna | Baixa | Não | Resolvido |
-| T-01 | Hibernação apaga a memória e os timers | Stack | Alta | Não | Resolvido |
-| T-02 | Detectar quem está offline com o celular bloqueado | Stack | Média | Não | Resolvido |
-| T-03 | Aleatoriedade, tempo e duplicatas num `engine` puro | Stack | Média | Não | Resolvido |
-| T-04 | Dois apps contra um único deploy | Stack | Média | Não | Resolvido |
-| T-05 | Versão antiga do app no meio da partida | Stack | Média | Não | Resolvido |
-| T-06 | Testes não cobrem os invariantes da economia | Stack | Baixa | Não | Resolvido |
-| T-07 | Escala inteira contra layout responsivo | Stack | Baixa | Não | Resolvido |
-| T-08 | Fontes e CI | Stack | Baixa | Não | Resolvido |
-| T-09 | Revisão da stack (pesquisa de 23/12/2026) | Stack | Média | Sim (ARQ-08, ARQ-09) | Resolvido |
+- **P-01 a P-08:** regras do jogo e da sala (seção 14.2).
+- **P-09 a P-11:** pessoas, conexão e liderança (seção 14.3).
+- **P-12 a P-15:** inconsistências do documento (seção 14.4).
+- **T-01 a T-09:** a stack (seção 14.5).
+
+Mudaram uma regra que já era **[Decidido]**: P-02 (ELI-01), P-05 (APR-04), P-09 (LID-02), P-11 (INA-02) e T-09 (ARQ-08 e ARQ-09).
 
 ### 14.2 Regras do jogo e da sala
 
 #### P-01 Sair da rodada não custa nada
 
-**Regras:** SALA-05, APO-04, INA-01, ELI-01, ELI-04.
+**Regras:** SALA-05, APO-03, APO-04, APO-11, INA-01, ELI-01, ELI-04.
 
-**Problema:** o "valor mínimo para participar" não diz quem paga nem quando. Pode ser uma entrada paga por todos (ante), a aposta de abertura do primeiro jogador ou só o valor mínimo para cobrir. Nas duas últimas leituras, quem sai da rodada não perde nada. As consequências:
+**Problema:** o "valor mínimo para participar" não dizia quem paga nem quando. Se só paga quem abre ou cobre, quem sai não perde nada. Um jogador pode sair de todas as rodadas e chegar à final esperando os outros se eliminarem. Quem foi embora da mesa nunca é eliminado, e a partida nunca termina, sobretudo sem aprimoramentos.
 
-1. Um jogador pode sair de todas as rodadas, nunca ser eliminado e chegar à disputa final só esperando os outros se eliminarem.
-2. Quem vai embora da mesa sai por tempo esgotado a cada rodada sem perder saldo. Nunca é eliminado, e a partida nunca termina, porque ELI-01 exige que reste uma pessoa.
-3. Sem aprimoramentos ativos (PERS-08), não sobra nenhum fator que force o fim (ELI-04).
+**Decisão:** ante para todos, cobrado sozinho no início de cada rodada; quem sai o perde (APO-11). Se ninguém aumentou, dá para **passar**; se alguém aumentou, para **cobrir** (APO-03). Os aumentos continuam sem limite de quantidade (APO-05).
 
-**Decisão (23/12/2026):** ante para todos.
-
-- No início de cada rodada, antes do primeiro turno, todos os jogadores não eliminados pagam o valor mínimo para o pote, automaticamente (APO-11).
-- Quem sai da rodada perde o ante.
-- Se ninguém aumentou, o jogador pode **passar**; se alguém aumentou, pode **cobrir**, **aumentar de novo**, **sair** ou apostar o **máximo** (APO-03). APO-05 (sem limite de aumentos) continua valendo.
-
-Alternativas descartadas: blinds rotativos, só o primeiro abrir a rodada, multa por sair, e cobrar o ante na vez de cada jogador.
+**Recusado:** blinds rotativos, só o primeiro abrir a rodada, multa por sair, e cobrar o ante na vez de cada jogador.
 
 #### P-02 Saldo abaixo do mínimo não cabe no teto da menor pilha
 
 **Regras:** APO-07, APO-08, ELI-01.
 
-**Problema:** APO-08 manda quem tem menos que o mínimo entrar em all-in com o que tem, e APO-07 limita as apostas à menor pilha. Exemplo: mínimo de 10 e o jogador C com 4. Ou o teto cai para 4 e ninguém consegue pagar o mínimo, ou os outros pagam 10 e C paga 4. No segundo caso, se C vencer, ele só pode levar 4 de cada um, o que é um pote paralelo, e potes paralelos estão fora do MVP. O mesmo conflito aparece com o ante de P-01.
+**Problema:** quem tinha menos que o mínimo entrava em all-in com o que tinha, e o teto é a menor pilha. Com o mínimo em 10 e um jogador com 4, ou o teto cai para 4 e ninguém consegue pagar o mínimo, ou os outros pagam 10 e ele só pode ganhar 4 de cada um. O segundo caso é um pote paralelo, que está fora do MVP.
 
-**Decisão (23/12/2026):** eliminar quem termina a liquidação com saldo menor que o valor mínimo (ELI-01). APO-08 foi removida. Os potes paralelos continuam fora do MVP.
+**Decisão:** quem termina a liquidação com menos que o mínimo é eliminado (ELI-01), e a APO-08 foi removida.
 
-Alternativas descartadas: antecipar os potes paralelos para o MVP; baixar o teto da rodada para o saldo do jogador curto.
+**Recusado:** antecipar os potes paralelos para o MVP; baixar o teto para o saldo do jogador curto.
 
 #### P-03 Não há aumento mínimo
 
-**Regras:** APO-05, APO-06.
+**Regras:** APO-05, APO-06, APO-12.
 
-**Problema:** sem um valor mínimo de aumento, alguém pode aumentar de 1 em 1. Cada aumento reabre a vez de todos, e a fase de apostas pode durar centenas de turnos (com 60 s cada), por estratégia ou só para irritar.
+**Problema:** alguém poderia aumentar de 1 em 1. Cada aumento reabre a vez de todos, e a fase poderia durar centenas de turnos de 60 s.
 
-**Decisão (23/12/2026):** aumento mínimo igual ao valor mínimo da sala (APO-12).
+**Decisão:** o aumento mínimo é o valor mínimo da sala (APO-12).
 
-Alternativas descartadas: aumento mínimo igual ao último aumento; limite de aumentos por jogador.
+**Recusado:** aumento mínimo igual ao último aumento; limite de aumentos por jogador.
 
 #### P-04 O teto da menor pilha e o "all-in" são ambíguos
 
-**Regras:** APO-03, APO-07, APO-10.
+**Regras:** APO-03, APO-07, APO-10, APR-09.
 
-**Problema:** com o teto de APO-07:
+**Problema:** com o teto, o "all-in" de quem tem pilha grande não é all-in: ele aposta o teto e fica com saldo. Não estava dito se o teto usa o saldo do começo da rodada ou o atual, nem se sobe quando o dono da menor pilha sai. "Todos em all-in" quase nunca acontece; o caso real é "ninguém mais pode aumentar".
 
-1. O "all-in" de quem tem pilha grande não é all-in: ele aposta o teto e fica com saldo.
-2. Não está definido se o teto usa o saldo do começo da rodada ou o atual, nem se ele sobe quando o dono da menor pilha sai.
-3. "Todos em all-in" (APO-10) quase nunca acontece; o caso real é "ninguém mais pode aumentar".
+**Decisão:** teto fixo, calculado uma vez no início da fase de apostas, com o menor saldo real entre os ativos (APO-07). O botão se chama "máximo", e só "all-in" quando é o saldo inteiro (APO-03). O pequeno vazamento do sigilo pelo teto foi aceito (APR-09).
 
-**Decisão (23/12/2026):** teto fixo, calculado uma vez no início da fase de apostas como o menor saldo real entre os ativos (APO-07). O botão "all-in" virou "máximo", e só se chama "all-in" quando é o saldo inteiro (APO-03). APO-10 foi reescrita. O pequeno vazamento do sigilo pelo teto foi aceito (APR-09).
-
-Alternativas descartadas: teto dinâmico; potes paralelos.
+**Recusado:** teto dinâmico; potes paralelos.
 
 #### P-05 Comprar durante as apostas quebra o teto e o "nesta rodada"
 
-**Regras:** APR-04, APR-06, APR-07, D-3, D-4.
+**Regras:** APR-04, APR-09, APR-10, APR-11, INA-01, ARQ-07, D-3, D-4.
 
-**Problema:** comprar na própria vez, no meio das apostas, gera estes conflitos:
+**Problema:** comprar na própria vez, no meio das apostas, gera quatro conflitos:
 
-1. A compra reduz o saldo do comprador depois de o teto ser definido. Ele pode ficar sem saldo para cobrir a aposta que já está na mesa.
-2. Efeitos "nesta rodada" podem mirar quem já agiu: "X não pode aumentar" depois de X ter aumentado; "X paga o dobro do mínimo" depois de X ter pago ou saído.
-3. Como um aumento reabre a vez, "1 compra por turno" (D-3) permite várias compras na mesma rodada, inclusive o mesmo efeito acumulado (4 seguros de 25% dão 100%: aposta sem risco).
-4. Quem é pulado por uma vitória automática (APO-09) não tem vez e não compra.
+1. A compra reduz o saldo depois de o teto ser definido, e o comprador pode não conseguir mais cobrir.
+2. Um efeito "nesta rodada" pode mirar quem já agiu, como "X não pode aumentar" depois de X ter aumentado.
+3. Como um aumento reabre a vez, "1 compra por turno" permite várias na mesma rodada, até o mesmo efeito acumulado (4 seguros de 25% dão uma aposta sem risco).
+4. Quem é pulado por uma vitória automática não tem vez e não compra.
 
-**Decisão (23/12/2026):** fase de compras separada, com sigilo. A rodada fica: ante → compras → apostas → revelação → rodada real.
+**Decisão:** uma fase de compras separada, antes das apostas, com compras **simultâneas** e **secretas** até a revelação, e no máximo 1 por jogador (APR-04, APR-09). O sigilo exige uma visão do estado por jogador (ARQ-07).
 
-- As compras são **simultâneas**: todos escolhem ao mesmo tempo, com o tempo de turno como prazo, e cada um compra no máximo 1 aprimoramento por rodada (APR-04, INA-01).
-- As compras são **secretas** até a revelação: cada um vê o saldo dos outros como era antes das compras (APR-09). Isso exige uma visão do estado por jogador (ARQ-07).
-- Efeitos que agem nas apostas valem quando a fase de compras fecha, e o alvo é avisado em privado (APR-10).
-- A revelação acontece quando a fase de apostas fecha (APR-11).
-- D-3 foi resolvido: no máximo 1 compra por rodada.
-
-Alternativas descartadas: manter a compra na vez com efeito só na rodada seguinte; comprar só na primeira vez de cada jogador; compras em turnos; compras públicas; aceitar só efeitos que agem depois das apostas.
+**Recusado:** comprar na vez com efeito só na rodada seguinte; comprar só na primeira vez de cada jogador; compras em turnos; compras públicas; aceitar só efeitos que agem depois das apostas.
 
 #### P-06 Origem e destino do dinheiro dos efeitos financeiros
 
-**Regras:** APR-05, APR-06, APR-07, ARQ-05, D-1.
+**Regras:** APR-05, APR-07, APR-12, APR-13, APR-14, ARQ-05, D-1.
 
-**Problema:** os exemplos de APR-06 não dizem de onde vem nem para onde vai o dinheiro:
+**Problema:** os exemplos de efeito não diziam de onde vem nem para onde vai o dinheiro. Um seguro pago pelo banco cria dinheiro, o que contradiz a ideia de reduzir o dinheiro em circulação para a partida terminar (APR-05). Um bônus pago pelos perdedores pode deixar alguém negativo na liquidação. Faltavam também a ordem de aplicação e a regra da compra repetida, que o app não pode recusar sem revelar a compra do outro.
 
-- **Seguro** ("recupera 25%"): se o dinheiro vem do banco, o efeito cria dinheiro, o que contradiz APR-05 (reduzir o dinheiro em circulação para a partida terminar).
-- **Bônus** ("+30% do pote, pago pelos perdedores"): sai do saldo restante dos perdedores? Quem só pagou o ante paga 30% do pote? Pode passar do teto de APR-07 ("não tirar mais que o mínimo") e deixar alguém com saldo negativo na liquidação.
-- **Entrada extra** ("todos os outros pagam +N"): o dinheiro vai para o pote (e o comprador pode ganhá-lo) ou sai do jogo?
-- Não há ordem de aplicação quando vários efeitos valem na mesma liquidação, nem regra para o mesmo efeito comprado duas vezes.
-- Como as compras são secretas e simultâneas (P-05), o app não pode recusar uma compra repetida (dois jogadores comprando o mesmo efeito contra o mesmo alvo) sem revelar a outra. A regra precisa dizer quem paga e o que vale.
+**Decisão:** invariantes no `engine`: nenhum efeito cria dinheiro, e cada tipo declara origem e destino (APR-12); o saldo nunca fica negativo, no lugar do antigo teto "não tirar mais que o mínimo" (APR-07); a liquidação tem ordem fixa (APR-13); o mesmo efeito contra o mesmo alvo vale uma vez, e todos pagam (APR-14). Em D-1, a "entrada extra" saiu do catálogo, e o bônus de vitória virou a única exceção, criado pelo banco (EFE-01).
 
-**Decisão (23/12/2026):** invariantes no `engine`.
-
-- Nenhum efeito cria dinheiro; cada tipo de efeito declara origem e destino (APR-12).
-- O saldo nunca fica negativo; isso substitui o antigo teto "não tirar mais que o mínimo" (APR-07).
-- A liquidação segue uma ordem fixa (APR-13).
-- O mesmo efeito comprado por mais de um jogador contra o mesmo alvo vale uma vez, e todos pagam (APR-14).
-- Atualização de D-1: a "entrada extra" saiu do catálogo, e o bônus de vitória passou a ser criado pelo banco, como única exceção de APR-12 (EFE-01).
-
-Alternativas descartadas: só efeitos de restrição no MVP; o banco criar dinheiro (depois aceito só para o bônus de vitória, em D-1); devolver o dinheiro das compras repetidas; somar as compras repetidas.
+**Recusado:** só efeitos de restrição no MVP; o banco criar dinheiro em outros efeitos; devolver o dinheiro das compras repetidas; somar as compras repetidas.
 
 #### P-07 Quando as cartas são dadas e os efeitos físicos são cumpridos
 
-**Regras:** APR-06, D-2, VEN-01.
+**Regras:** VEN-05, APR-15, VEN-01, D-2.
 
-**Problema:** o fluxo não diz quando as cartas são distribuídas. "Olhe uma carta de um adversário" só faz sentido se as cartas já estiverem na mão. Também não está definido em que momento o efeito físico é cumprido. Desde P-05, as compras são secretas até a revelação, então cumprir um efeito físico antes das apostas entregaria quem comprou.
+**Problema:** o fluxo não dizia quando as cartas são distribuídas nem quando um efeito físico é cumprido. Cumpri-lo antes das apostas entregaria quem comprou, porque as compras são secretas (P-05).
 
-**Decisão (23/12/2026):** as cartas são distribuídas antes da fase de compras (VEN-05), e os efeitos físicos são cumpridos depois da revelação, antes da rodada real (APR-15).
+**Decisão:** as cartas são distribuídas antes da fase de compras (VEN-05), e os efeitos físicos são cumpridos depois da revelação, antes da rodada real (APR-15).
 
-Alternativas descartadas: abrir uma exceção ao sigilo para os efeitos físicos; deixar o momento para cada grupo combinar.
+**Recusado:** abrir uma exceção ao sigilo para os efeitos físicos; deixar o momento para cada grupo combinar.
 
 #### P-08 Rodada real sem vencedor válido
 
-**Regras:** VEN-02, CONF-01.
+**Regras:** VEN-02, VEN-06, CONF-01.
 
-**Problema:** se a rodada real for anulada (cartas mal distribuídas, jogo interrompido, ninguém venceu), o líder é obrigado a declarar algum vencedor. Não há saída.
+**Problema:** se a rodada real desse errado (cartas mal distribuídas, jogo interrompido, ninguém venceu), o líder era obrigado a declarar algum vencedor.
 
-**Decisão (23/12/2026):** comando `ANULAR_RODADA` do líder (VEN-06). As apostas voltam; o dinheiro dos aprimoramentos, não.
+**Decisão:** o líder pode anular a rodada. As apostas voltam; o dinheiro dos aprimoramentos, não (VEN-06).
 
-Alternativas descartadas: anular devolvendo também os aprimoramentos; declarar todos os ativos vencedores.
+**Recusado:** devolver também os aprimoramentos; declarar todos os ativos vencedores.
 
 ### 14.3 Pessoas, conexão e liderança
 
@@ -770,194 +715,177 @@ Alternativas descartadas: anular devolvendo também os aprimoramentos; declarar 
 
 **Regras:** LID-02.
 
-**Problema:** durante a rodada real o líder está jogando cartas, não olhando o celular. A tela bloqueia (o Wake Lock não impede ninguém de apertar o botão), a aba vai para segundo plano e o navegador do celular derruba a conexão. Uma rodada real passa fácil de 2 minutos, então a liderança tende a mudar justamente no momento em que o líder vai declarar o vencedor. E o jogo fica esperando o líder durante toda a rodada real, então não dá para limitar a contagem às fases em que ele é necessário.
+**Problema:** na rodada real, o líder joga cartas e não olha o celular. A tela bloqueia (o Wake Lock não impede ninguém de apertar o botão), e o navegador derruba a conexão. Uma rodada real passa fácil de 2 minutos, então a transferência automática tenderia a acontecer justo quando o líder vai declarar o vencedor. Também não dá para contar só as fases em que ele é necessário, porque o jogo o espera durante toda a rodada real.
 
-**Decisão (23/12/2026):** sem transferência automática. Depois de 2 minutos com o líder offline, qualquer jogador conectado pode assumir a liderança pelo botão "assumir liderança", com modal (LID-02, comando `ASSUMIR_LIDERANCA`).
+**Decisão:** sem transferência automática. Depois de 2 minutos com o líder offline, qualquer jogador conectado pode assumir, com modal (LID-02).
 
-Alternativas descartadas: transferência automática com prazo maior; manter os 2 minutos com transferência automática.
+**Recusado:** transferência automática, com 2 minutos ou com um prazo maior.
 
 #### P-10 Jogador que vai embora ou troca de aparelho
 
-**Regras:** SALA-07, SALA-08, INA-02.
+**Regras:** SALA-07, SALA-08, SALA-09, INA-04, INA-05.
 
-**Problema:**
+**Problema:** só dava para tirar alguém da rodada, não da partida: quem foi embora custava 60 s por rodada até o ante esgotar o saldo dele. Quem troca de celular, limpa o navegador ou abre outro perde o token, e a sala está travada; navegadores embutidos em outros apps também podem perder o armazenamento. No lobby, não havia como tirar quem entrou por engano.
 
-1. Não existia como tirar alguém da partida, só da rodada. Quem vai embora custa 60 s em toda rodada e só é eliminado quando o ante (APO-11) esgotar o saldo dele.
-2. Quem troca de celular, limpa os dados do navegador ou abre outro navegador perde o token e não tem como voltar, porque a sala está travada. Navegadores embutidos em outros apps também podem perder o armazenamento.
-3. No lobby, não há como tirar alguém que entrou por engano ou em duplicata.
+**Decisão:** o líder pode remover um jogador (INA-04) e reatribuir um assento por um link de uso único (SALA-09). O turno de um desconectado dura 10 s, e a fase de compras não espera por ele (INA-05).
 
-**Decisão (23/12/2026):** remover e reatribuir.
-
-- O líder pode remover um jogador da sala, no lobby ou na partida (INA-04, `REMOVER_JOGADOR`).
-- O líder pode reatribuir um assento a outro aparelho por um link de uso único (SALA-09, `REATRIBUIR_ASSENTO`).
-- O turno de um jogador desconectado dura 10 s, e a fase de compras não espera por desconectados (INA-05).
-
-Alternativas descartadas: só remover; remover e reatribuir sem encurtar o turno; contas com login.
+**Recusado:** só remover; remover e reatribuir sem encurtar o turno; contas com login.
 
 #### P-11 Forçar saída pode ser usado contra um adversário
 
-**Regras:** INA-02.
+**Regras:** INA-02, SALA-10, APR-05.
 
-**Problema:** o líder pode tirar da rodada qualquer jogador, a qualquer momento da vez dele. Pode derrubar quem ia cobrir uma aposta alta, de propósito ou por toque errado. O conflito de interesse foi aceito, mas esse comando o torna muito barato.
+**Problema:** o líder podia tirar da rodada quem estivesse na vez, a qualquer momento: derrubar quem ia cobrir uma aposta alta, de propósito ou por toque errado. O conflito de interesse do líder foi aceito, mas esse comando o tornava muito barato.
 
-**Decisão (23/12/2026):** o "forçar saída" gratuito do líder foi substituído por uma **votação paga**, aberta por qualquer jogador contra o jogador da vez (INA-02). Ela custa um múltiplo do mínimo definido na sala, 5x por padrão (SALA-10), e o dinheiro sai do jogo. Votam todos, inclusive o alvo, e passa com mais da metade dos eleitores, em 20 s. Quem sai pela votação recebe de volta as apostas, mas não o ante. No máximo uma votação por turno do alvo. Também ficou explícito que o dinheiro de aprimoramentos nunca volta depois da fase de compras (APR-05).
+**Decisão:** no lugar dele, uma **votação paga**, que qualquer jogador abre contra o da vez (INA-02). Só pode abrir quem, depois de pagar, ainda cobre o teto; sem isso, o pagamento no meio das apostas recriaria o problema de P-05.
 
-Acrescentado na aplicação e confirmado no grilling (seção 15): só pode abrir a votação quem, depois de pagar, ainda consegue cobrir o teto. Sem isso, o pagamento no meio das apostas recriaria o problema de P-05 (quem paga fica sem saldo para cobrir).
-
-Alternativas descartadas: o comando do líder só depois de metade do tempo; remover o comando; manter como estava.
+**Recusado:** o comando do líder só depois de metade do tempo; remover o comando; manter como estava.
 
 ### 14.4 Inconsistências do documento
 
 #### P-12 Preço absoluto contra preço em múltiplos do mínimo
 
-**Regras:** PERS-09, D-1.
+**Regras:** PERS-09, PERS-12, ARQ-05, D-1.
 
-**Problema:** D-1 define os preços do catálogo em múltiplos do mínimo; PERS-09 trata o preço dos personalizados como valor absoluto (mínimo de 1, aviso acima do saldo inicial). Se o líder mudar o mínimo no lobby, não está claro o que acontece com cada um.
+**Problema:** o catálogo tinha preços em múltiplos do mínimo, e os personalizados, em valor absoluto. Se o líder mudasse o mínimo no lobby, não estava claro o que aconteceria com cada um.
 
-**Decisão (23/12/2026):** todos os preços, pré-definidos e personalizados, são guardados em múltiplos do valor mínimo (PERS-12). O registro do aprimoramento usa `precoMultiplo` (ARQ-05), e o preço mínimo passou a ser 0,5x (PERS-09).
+**Decisão:** todos os preços são guardados em múltiplos do valor mínimo (PERS-12), e o menor é 0,5x (PERS-09).
 
-Alternativa descartada: guardar o preço absoluto e converter os pré-definidos.
+**Recusado:** guardar o preço absoluto e converter os pré-definidos.
 
 #### P-13 Log de eventos contra Workers Logs
 
-**Regras:** ARQ-04, D-2, seção 10.
+**Regras:** ARQ-04, D-2.
 
-**Problema:** ARQ-04 fala de um log de eventos para histórico, e a stack só cita o Workers Logs. O Workers Logs serve para depuração: tem retenção curta e o app não consegue lê-lo para mostrar o histórico da rodada (D-2).
+**Problema:** a stack só citava o Workers Logs, que tem retenção curta e que o app não consegue ler.
 
-**Decisão (23/12/2026):** log de eventos no armazenamento do Durable Object; Workers Logs só para erros operacionais (ARQ-04).
+**Decisão:** o log de eventos fica no armazenamento do Durable Object, e o Workers Logs serve só para erros operacionais (ARQ-04).
 
-Alternativa descartada: guardar só o estado atual.
+**Recusado:** guardar só o estado atual.
 
-#### P-14 Etiquetas conflitantes (já corrigido)
+#### P-14 Etiquetas conflitantes
 
-- O tempo de turno estava como [Padrão] na seção de sala e [Decidido] na de inatividade. Ficou [Decidido] (SALA-06).
-- O valor mínimo estava como [Padrão] na seção de sala, mas "fixo durante a partida" era [Decidido]. Ficou [Decidido] (SALA-05).
+O tempo de turno (SALA-06) e o valor mínimo (SALA-05) estavam como [Padrão] num lugar e [Decidido] em outro. Os dois ficaram [Decidido].
 
 #### P-15 Lacunas menores
 
-Aceitas em 23/12/2026 e aplicadas:
+Aceitas e aplicadas às regras: os eliminados que não são o líder viram espectadores (ELI-05); a sobra do empate vai para o primeiro na ordem de ação (VEN-04); "perdedores" são os ativos que chegaram à rodada real e não venceram ([glossário](../GLOSSARY.md)); a liderança só passa a um conectado (LID-03); o jogo exige 2 conectados para começar (SALA-11); o ID da sala é impossível de adivinhar (SALA-12); a sala é apagada depois de 1 h sem atividade, e não das 24 h recomendadas (SALA-13).
 
-- **Jogadores eliminados (não líderes):** espectadores, sem comandos (ELI-05).
-- **Sobra do empate:** vai para o primeiro, entre os vencedores, na ordem de ação da rodada (VEN-04).
-- **"Perdedores" nos efeitos:** os ativos que chegaram à rodada real e não venceram ([glossário](../GLOSSARY.md)).
-- **Passar a liderança:** só para um jogador conectado, ativo ou eliminado (LID-03).
-- **Começar o jogo:** exige pelo menos 2 jogadores conectados (SALA-11).
-- **Link da sala:** ID aleatório e impossível de adivinhar (SALA-12).
-- **Ciclo de vida da sala:** apagar a sala depois de **1 h** sem atividade (SALA-13; a recomendação era 24 h).
-
-Decididas de outra forma:
-
-- **Alvo de efeito:** o alvo precisa continuar na rodada quando o efeito age; se saiu antes, o efeito não se aplica e o dinheiro não volta (APR-16).
-- **Jogos em dupla:** fora de escopo (seção 8).
+Decididas de outra forma: o alvo de um efeito precisa continuar na rodada quando o efeito age, e, se saiu antes, o dinheiro não volta (APR-16); jogos em dupla ficam fora de escopo (seção 8).
 
 ### 14.5 Validação da stack
 
-**Veredito: a stack é adequada ao objetivo.** Um Durable Object por sala é o padrão recomendado pela Cloudflare para salas em tempo real; ele é criado perto de quem conecta primeiro, e todos os jogadores estão no mesmo lugar, então a latência fica baixa. O plano gratuito sobra para partidas entre amigos. React, Vite, Tailwind e Motion atendem ao visual; Radix (via shadcn/ui ou 8bitcn/ui) dá modais acessíveis, o que importa porque toda ação passa por um modal (CONF-02); Zod compartilhado e Playwright com vários contextos de navegador servem bem. Nenhuma peça precisa ser trocada. Os pontos abaixo são cuidados de implementação, sendo T-01 o mais importante.
+**Veredito: a stack é adequada ao objetivo.** Um Durable Object por sala é o padrão que a Cloudflare recomenda para salas em tempo real. Ele é criado perto de quem conecta primeiro, e todos os jogadores estão no mesmo lugar, então a latência é baixa. O plano gratuito sobra para partidas entre amigos. A Radix dá modais acessíveis, o que importa porque toda ação final passa por um (CONF-02). Os itens abaixo são cuidados de implementação; T-01 é o mais importante. A stack atual está na seção 10.
 
 #### T-01 Hibernação apaga a memória e os timers
 
-**Problema:** com a hibernação ligada, o Durable Object pode ser descarregado entre duas mensagens. Variáveis em memória somem e `setTimeout` não sobrevive. O jogo precisa de pelo menos três timers (tempo de turno, líder offline e limpeza da sala), e cada Durable Object tem **um único alarme**. Além disso, no plano gratuito os Durable Objects precisam usar o armazenamento SQLite, o que é configurado na primeira migração do `wrangler` (`new_sqlite_classes`).
+**Regras:** ARQ-08, ARQ-11.
 
-**Decisão (23/12/2026):** PartyServer com hibernação, estado gravado no SQLite a cada comando e um único alarme para o prazo mais próximo (ARQ-08).
+**Problema:** com a hibernação, o Durable Object pode ser descarregado entre duas mensagens: as variáveis em memória somem, e o `setTimeout` não sobrevive. O jogo precisa de pelo menos três timers (turno, líder offline e limpeza da sala), e cada Durable Object tem **um único alarme**. O plano gratuito também exige o armazenamento SQLite.
 
-Alternativas descartadas: Agents SDK (a sincronização automática de estado conflita com a visão por jogador de ARQ-07); desligar a hibernação.
+**Decisão:** PartyServer com hibernação, estado gravado no SQLite a cada comando e um único alarme para o prazo mais próximo (ARQ-08).
+
+**Recusado:** o Agents SDK, porque a sincronização automática de estado conflita com a visão por jogador (ARQ-07); desligar a hibernação.
 
 #### T-02 Detectar quem está offline com o celular bloqueado
 
-**Problema:** LID-02 e INA-05 dependem de saber quem está offline. Um celular que bloqueia nem sempre fecha o WebSocket de forma limpa, então o servidor pode achar que o jogador continua conectado.
+**Regras:** ARQ-09, LID-02, INA-05.
 
-**Decisão (23/12/2026):** ping do cliente com resposta automática da Cloudflare; offline = sem ping há 30 s (ARQ-09).
+**Problema:** um celular que bloqueia nem sempre fecha o WebSocket, e o servidor pode achar que o jogador continua conectado.
 
-Alternativas descartadas: ping do servidor; confiar só no fechamento do WebSocket.
+**Decisão:** o cliente manda um ping, com resposta automática da Cloudflare; sem ping há 30 s, está offline (ARQ-09).
+
+**Recusado:** ping do servidor; confiar só no fechamento do WebSocket.
 
 #### T-03 Aleatoriedade, tempo e duplicatas num `engine` puro
 
-**Problema:** o sorteio (ORD-01) é aleatório e os timers dependem do relógio, mas o `engine` é uma função pura (ARQ-02). CONF-04 pede para ignorar duplicatas, mas não diz como reconhecê-las.
+**Regras:** ARQ-02, CONF-04, ORD-01.
 
-**Decisão (23/12/2026):** aleatoriedade e horário entram no comando (ARQ-02); cada comando leva `idComando` e `versao` (CONF-04).
+**Problema:** o sorteio é aleatório e os timers dependem do relógio, mas o `engine` é uma função pura. Também faltava dizer como reconhecer um comando repetido.
 
-Alternativa descartada: o `engine` chamar `Math.random()` e `Date.now()` direto.
+**Decisão:** a semente e o horário entram com o comando (ARQ-02), e cada comando leva `idComando` e `versao` (CONF-04).
+
+**Recusado:** o `engine` chamar `Math.random()` e `Date.now()` direto.
 
 #### T-04 Dois apps contra um único deploy
 
-**Problema:** a stack diz "frontend e backend num único deploy", mas a estrutura tem `apps/web` e `apps/server` separados. Um Worker com assets estáticos serve uma pasta só; com dois apps, é preciso orquestrar a ordem dos builds e rodar dois servidores de desenvolvimento.
+**Problema:** um Worker com assets estáticos serve uma pasta só. Com `apps/web` e `apps/server` separados, seria preciso orquestrar a ordem dos builds e rodar dois servidores de desenvolvimento.
 
-**Decisão (23/12/2026):** um app só (`apps/pixel-pot`) com o `@cloudflare/vite-plugin`; o `engine` continua em `packages/engine`. A estrutura está na seção 10.
+**Decisão:** um app só, `apps/pixel-pot`, com o `@cloudflare/vite-plugin`; o `engine` fica em `packages/engine` (seção 10).
 
-Alternativa descartada: manter `apps/web` e `apps/server` separados.
+**Recusado:** dois apps separados.
 
 #### T-05 Versão antiga do app no meio da partida
 
-**Problema:** uma aba aberta pode continuar rodando o JavaScript antigo depois de um deploy. Um cliente antigo conversando com um servidor novo pode mandar ou receber mensagens incompatíveis no meio de uma partida.
+**Problema:** uma aba aberta pode continuar com o JavaScript antigo depois de um deploy e trocar mensagens incompatíveis com o servidor novo.
 
-**Decisão (23/12/2026):** versão do protocolo no handshake, com recarga do cliente quando for incompatível (ARQ-10).
+**Decisão:** o cliente informa a versão do protocolo ao conectar e recarrega se for incompatível (ARQ-10).
 
 #### T-06 Testes não cobrem os invariantes da economia
 
-**Problema:** testes de exemplo cobrem os casos da seção 7, mas não garantem invariantes como "o dinheiro total só aumenta pelo bônus de vitória" ou "nenhum saldo fica negativo" em combinações de efeitos (P-06). O Durable Object também fica sem teste no runtime real.
+**Problema:** testes de exemplo cobrem os casos da seção 7, mas não garantem, em toda combinação de efeitos, que "o dinheiro só aumenta pelo bônus de vitória" ou que "nenhum saldo fica negativo" (P-06). O Durable Object também ficava sem teste no runtime real.
 
-**Decisão (23/12/2026):** fast-check para os invariantes do `engine` e `@cloudflare/vitest-pool-workers` para o Durable Object (seção 10).
+**Decisão:** fast-check para os invariantes do `engine`, e o pacote de testes da Cloudflare para o Durable Object: hoje, o `@cloudflare/vitest-plugin` (T-09).
 
-Alternativas descartadas: só fast-check; manter só testes de exemplo e Playwright.
+**Recusado:** só fast-check; só testes de exemplo e Playwright.
 
 #### T-07 Escala inteira contra layout responsivo
 
-**Problema:** VIS-02 pede escala só por números inteiros, mas os celulares têm larguras variadas (360, 390, 412 px...), e uma interface inteira em escala inteira sobra ou falta espaço. Uma mesa circular com 10 assentos, nomes e saldos não cabe bem em 360 px.
+**Regras:** VIS-02.
 
-**Decisão (23/12/2026):** escala inteira só nos sprites; interface responsiva; mesa oval ou em lista com mais de 6 jogadores (VIS-02).
+**Problema:** as larguras de celular variam (360, 390, 412 px...), e uma interface inteira em escala inteira sobra ou falta. Uma mesa circular com 10 assentos, nomes e saldos não cabe bem em 360 px.
 
-**Ampliação (23/12/2026, dono):** a interface responsiva vale para celulares, tablets e notebooks já no MVP, não só para as larguras de celular. Em telas largas, as telas usam a largura disponível em vez de uma coluna estreita de celular; os layouts por tamanho de tela saem do protótipo visual (E-06) e ficam no [guia visual](guia-visual.md).
+**Decisão:** escala inteira só nos sprites, com a interface responsiva. O que mudou depois, por decisão do dono:
 
-**Complemento (24/12/2026, dono):** a escala inteira é contada em pixels do aparelho, não em pixels CSS, para não haver mixels em telas de densidade quebrada (2,625, 2,75, Windows a 125%). A arte vira PNG com cores-chave, e o texto fica numa camada própria, na grade da fonte ([ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md)).
+- **23/12/2026:** a interface vale para celulares, tablets e notebooks já no MVP, e em telas largas usa a largura disponível, em vez de uma coluna estreita de celular.
+- **24/12/2026:** a escala é contada em pixels do aparelho, não do CSS, para não haver mixels em telas de densidade quebrada (2,625, 2,75, Windows a 125%). A arte é PNG com cores-chave, e o texto fica noutra camada ([ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md)).
+- **24/12/2026:** a mesa oval ou em lista, para mais de 6 jogadores, deu lugar à versão Feltro, que cabe sem rolagem de 360×640 ao notebook ([guia visual](guia-visual.md), seção 8).
 
-**Revisão (24/12/2026, dono):** a mesa circular, oval ou em lista deu lugar à versão Feltro do protótipo visual, que cabe sem rolagem do celular de 360×640 ao notebook (VIS-02, [guia visual](guia-visual.md), seção 8).
-
-Alternativa descartada: uma tela de tamanho fixo escalada por inteiro.
+**Recusado:** uma tela de tamanho fixo escalada por inteiro.
 
 #### T-08 Fontes e CI
 
 **Problema:** a stack citava o Google Fonts e deixava duas opções de CI em aberto.
 
-**Decisão (23/12/2026):** fontes servidas pelo próprio app via Fontsource, conferindo os acentos do português (VIS-02); CI no GitHub Actions, com os testes bloqueando o deploy (seção 10).
+**Decisão:** a fonte é servida pelo próprio app, via Fontsource, com os acentos do português (VIS-02), e o CI é o GitHub Actions, com os testes bloqueando o merge. Em 24/12/2026, o dono escolheu a Jersey 10 e recusou as três candidatas (Pixelify Sans, Press Start 2P e VT323).
 
-**Revisão (24/12/2026, dono):** a fonte é a Jersey 10, escolhida no protótipo visual; as três candidatas da VIS-02 (Pixelify Sans, Press Start 2P e VT323) foram recusadas. Continua servida pelo Fontsource.
-
-Alternativas descartadas: Google Fonts pela CDN; o build integrado da Cloudflare.
+**Recusado:** Google Fonts pela CDN; o build integrado da Cloudflare.
 
 #### T-09 Revisão da stack (pesquisa de 23/12/2026)
 
-**Problema:** a pesquisa de versões e compatibilidade (branch descartável `research/stack`, commit `3bf344c`) achou quatro pontos desatualizados na stack: o Node 24 saiu da LTS ativa; o `@cloudflare/vite-plugin` 2.x não lê mais o `wrangler.jsonc` e não publica pelo Wrangler; o `@cloudflare/vitest-pool-workers` foi depreciado; e o 8bitcn/ui trocou a base Radix pela UI SDK, em beta.
+**Regras:** ARQ-08, ARQ-09.
 
-**Decisão (23/12/2026):** Node 26; plugin de Vite 2.x, com `cloudflare.config.ts` e `cf deploy`; `@cloudflare/vitest-plugin` com Vitest 5; 8bitcn nas variantes `radix/`, com shadcn/ui (Radix) onde faltar; cuidados do PartyServer registrados em ARQ-08 e ARQ-09. Substitui o `new_sqlite_classes` de T-01 e o `@cloudflare/vitest-pool-workers` de T-06 (seção 10).
+**Problema:** a pesquisa de versões (branch descartável `research/stack`, commit `3bf344c`) achou quatro pontos desatualizados: o Node 24 saiu da LTS ativa; o `@cloudflare/vite-plugin` 2.x não lê o `wrangler.jsonc` nem publica pelo Wrangler; o `@cloudflare/vitest-pool-workers` foi depreciado; e o 8bitcn/ui trocou a base Radix pela UI SDK, em beta.
 
-Alternativas descartadas: plugin de Vite 1.x (adiaria uma migração certa); 8bitcn na UI SDK (biblioteca em beta no modal de CONF-02); só shadcn/ui com estilo próprio.
+**Decisão:** Node 26; plugin de Vite 2.x, com `cloudflare.config.ts` e `cf deploy`; `@cloudflare/vitest-plugin` com Vitest 5; cuidados do PartyServer em ARQ-08 e ARQ-09. Os componentes seriam os do 8bitcn nas variantes `radix/`, com o shadcn/ui onde faltasse; não chegaram a ser usados e saíram em 26/12/2026 (seção 10).
 
-**Riscos e planos B:**
+**Recusado:** o plugin de Vite 1.x, que adiaria uma migração certa; o 8bitcn na UI SDK, uma biblioteca em beta no modal de CONF-02; só o shadcn/ui com estilo próprio.
 
-- **`cf` CLI recém-lançado (1.x):** o `cf deploy` não foi testado num deploy real. A forma de receber o token no CI está documentada: o `cf` autentica pelo segredo `CLOUDFLARE_API_TOKEN`, sem `CLOUDFLARE_ACCOUNT_ID`. Falta só o deploy real, feito na etapa E-03 do roteiro; se falhar por defeito do CLI, volta-se ao plugin 1.x com `wrangler.jsonc` e `wrangler deploy`.
-- **Variantes `radix/` do 8bitcn:** saem do registro no próximo lançamento. Os arquivos já copiados continuam funcionando; o que faltar vem do shadcn/ui reestilizado.
-- **Ritmo do partyserver:** a última versão, 0.5.10, é de 03/08/2026. Acompanhar; ARQ-06 mantém a troca do adaptador possível.
+**Riscos e plano B:**
+
+- **`cf` CLI recém-lançado (1.x):** o deploy automático funciona desde 23/12/2026, e o `cf` autentica no CI só com o segredo `CLOUDFLARE_API_TOKEN`, sem `CLOUDFLARE_ACCOUNT_ID`. Se um defeito do CLI impedir o deploy, volta-se ao plugin 1.x, com `wrangler.jsonc` e `wrangler deploy` (condições na E-03 do [roteiro](roteiro-mvp.md)).
+- **Ritmo do partyserver:** a última versão, 0.5.10, é de 03/08/2026. Acompanhar; a ARQ-06 mantém possível a troca do adaptador.
 
 ## 15. Registro do grilling de 23/12/2026
 
-Sessão de perguntas para encontrar o que ainda precisava ser decidido antes da implementação. Todas as recomendações foram aceitas em 23/12/2026 e aplicadas às regras, que prevalecem sobre este registro.
+Uma sessão de perguntas ("grilling") sobre o que ainda precisava ser decidido antes da implementação. As regras citadas têm o texto que vale e prevalecem sobre este registro.
 
 | ID | Pergunta | Decisão | Regras |
 |---|---|---|---|
-| G-01 | Uma compra pode zerar o teto da mesa? | A compra só é aceita se o saldo depois dela continuar maior ou igual ao mínimo | APR-18 |
+| G-01 | Uma compra pode zerar o teto da mesa? | Não: o saldo depois dela precisa continuar maior ou igual ao mínimo | APR-18 |
 | G-02 | E se todos forem eliminados ao mesmo tempo? | Vence o maior saldo; o empate divide a vitória | ELI-08, seção 5.1 |
 | G-03 | Como arredondar percentuais e divisões? | Efeitos para baixo; preços para o inteiro mais próximo, com ,5 para cima e mínimo 1 | VEN-07, PERS-12 |
-| G-04 | Faixas e padrões da configuração da sala | Tabela de faixas e padrões | SALA-15 |
-| G-05 | O líder vê as compras secretas? | Não: o líder e a mesa não têm visão privilegiada | APR-09, ARQ-07 |
-| G-06 | Como guardar o estado no Durable Object? | Tabelas `estado` e `eventos`, numa transação por comando | ARQ-11 |
-| G-07 | shadcn/ui ou 8bitcn/ui? | 8bitcn/ui, com shadcn/ui puro onde faltar | Seção 10 |
-| G-08 | Quando escolher paleta, fonte e sons? | No protótipo visual | VIS-05 |
-| G-09 | Ferramentas do monorepo | Node 24 LTS (passou a 26 em T-09), pnpm travado, TS strict, Biome, Zustand, roteador mínimo | Seção 10 |
+| G-04 | Faixas e padrões da configuração da sala | Uma tabela | SALA-15 |
+| G-05 | O líder vê as compras secretas? | Não: nem o líder nem o líder eliminado têm visão privilegiada | APR-09, ARQ-07 |
+| G-06 | Como guardar o estado no Durable Object? | Tabelas numa transação por comando | ARQ-11 |
+| G-07 | shadcn/ui ou 8bitcn/ui? | 8bitcn/ui, com shadcn/ui onde faltasse. **Superada** em 26/12/2026: peças próprias sobre a Radix | Seção 10 |
+| G-08 | Quando escolher paleta, fonte e sons? | Em protótipos: a paleta e a fonte no visual, e os sons no do Acabamento | VIS-05 |
+| G-09 | Ferramentas do monorepo | Node 24 LTS (passou a 26 em T-09), pnpm travado, TypeScript strict, Biome, Zustand, roteador mínimo | Seção 10 |
 | G-10 | Proteção contra abuso da URL pública | Risco aceito no MVP; limite por IP se acontecer | Seção 10.1 |
 | G-11 | Como ajustar o design durante o desenvolvimento sem retrabalho? | Tema centralizado, `tocarSom`, grade de 16×16 e fonte escolhida primeiro | VIS-04 |
 | G-12 | O que acontece com uma sala aberta quando sai uma versão nova? | `versaoEsquema` com migrações; se falhar, a sala aparece como expirada | ARQ-12 |
 | G-13 | Regras do apelido | De 1 a 12 caracteres (eram 16 até 24/12/2026), único na sala, trocável só no lobby | SALA-02, seção 5.2 |
-| G-14 | Licença do repositório (público e sem licença) | MIT | Seção 10 |
+| G-14 | Licença do repositório (era público e sem licença) | MIT | Seção 10 |
 | G-15 | Confirmar as regras [Padrão] que entraram junto com as decisões | Confirmadas e marcadas como [Decidido] | SALA-13, SALA-14, INA-02, APR-14, ELI-06, ELI-07, PERS-06, PERS-09, EFE-10 |
 
 ## 16. Próximos passos
