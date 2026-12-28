@@ -1029,7 +1029,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - a VIS-05 tem a tabela dos 13 nomes com o som escolhido para cada um;
   - os 13 arquivos `.wav` escolhidos estão guardados para a E-44;
   - a branch `prototype/sounds` está no GitHub, sem PR.
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-41 · Ícones e molduras
 
