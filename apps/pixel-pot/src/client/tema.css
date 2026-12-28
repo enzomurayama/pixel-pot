@@ -5,9 +5,9 @@
 @import "./mesa/mesa.css";
 
 /*
- * O jogo tem um só visual. Os componentes trazem variantes dark:, que o
- * Tailwind ligaria pelo modo escuro do sistema; assim elas só valem dentro de
- * .dark, classe que o app não usa, e todos os celulares veem a mesma mesa.
+ * O jogo tem um só visual, e nenhum componente usa variantes dark:. O Tailwind
+ * as ligaria pelo modo escuro do sistema; se uma aparecer, assim ela só vale
+ * dentro de .dark, classe que o app não usa, e todos veem a mesma mesa.
  */
 @custom-variant dark (&:where(.dark, .dark *));
 

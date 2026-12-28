@@ -6,8 +6,8 @@ export type Tema = ReadonlyMap<string, string>;
 
 /**
  * Lê a paleta do `tema.css`, o único lugar com os valores das cores
- * (VIS-04). Só contam os blocos `@theme static`, os do tema final: os
- * provisórios das telas do Marco 1 ficam fora da arte.
+ * (VIS-04). Só contam os blocos `@theme static`: o `@theme` comum apenas
+ * apaga as cores de fábrica do Tailwind.
  */
 export function lerTema(css: string): Tema {
 	const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
