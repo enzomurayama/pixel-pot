@@ -340,7 +340,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - No máximo 20 personalizados por sala.
   - Texto exibido sempre como texto, nunca como HTML.
 - **PERS-10** Os personalizados usam um **visual padrão**: uma moldura pixelada genérica, diferente da usada pelos oficiais. **[Decidido]**
-- **PERS-11** Para dar variedade, o líder escolhe um **ícone** entre 8 e 12 genéricos (raio, escudo, caveira, olho, trevo...) e uma **cor** da paleta do jogo. **[Padrão]** As cores são as 10 de ficha (VIS-07), e a cor pinta **só o ícone**, não a moldura nem o texto. **[Decidido]** (dono, 26/12/2026) Nenhum ícone genérico repete um ícone que já tem significado no jogo, como a chave do líder e a moeda do pote e dos preços (dono, 24/12/2026).
+- **PERS-11** Para dar variedade, o líder escolhe um **ícone** entre 8 e 12 genéricos (poção, caveira, relógio, troféu, estrela...) e uma **cor** da paleta do jogo. **[Padrão]** As cores são as 10 de ficha (VIS-07), e a cor pinta **só o ícone**, não a moldura nem o texto. **[Decidido]** (dono, 26/12/2026) Nenhum ícone genérico repete um ícone que já tem significado no jogo, como a chave do líder e a moeda do pote e dos preços (dono, 24/12/2026).
 - **PERS-12** **Preços em múltiplos do mínimo:** todo preço de aprimoramento, pré-definido ou personalizado, é guardado como múltiplo do valor mínimo (por exemplo, 2x). Se o líder mudar o mínimo no lobby, todos os preços se ajustam sozinhos. A interface mostra o múltiplo e o valor ("2x = 20"). **[Decidido]** O valor é arredondado para o inteiro mais próximo, com ,5 para cima, e nunca fica abaixo de 1 (VEN-07). **[Decidido]**
 
 ### 6.11 Tipos de efeito (`EFE`)
