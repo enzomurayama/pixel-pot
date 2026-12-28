@@ -1,8 +1,16 @@
 # Sprites em PNG com cores-chave, e um só tamanho de pixel da arte por tela
 
-Toda a arte do Pixel Pot (sprites, ícones, fichas, medalhões, molduras e quadros de animação) é desenhada num editor de pixel art e guardada como PNG na paleta do jogo (a AAP-64, com as exceções aceitas pelo dono no guia visual). O que muda de cor por jogador (fichas, pilhas, medalhões, o ícone da aposta) é desenhado uma vez com cores-chave, que o build troca pela rampa de cada uma das 10 cores de ficha (e pelo cinza do eliminado), lida do `tema.css`. Só o que é paramétrico por natureza, como a altura de uma pilha no pote, é montado em código, empilhando peças desenhadas no editor. É o modelo dos jogos de pixel art profissionais (folhas de sprites em PNG, troca de paleta para as variações, escala inteira sem suavização) e permite desenhar no nível das referências do guia visual, o que a arte escrita em código (o protótipo da E-06 desenha tudo como grades de letras em SVG) não permite. Decidido pelo dono em 24/12/2026.
+Decidido pelo dono em 24/12/2026.
 
-O tamanho do pixel da arte é um só por tela e sempre um número inteiro de pixels do aparelho, não de pixels CSS: num Android com densidade 2,625, 2 px CSS dariam 5,25 pixels do aparelho, e os pixels da arte sairiam com larguras desiguais (mixels). O texto é outra camada: segue a grade da própria fonte, com os tamanhos do tema, e não precisa ter o pixel da arte (escolha do dono, como a escala da interface separada do zoom do mundo no Stardew Valley). Letras que fazem parte da arte, como a inicial do medalhão, viram sprites.
+**A decisão:**
+
+- **PNG.** Toda a arte do Pixel Pot (sprites, ícones, fichas, medalhões, molduras e quadros de animação) é desenhada num editor de pixel art e guardada como PNG na paleta do jogo (a AAP-64, com as exceções aceitas pelo dono na seção 2 do guia visual).
+- **Cores-chave.** O que muda de cor por jogador (fichas, pilhas, medalhões, o ícone da aposta) é desenhado uma vez com cores-chave. O build as troca pela rampa de cada uma das 10 cores de ficha (e pelo cinza do eliminado), lida do `tema.css`.
+- **Código só no que é paramétrico por natureza,** como a altura de uma pilha no pote, montada com peças desenhadas no editor.
+- **Um só tamanho de pixel da arte por tela,** sempre um número inteiro de pixels do aparelho, não de pixels CSS. Num Android com densidade 2,625, 2 px CSS dariam 5,25 pixels do aparelho, e os pixels da arte sairiam com larguras desiguais (mixels).
+- **O texto é outra camada.** Segue a grade da própria fonte, com os tamanhos do tema, e não precisa ter o pixel da arte, como a escala da interface separada do zoom do mundo no Stardew Valley. Letras que fazem parte da arte, como a inicial do medalhão, viram sprites.
+
+**O motivo:** é o modelo dos jogos de pixel art profissionais (folhas de sprites em PNG, troca de paleta para as variações, escala inteira sem suavização). Permite desenhar no nível das referências do guia visual, o que a arte escrita em código não permite.
 
 ## Considered Options
 
