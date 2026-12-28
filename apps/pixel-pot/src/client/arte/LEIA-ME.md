@@ -1,6 +1,6 @@
 # Arte do jogo
 
-Cada desenho é um PNG nesta pasta, com uma entrada no [catálogo](catalogo.ts). O build confere cada arquivo, troca as cores do jogador e junta tudo num atlas ([ADR-0001](../../../../../docs/adr/0001-sprites-em-png-com-cores-chave.md)). Um arquivo fora destas regras quebra o build, com o nome dele e o pixel.
+Cada desenho é um PNG nesta pasta, com uma entrada no [catálogo](catalogo.ts). O build confere cada arquivo, troca as cores do jogador e junta os sprites num atlas ([ADR-0001](../../../../../docs/adr/0001-sprites-em-png-com-cores-chave.md)). Um arquivo fora destas regras quebra o build, com o nome dele e, se o erro for de cor ou de transparência, o pixel.
 
 ## O desenho
 
@@ -29,7 +29,7 @@ As `letras.png` usam só a da listra. Os `generico-*.png`, os ícones dos aprimo
 
 ## Molduras e ladrilhos
 
-- `moldura-<nome>.png`: um quadrado cortado em 9 fatias. No catálogo, `fatia` é o lado do canto, e `aneis`, a espessura da borda. O miolo e os lados esticam: o miolo precisa ser de uma cor só, e cada anel da borda também.
+- `moldura-<nome>.png`: um quadrado cortado em 9 fatias. No catálogo, `fatia` é o lado do canto, e `aneis`, a espessura da borda. O miolo e os lados esticam: o miolo precisa ser de uma cor só, e cada anel da borda também (o build não confere isso).
 - `ladrilho-<nome>.png`: uma textura que se repete, de qualquer tamanho.
 
 Com o `pnpm dev` rodando, salvar um PNG atualiza a página. Toda a arte aparece em `/nitidez/`.

@@ -339,12 +339,12 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 - **Status:** concluída ([PR #16](https://github.com/enzomurayama/pixel-pot/pull/16); conferida pelo dono em 25/12/2026).
 - **Regras:** VIS-01, VIS-02, VIS-04, VIS-07
 - **Escopo:** a base de toda a arte do jogo. O motivo e as alternativas estão no [ADR-0001](adr/0001-sprites-em-png-com-cores-chave.md); o contrato do PNG, as cores-chave, as molduras e as tiras de animação, no [LEIA-ME da arte](../apps/pixel-pot/src/client/arte/LEIA-ME.md); os tamanhos na tela, nas seções 3 e 4 do guia visual. O que mais ficou decidido:
-  1. **Gerador:** um plugin local do Vite, no `dev` e no `build`, valida os PNGs, troca as cores e junta tudo em atlas PNG, com 2 pixels transparentes entre os sprites, para um vizinho nunca vazar na borda ao ampliar. Ele publica um manifesto tipado (`virtual:sprites`): um nome de sprite que não existe vira erro de tipo. As saídas não vão para o git.
+  1. **Gerador:** um plugin local do Vite, no `dev` e no `build`, valida os PNGs, troca as cores e junta os sprites num atlas PNG (as molduras e os ladrilhos são imagens à parte), com 2 pixels transparentes entre os sprites, para um vizinho nunca vazar na borda ao ampliar. Ele publica um manifesto tipado (`virtual:sprites`): um nome de sprite que não existe vira erro de tipo. As saídas não vão para o git.
   2. **Leitura crua:** os pixels são lidos ignorando o perfil de cor (os chunks `iCCP`, `gAMA` e `sRGB`), e a saída sai sem esses chunks, para nenhum navegador "corrigir" as cores. A semitransparência é proibida porque borra a borda na ampliação.
   3. **Margem:** o desenho fica dentro do bloco, e a margem transparente faz parte do sprite, para todos alinharem igual. O aro de ouro da vez é um sprite à parte, por cima do medalhão, para não dobrar as variações. As listras da ficha são marfim, e vermelhas na ficha branca.
   4. **Tamanho do pixel da arte (`--u`):** vale `k / devicePixelRatio` px CSS, com `k = round(alvo × devicePixelRatio)`, sendo o alvo o tamanho do ponto de quebra (2, 3 ou 4 px). Exemplos: densidade 2,625 (Android comum), k = 5 e u = 1,905 px; densidade 3, k = 6 e u = 2 px; Windows a 125% no alvo 4, k = 5 e u = 4 px. É calculado antes da primeira pintura e recalculado quando muda o ponto de quebra ou a densidade (zoom do navegador, outro monitor). Sem JavaScript, vale o `--u` fixo do CSS.
   5. **Zoom de pinça:** não muda a densidade e fica de fora. Quem amplia aceita o borrado, e a acessibilidade vem antes.
-  6. **Encaixe na grade do aparelho:** um sprite centrado numa caixa de largura ímpar começaria em meio pixel do aparelho e sairia com uma coluna mais larga. O `<Sprite>` e a `<Moldura>` leem a própria posição depois do layout e desfazem a sobra com um `translate`, em lote, num só `requestAnimationFrame`.
+  6. **Encaixe na grade do aparelho:** um sprite centrado numa caixa de largura ímpar começaria em meio pixel do aparelho e sairia com uma coluna mais larga. O `<Sprite>` e a `<Moldura>` leem a própria posição depois do layout e desfazem a sobra com uma margem, em lote, num só `requestAnimationFrame`.
   7. **Componentes:** o `<Sprite>` tem tamanho fixo em `--u`, sem salto de layout enquanto o atlas carrega, e leva `role="img"` e um rótulo quando tem significado; senão, `aria-hidden`.
   8. **Letras da arte:** A a Z, 0 a 9 e as maiúsculas acentuadas do português (Á, Â, Ã, À, É, Ê, Í, Ó, Ô, Õ, Ú, Ç). A inicial do medalhão é o primeiro grafema do apelido (`Intl.Segmenter`), em maiúscula. Sem sprite para ele, o acento é tirado; se ainda faltar (emoji, símbolo, outro alfabeto), entra uma estrela.
   9. **Texto:** os tamanhos do tema têm o pixel da fonte inteiro em pixels do aparelho, pela mesma conta do `--u`: `tamanho = 9,333 × round(f × devicePixelRatio) / devicePixelRatio`, com o `f` (pixels CSS por pixel da fonte) de cada token.
@@ -368,7 +368,7 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
 
 - **Status:** concluída ([PR #19](https://github.com/enzomurayama/pixel-pot/pull/19); conferida pelo dono em 25/12/2026).
 - **Regras:** APO-03, APO-07, APO-10, APO-12, VEN-05, CONF-02, CONF-03, CONF-04
-- **Escopo:** as ações na sua vez, com o modal e o saldo depois, e o lembrete de distribuir as cartas. O aumento é sempre mostrado pelo novo total: o botão e o modal dizem "Aumentar para 50", e o modal diz também quanto sai do saldo agora ("Você paga 30").
+- **Escopo:** as ações na sua vez, com o modal e o saldo depois, e o lembrete de distribuir as cartas. O aumento é sempre mostrado pelo novo total: o modal diz "Aumentar para 50" no título e no botão, e também quanto sai do saldo agora ("Você paga 30").
 
 ### E-17 · Liquidação na tela
 
@@ -616,6 +616,6 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 
 - **Status:** concluída ([PR #60](https://github.com/enzomurayama/pixel-pot/pull/60); conferência do dono pendente: deixar a sala aberta por 5 min num Android e num iPhone).
 - **Regras:** — (seção 10 da especificação)
-- **Escopo:** o Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange`, sem botão; a tela inicial não o pede.
+- **Escopo:** o Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange` e, se o aparelho recusou, no próximo toque, sem botão; a tela inicial não o pede.
 
   É a última etapa: o MVP está no ar quando ela é mesclada.
