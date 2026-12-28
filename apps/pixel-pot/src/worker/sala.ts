@@ -104,7 +104,7 @@ export class Sala extends Server {
 		conexao: Conexao,
 		{ request }: ConnectionContext,
 	): Promise<void> {
-		// ARQ-10: uma aba ou um service worker antigo recarrega a página.
+		// ARQ-10: uma aba antiga recarrega a página.
 		const versao = new URL(request.url).searchParams.get(PARAMETRO_VERSAO);
 		if (versao !== String(VERSAO_PROTOCOLO)) {
 			this.#enviar(conexao, {

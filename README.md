@@ -8,7 +8,7 @@ Com o dinheiro virtual, cada jogador também pode comprar aprimoramentos, efeito
 
 Cada jogador entra pelo link da sala, só com um apelido, sem login e sem instalar nada, pelo celular, pelo tablet ou pelo notebook. O dinheiro é sempre virtual. Não há compra de fichas nem prêmio real.
 
-O app já dá para jogar em <https://pixel-pot.enzomurayama.workers.dev> e continua em desenvolvimento. O [roteiro](docs/roteiro-mvp.md) lista as etapas até o MVP. A última delas transforma o app numa PWA, que se instala na tela inicial do celular.
+O app já dá para jogar em <https://pixel-pot.enzomurayama.workers.dev> e continua em desenvolvimento. O [roteiro](docs/roteiro-mvp.md) lista as etapas até o MVP.
 
 ## Como funciona uma rodada
 

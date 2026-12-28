@@ -36,7 +36,7 @@ Resolvido em 23/12/2026. O roteiro está em [`docs/roteiro-mvp.md`](../../../doc
    - **Figma:** sai do roteiro. No lugar, a etapa Sem PR **Proposta de design** (E-05; agente, com o aval do dono; sem dependências): o agente busca referências profissionais de pixel art e monta o `docs/guia-visual.md` (referências, paletas e fontes candidatas, grade de 16×16, layout da mesa e regras de estilo), para que toda a arte siga um só padrão. O dono aprova, pede ajustes e aponta o que não gostou. Toda PR com tela, a partir da E-13, só fica pronta se seguir o guia.
    - **Protótipo visual (E-06):** branch `prototype/visual`, criada a partir da `main` depois do esqueleto; depende da E-02 e da E-05; a escolha da paleta e da fonte vai para a seção 11 num commit de documentação, que também marca o Status.
    - **Tema final:** a E-13 (U-C) põe a paleta e a fonte no `tema.css` e instala o Fontsource; não há etapa à parte.
-   - **PWA por último:** a E-45 (A-G) depende também da E-41, da E-43 e da E-44, para que o merge dela feche de fato o MVP.
+   - **Wake Lock por último:** a E-45 (A-G) depende da E-41, da E-43 e da E-44, para que o merge dela feche de fato o MVP.
 3. **Preenchido a partir dos tickets, sem decisão nova:**
    - o campo Regras das etapas de servidor e de interface, tirado do escopo de cada uma;
    - a VEN-05 (lembrete das cartas) na E-15;

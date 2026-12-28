@@ -26,7 +26,7 @@ Resolvido no grilling de 23/12/2026; todas as recomendações foram aceitas.
    | 3. Mesa robusta | Recarregar mantém o assento (token) e a reatribuição por link de uso único funciona (SALA-09); presença e liderança ficam nos testes do Durable Object |
    | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09) |
    | 5. Personalizados | O líder cria um aprimoramento e ele aparece na fase de compras |
-   | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num celular, registrados no "Pronto quando" |
+   | 6. Acabamento | Nenhum novo; Wake Lock conferido à mão num celular, registrado no "Pronto quando" |
 
 7. **Cobertura (Istanbul):** o `engine` exige 90% de linhas e de ramos no CI a partir da primeira PR do `engine`; servidor e cliente só geram o relatório, sem mínimo.
 8. **Quando cada ferramenta entra:** com o primeiro teste real que a usa. Vitest e o job `check` na primeira PR; `@cloudflare/vitest-plugin` com o primeiro código do Durable Object; fast-check com a primeira PR de comandos; Playwright com o teste do lobby. O conteúdo exato da primeira PR fica com [Conteúdo da primeira PR](07-conteudo-da-primeira-pr.md).

@@ -25,7 +25,7 @@ Resolvido no grilling de 23/12/2026; todas as recomendações foram aceitas.
 11. **Dependências:** a primeira PR depende só de uma etapa Sem PR do dono, **Ferramentas locais** (Node 26 e pnpm instalados; a máquina tem hoje Node 24.1.0 e não tem pnpm nem `gh`). A etapa Sem PR **Cloudflare e GitHub** (conta, token nos segredos, `cf deploy` manual, `DEPLOY_ENABLED`, só squash ⚠ — revisto em 23/12/2026: modo de merge livre —, ruleset) corre em paralelo. O ruleset só exige o status `check` depois que ele rodou uma vez, então vem depois do primeiro CI desta PR. O detalhe das duas etapas fica com [Pré-requisitos do primeiro deploy](10-pre-requisitos-do-primeiro-deploy.md).
 12. **A etapa no roteiro:**
     - **Branch:** `chore/monorepo-skeleton`; **PR:** `chore: monorepo skeleton (E-xx)`; **Regras:** —.
-    - **Fora:** Durable Object e `@cloudflare/vitest-plugin` (etapa do lobby); Zustand e roteador (primeira etapa de interface); 8bitcn (primeira etapa de interface, de uma vez); Motion, Fontsource e PWA (quando usados); fast-check e cobertura de 90% (primeira PR do `engine` com regras); Playwright (PR que fecha o Marco 1); glossário e `docs/agents/` (etapa de documentação).
+    - **Fora:** Durable Object e `@cloudflare/vitest-plugin` (etapa do lobby); Zustand e roteador (primeira etapa de interface); 8bitcn (primeira etapa de interface, de uma vez); Motion e Fontsource (quando usados); fast-check e cobertura de 90% (primeira PR do `engine` com regras); Playwright (PR que fecha o Marco 1); glossário e `docs/agents/` (etapa de documentação).
     - **Pronto quando:**
       - `pnpm check` passa localmente e no CI.
       - `pnpm dev` mostra a página com a versão do protocolo vinda de `/api/saude`.
