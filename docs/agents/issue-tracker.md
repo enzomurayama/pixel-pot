@@ -1,6 +1,6 @@
 # Rastreador de tickets: Markdown local
 
-Os tickets e as especificações deste repositório ficam em arquivos Markdown, em `.scratch/`.
+Os tickets e as especificações deste repositório ficam em arquivos Markdown, em `.scratch/`. A pasta é versionada e só existe quando há um assunto aberto: depois de resolvido, o que foi decidido vai para `docs/`, e a pasta do assunto sai. Os 13 tickets que planejaram o MVP estão no git, na tag `docs-antes-da-revisao`, em `.scratch/roteiro-mvp/`.
 
 Os bugs e os ajustes que saem das partidas de teste não viram issues do GitHub nem tickets em `.scratch/`: viram etapas novas do [roteiro](../roteiro-mvp.md), com o próximo ID livre (seção 2.1 do roteiro).
 
@@ -22,7 +22,7 @@ Leia o arquivo no caminho indicado. Normalmente o dono passa o caminho ou o núm
 
 ## Wayfinding operations
 
-Usadas pela `/wayfinder`. O **mapa** é um arquivo com um arquivo **filho** por ticket. O mapa do roteiro do MVP é o [`.scratch/roteiro-mvp/map.md`](../../.scratch/roteiro-mvp/map.md), já completo.
+Usadas pela `/wayfinder`. O **mapa** é um arquivo com um arquivo **filho** por ticket.
 
 - **Mapa**: `.scratch/<esforço>/map.md` (o corpo com Notes, Decisions so far e Not yet specified).
 - **Ticket filho**: `.scratch/<esforço>/issues/NN-<slug>.md`, numerado a partir de `01`, com a pergunta no corpo. A linha `Type:` registra o tipo (`research`, `prototype`, `grilling` ou `task`); a linha `Status:` registra `claimed` ou `resolved`.
