@@ -61,7 +61,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 Uma etapa tem de caber numa sessão de agente; se não cabe, vira duas.
 
-As etapas concluídas estão resumidas: ficaram o Status, as Regras e as decisões que ajudam a entender ou a mudar o que foi feito. O texto completo delas está no git (tag `docs-antes-da-revisao`). Uma etapa descreve o que valia quando foi concluída: onde a especificação ou o guia visual disserem outra coisa, valem eles.
+As etapas concluídas estão resumidas: ficaram o Status, as Regras e as decisões que ajudam a entender ou a mudar o que foi feito. O texto completo delas está no git (tag `pre-docs-review`). Uma etapa descreve o que valia quando foi concluída: onde a especificação ou o guia visual disserem outra coisa, valem eles.
 
 ### 2.4 Status
 
