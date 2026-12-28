@@ -85,6 +85,10 @@ export const catalogo = {
 		// As listras alternam de uma ficha para a outra na pilha.
 		"ficha-lado": { recolorido: "jogador", quadros: 2 },
 		"ficha-lado-pequena": { recolorido: "jogador", quadros: 2 },
+		// As animações (VIS-03), que passam no pecas/SpriteAnimado.tsx.
+		"ficha-girando": { recolorido: "jogador", quadros: 8 },
+		"moeda-girando": { quadros: 8 },
+		explosao: { quadros: 8 },
 		// Na ordem de LETRAS, em pecas/letras.ts.
 		letras: { recolorido: "letra", quadros: 49 },
 	},

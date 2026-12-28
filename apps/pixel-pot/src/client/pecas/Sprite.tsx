@@ -6,6 +6,7 @@ import type {
 	NomeSprite,
 	SpriteRecolorido,
 } from "../arte/catalogo.ts";
+import type { LugarNoAtlas } from "../arte/sprites.ts";
 import { useEncaixe } from "./encaixe.ts";
 
 /** Tantos pixels da arte, em CSS. */
@@ -16,7 +17,7 @@ export const u = (pixels: number) => `calc(var(--u) * ${pixels})`;
  * que o atlas tem em volta de cada quadro. Numa densidade quebrada, o
  * navegador pode suavizar a beira da caixa: aqui ela não tem desenho.
  */
-const SOBRA = 1;
+export const SOBRA = 1;
 
 /** A cor de um sprite do jogador: a ficha dele, ou o cinza do eliminado. */
 export type CorDeJogador = CorFicha | "eliminado";
@@ -60,7 +61,7 @@ export function Sprite<N extends NomeSprite>({
 	const peca = useRef<HTMLSpanElement>(null);
 	useEncaixe(caixa, peca);
 	const { lado, lugares } = sprites[nome];
-	const [x, y] = lugares[cor ?? "unica"]?.[quadro] ?? [0, 0];
+	const lugar = lugares[cor ?? "unica"]?.[quadro] ?? [0, 0];
 	const naTela = ladoDaCaixa ?? lado;
 	const canto = u((naTela - lado) / 2 - SOBRA);
 	return (
@@ -80,13 +81,20 @@ export function Sprite<N extends NomeSprite>({
 					left: canto,
 					width: u(lado + SOBRA * 2),
 					height: u(lado + SOBRA * 2),
-					backgroundImage: `url("${atlas.url}")`,
-					backgroundSize: `${u(atlas.largura)} ${u(atlas.altura)}`,
-					backgroundPosition: `${u(SOBRA - x)} ${u(SOBRA - y)}`,
+					...fundoDoQuadro(lugar),
 				}}
 			/>
 		</span>
 	);
+}
+
+/** O pedaço do atlas com um quadro, numa peça com a sobra em volta. */
+export function fundoDoQuadro([x, y]: LugarNoAtlas): CSSProperties {
+	return {
+		backgroundImage: `url("${atlas.url}")`,
+		backgroundSize: `${u(atlas.largura)} ${u(atlas.altura)}`,
+		backgroundPosition: `${u(SOBRA - x)} ${u(SOBRA - y)}`,
+	};
 }
 
 /** O estilo de um fundo que repete um ladrilho; usar com a classe `arte`. */
