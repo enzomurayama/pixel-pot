@@ -1,6 +1,6 @@
 # Pixel Pot
 
-O Pixel Pot é uma mesa de apostas virtual, em pixel art, para jogos de cartas presenciais: o baralho é real, e o celular de cada um controla o dinheiro virtual. É uma PWA com React e um Durable Object da Cloudflare por sala, num monorepo pnpm.
+O Pixel Pot é uma mesa de apostas virtual, em pixel art, para jogos de cartas presenciais: o baralho é real, e o celular de cada um controla o dinheiro virtual. É um web app com React e um Durable Object da Cloudflare por sala, num monorepo pnpm.
 
 - [Especificação](docs/especificacao-projeto.md): as regras do jogo, a arquitetura e as decisões.
 - [Roteiro do MVP](docs/roteiro-mvp.md): as etapas `E-xx`, em ordem, até o MVP no ar.

@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Projeto | Pixel Pot (`pixel-pot`) |
-| Tipo | Web app (PWA) que funciona como mesa de apostas virtual para jogos de cartas presenciais |
+| Tipo | Web app que funciona como mesa de apostas virtual para jogos de cartas presenciais |
 | Estado | Em implementação: ver [`docs/roteiro-mvp.md`](roteiro-mvp.md) |
 | Última revisão | 27/12/2026 |
 | Idioma do produto | Português do Brasil |
@@ -159,7 +159,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 - **SALA-06** Ao criar a sala, o líder define o **tempo de turno**, de 60 s por padrão (faixa em SALA-15). **[Decidido]**
 - **SALA-07** A sala é **travada** durante a partida: ninguém entra depois que o jogo começa. No lobby, antes da primeira partida ou entre partidas, o link aceita novos jogadores. **[Padrão]**
 - **SALA-08** O aparelho guarda um token da sessão. Se o app fechar ou a conexão cair, o jogador volta ao mesmo lugar. **[Padrão]** No roteiro, entra no Marco 1, com o lobby (E-10).
-- **SALA-09** **Reatribuir assento:** o líder pode gerar um link de uso único que liga um novo aparelho a um assento existente e invalida o token antigo. Serve para quem trocou de celular, limpou o navegador ou instalou a PWA no iPhone (o Safari e a PWA instalada não compartilham o armazenamento). **[Decidido]** Detalhes **[Decidido]** (dono, 25/12/2026):
+- **SALA-09** **Reatribuir assento:** o líder pode gerar um link de uso único que liga um novo aparelho a um assento existente e invalida o token antigo. Serve para quem trocou de celular, limpou o navegador ou abriu a sala em outro navegador. **[Decidido]** Detalhes **[Decidido]** (dono, 25/12/2026):
   - O token antigo só deixa de valer quando o link é **usado**, não quando é gerado. Nessa hora, o aparelho antigo perde o assento, mesmo conectado.
   - O link não expira com o tempo. Um link novo para o mesmo assento anula o anterior.
   - Vale para qualquer assento, também o de um eliminado e o do próprio líder. Por isso o líder tem os controles, com a saída da sala dentro deles (SALA-16), mesmo sozinho na sala.
@@ -429,7 +429,7 @@ Notas:
 ## 8. Fora de escopo
 
 - Dinheiro real, compra de fichas ou prêmios.
-- Publicar nas lojas de app (a PWA basta).
+- Publicar nas lojas de app ou tornar o app instalável (PWA): ele abre pelo link, no navegador. (A PWA saiu do MVP por decisão do dono em 27/12/2026.)
 - O app conhecer ou validar o jogo de cartas.
 - Desfazer comandos.
 - Contas e login.
@@ -446,7 +446,7 @@ Notas:
 - **ARQ-07** **Visão por jogador:** por causa do sigilo (APR-09), o servidor não manda o mesmo estado para todos. Uma função pura do `engine`, `visaoDoJogador(estado, idJogador)`, monta o que cada um pode ver. O líder, eliminado ou não, não recebe nada além disso (APR-09). **[Padrão]**
 - **ARQ-08** **Persistência e timers:** com a hibernação, o Durable Object pode ser descarregado entre mensagens. Por isso, o estado é gravado no armazenamento SQLite da sala a cada comando (o Durable Object é declarado com `storage: "sqlite"` no `cloudflare.config.ts`, exigência do plano gratuito). Nenhum timer fica em memória: todos os prazos do jogo (turno, fase de compras, votação, líder offline) ficam no estado, o da limpeza da sala (SALA-13), que é só do servidor, fica ao lado dele no armazenamento, e um **único alarme** é marcado para o prazo mais próximo. Quando dispara, o alarme vira um comando do sistema (`TEMPO_ESGOTADO`, `LIDER_OFFLINE`...) aplicado pelo `engine` como qualquer outro, e o próximo prazo é agendado. **[Decidido]** Cuidados de implementação (T-09): agendar com `this.ctx.storage.setAlarm` e tratar o disparo no `onAlarm` do PartyServer, nunca sobrescrevendo `alarm`, `webSocketMessage`, `webSocketClose` ou `webSocketError`; endereçar cada sala pelo nome (`idFromName`/`getServerByName`), para o `this.name` valer também nos alarmes; usar partyserver 0.5.10 ou mais recente.
 - **ARQ-09** **Presença:** o app manda um ping a cada 10 a 15 s, respondido pelo `setWebSocketAutoResponse` sem acordar o Durable Object. Um jogador está **offline** quando o último ping (`getWebSocketAutoResponseTimestamp`) tem mais de 30 s. No cliente, o PartySocket reconecta sozinho. **[Decidido]** Cuidados de implementação (T-09): o ping é a string fixa `"ping"`, respondida com `"pong"`, e faz parte do protocolo (ARQ-10); o par é registrado no `onStart`, porque a memória some a cada hibernação; enquanto a conexão ainda não mandou ping, o timestamp é `null`, e vale o horário da conexão; o `state` da conexão guarda só o id do jogador e o link de assento que espera para abrir (SALA-09) (limite de 16 KiB), e o resto fica no SQLite. O servidor avalia a presença a cada comando e, em qualquer fase, enquanto houver jogador conectado, numa verificação a cada 30 s que entra como mais um prazo no alarme único (ARQ-08) (era só durante a partida; mudou em 25/12/2026, com o aval do dono, por causa da LID-02); é ela que libera o botão "assumir liderança" (LID-02) e encurta o turno de quem caiu (INA-05). A verificação não é atividade (SALA-13), não sobe a `versao` (CONF-04) e só vai para o log de eventos quando muda o estado. **[Padrão]**
-- **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre o service worker da PWA e as abas antigas depois de um deploy. **[Decidido]**
+- **ARQ-10** **Versão do protocolo:** ao conectar, o cliente informa a versão do protocolo de mensagens. Se for incompatível com a do servidor, o servidor recusa a conexão e o cliente recarrega a página; o token mantém o assento. Isso cobre as abas antigas depois de um deploy. **[Decidido]**
 - **ARQ-11** **Formato da persistência:** o SQLite da sala tem três tabelas, gravadas na **mesma transação** a cada comando. **[Decidido]** (a tabela `sessoes` entrou no roteiro de 23/12/2026)
   - `estado`: uma linha com o estado inteiro da sala em JSON, regravada a cada comando.
   - `eventos`: o log de ARQ-04, só com inserções (comando, horário, semente, quem estava conectado, partida e versão).
@@ -468,7 +468,7 @@ A stack foi sugerida e não houve objeção. **[Padrão]** A validação está n
 | Frontend | React 19 + Vite 8 + Tailwind CSS 4 + Motion (antigo Framer Motion) |
 | Estado e rotas no cliente | O estado do cliente é a visão que chega do servidor (ARQ-07), guardada num store Zustand. Sem biblioteca de rotas: são só duas telas, a inicial (criar sala) e a sala (`/s/:id`), resolvidas por um roteador mínimo |
 | Componentes | Peças próprias, em `src/client/pecas/`, feitas com os sprites e o tema (VIS-04) sobre os primitivos da Radix (`radix-ui`), a única biblioteca de primitivos. Os componentes do 8bitcn/ui e do shadcn/ui, instalados na E-07 para servir de base, não chegaram a ser usados e saíram do repositório em 26/12/2026 |
-| PWA | vite-plugin-pwa (instalar na tela inicial) com `registerType: 'autoUpdate'` e sem cache para a API e o WebSocket (`navigateFallbackDenylist` para `/api` e `/parties`); Wake Lock API para a tela não apagar |
+| Tela acesa | Wake Lock API, para a tela não apagar com a sala aberta |
 | Tempo real | Cloudflare Workers + Durable Objects (armazenamento SQLite), com PartyServer (0.5.10 ou mais recente) e **hibernação de WebSocket ligada**; timers por um único alarme (ARQ-08); presença por ping do cliente (ARQ-09) |
 | Hospedagem | Cloudflare Workers (frontend e backend num único deploy, pelo `@cloudflare/vite-plugin` 2.x, configurado no `cloudflare.config.ts`), domínio `pixel-pot.<conta>.workers.dev` |
 | Ambiente local e deploy | `vite dev` (React + Worker + Durable Object no runtime da Cloudflare) e `cf deploy` (o Wrangler não publica builds do plugin 2.x) |
@@ -485,7 +485,7 @@ pixel-pot/
 ├── apps/
 │   └── pixel-pot/       # um app só, com @cloudflare/vite-plugin
 │       ├── cloudflare.config.ts  # Worker, assets e Durable Object (SQLite)
-│       ├── src/client/  # React + Vite + Tailwind + Motion (PWA)
+│       ├── src/client/  # React + Vite + Tailwind + Motion
 │       └── src/worker/  # Worker + Durable Object (uma instância por sala)
 ├── e2e/                 # Playwright simulando vários jogadores
 ├── docs/especificacao-projeto.md  # este documento
@@ -506,7 +506,7 @@ pixel-pot/
 - Os limites do plano gratuito podem mudar. Confira a página de preços da Cloudflare antes de começar e o painel de uso depois das primeiras partidas.
 - **Risco aceito: abuso da URL pública.** O endereço `workers.dev` é público, e quem o descobrir pode criar salas em massa e esgotar a cota diária. Não há cobrança, mas o app fica fora do ar até o dia seguinte. No MVP não há limite de criação de salas; acompanhar o painel de uso e, se acontecer, acrescentar um limite de criação por IP. **[Decidido]**
 - **Limites por sala:** quem tem o link pode abrir conexões e mandar mensagens à vontade. Cada sala mantém até 30 conexões de visitantes: com mais que isso, sai a mais antiga, que só tenta voltar depois de um minuto; nunca sai quem tem assento nem quem acabou de chegar, que pode ser um jogador voltando (SALA-08). Uma mensagem com mais de 16 mil caracteres é recusada, e uma inválida é respondida sem ler o estado da sala. Não há limite de mensagens válidas por conexão, nem de conexões de quem tem assento. **[Padrão]** (revisão de 26/12/2026)
-- Custos opcionais: domínio próprio (um `.com.br` custa cerca de R$ 40 por ano). Lojas de app não são necessárias, porque o projeto é uma PWA.
+- Custos opcionais: domínio próprio (um `.com.br` custa cerca de R$ 40 por ano). Lojas de app não são necessárias, porque o app abre pelo link, no navegador.
 
 ## 11. Visual
 
@@ -765,7 +765,7 @@ Alternativas descartadas: transferência automática com prazo maior; manter os 
 **Problema:**
 
 1. Não existia como tirar alguém da partida, só da rodada. Quem vai embora custa 60 s em toda rodada e só é eliminado quando o ante (APO-11) esgotar o saldo dele.
-2. Quem troca de celular, limpa os dados do navegador ou abre outro navegador perde o token e não tem como voltar, porque a sala está travada. No iPhone, isso acontece até no mesmo aparelho: o Safari e a PWA instalada na tela inicial têm armazenamento separado, então quem entra pelo link e depois instala a PWA perde o token. Navegadores embutidos em outros apps também podem perder o armazenamento.
+2. Quem troca de celular, limpa os dados do navegador ou abre outro navegador perde o token e não tem como voltar, porque a sala está travada. Navegadores embutidos em outros apps também podem perder o armazenamento.
 3. No lobby, não há como tirar alguém que entrou por engano ou em duplicata.
 
 **Decisão (23/12/2026):** remover e reatribuir.
@@ -870,11 +870,9 @@ Alternativa descartada: manter `apps/web` e `apps/server` separados.
 
 #### T-05 Versão antiga do app no meio da partida
 
-**Problema:** o service worker da PWA (e qualquer aba aberta) pode continuar rodando o JavaScript antigo depois de um deploy. Um cliente antigo conversando com um servidor novo pode mandar ou receber mensagens incompatíveis no meio de uma partida.
+**Problema:** uma aba aberta pode continuar rodando o JavaScript antigo depois de um deploy. Um cliente antigo conversando com um servidor novo pode mandar ou receber mensagens incompatíveis no meio de uma partida.
 
-**Decisão (23/12/2026):** versão do protocolo no handshake, com recarga do cliente quando for incompatível (ARQ-10), e `registerType: 'autoUpdate'` no vite-plugin-pwa.
-
-Alternativa descartada: abrir mão do service worker.
+**Decisão (23/12/2026):** versão do protocolo no handshake, com recarga do cliente quando for incompatível (ARQ-10).
 
 #### T-06 Testes não cobrem os invariantes da economia
 
@@ -910,7 +908,7 @@ Alternativas descartadas: Google Fonts pela CDN; o build integrado da Cloudflare
 
 #### T-09 Revisão da stack (pesquisa de 23/12/2026)
 
-**Problema:** a pesquisa de versões e compatibilidade (branch descartável `research/stack`, commit `3bf344c`) achou quatro pontos desatualizados na stack: o Node 24 saiu da LTS ativa e quebra o build com o vite-plugin-pwa na 24.1.0; o `@cloudflare/vite-plugin` 2.x não lê mais o `wrangler.jsonc` e não publica pelo Wrangler; o `@cloudflare/vitest-pool-workers` foi depreciado; e o 8bitcn/ui trocou a base Radix pela UI SDK, em beta.
+**Problema:** a pesquisa de versões e compatibilidade (branch descartável `research/stack`, commit `3bf344c`) achou quatro pontos desatualizados na stack: o Node 24 saiu da LTS ativa; o `@cloudflare/vite-plugin` 2.x não lê mais o `wrangler.jsonc` e não publica pelo Wrangler; o `@cloudflare/vitest-pool-workers` foi depreciado; e o 8bitcn/ui trocou a base Radix pela UI SDK, em beta.
 
 **Decisão (23/12/2026):** Node 26; plugin de Vite 2.x, com `cloudflare.config.ts` e `cf deploy`; `@cloudflare/vitest-plugin` com Vitest 5; 8bitcn nas variantes `radix/`, com shadcn/ui (Radix) onde faltar; cuidados do PartyServer registrados em ARQ-08 e ARQ-09. Substitui o `new_sqlite_classes` de T-01 e o `@cloudflare/vitest-pool-workers` de T-06 (seção 10).
 
@@ -920,7 +918,6 @@ Alternativas descartadas: plugin de Vite 1.x (adiaria uma migração certa); 8bi
 
 - **`cf` CLI recém-lançado (1.x):** o `cf deploy` não foi testado num deploy real. A forma de receber o token no CI está documentada: o `cf` autentica pelo segredo `CLOUDFLARE_API_TOKEN`, sem `CLOUDFLARE_ACCOUNT_ID`. Falta só o deploy real, feito na etapa E-03 do roteiro; se falhar por defeito do CLI, volta-se ao plugin 1.x com `wrangler.jsonc` e `wrangler deploy`.
 - **Variantes `radix/` do 8bitcn:** saem do registro no próximo lançamento. Os arquivos já copiados continuam funcionando; o que faltar vem do shadcn/ui reestilizado.
-- **vite-plugin-pwa:** o mantenedor prepara um sucessor (`unplugin-pwa`). Reavaliar se ele substituir o atual.
 - **Ritmo do partyserver:** a última versão, 0.5.10, é de 03/08/2026. Acompanhar; ARQ-06 mantém a troca do adaptador possível.
 
 ## 15. Registro do grilling de 23/12/2026

@@ -17,7 +17,7 @@ Resolvido no grilling de 23/12/2026; todas as recomendações foram aceitas e ap
 3. **Componentes:** 8bitcn nas variantes `radix/`, com shadcn/ui (Radix) reestilizado onde faltar; a UI SDK (beta) fica de fora. A primeira etapa de interface instala de uma vez todos os componentes 8bitcn que o MVP usa, antes que o registro os remova.
 4. **Cuidados do PartyServer** escritos em ARQ-08 (`onAlarm`, salas pelo nome, partyserver ≥ 0.5.10) e ARQ-09 (ping `"ping"`/`"pong"` no protocolo, registro no `onStart`, `null` vira o horário da conexão, `state` só com o id do jogador).
 5. **Versões na especificação:** só linhas maiores e mínimos (Node 26, React 19, Vite 8, Tailwind 4, plugin 2.x, Vitest 5, Biome 2, partyserver ≥ 0.5.10); as exatas ficam no lockfile.
-6. **Testes e PWA:** `@cloudflare/vitest-plugin` com Vitest 5 no monorepo inteiro, `runDurableObjectAlarm()` e Istanbul; `navigateFallbackDenylist` para `/api` e `/parties`.
-7. **Riscos** (`cf` CLI novo, `radix/` saindo do registro, sucessor do vite-plugin-pwa, ritmo do partyserver) registrados com planos B em T-09.
+6. **Testes:** `@cloudflare/vitest-plugin` com Vitest 5 no monorepo inteiro, `runDurableObjectAlarm()` e Istanbul.
+7. **Riscos** (`cf` CLI novo, `radix/` saindo do registro, ritmo do partyserver) registrados com planos B em T-09.
 
 Nenhum termo novo do domínio; sem ADR (as trocas são reversíveis e estão registradas em T-09).

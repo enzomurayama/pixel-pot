@@ -12,7 +12,7 @@ Quais são os marcos até o MVP e em que ordem os grandes blocos entram? Em part
 
 Resolvido no grilling de 23/12/2026; todas as recomendações foram aceitas.
 
-1. **Fim do MVP:** o MVP é a especificação inteira: todas as regras da seção 6 (com aprimoramentos, catálogo e personalizados), a arquitetura da seção 9, o visual final da seção 11 e a PWA instalável com Wake Lock. Fica de fora só o que a própria especificação deixa para depois: potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1) e domínio próprio (D-8). A "versão jogável" é um marco intermediário.
+1. **Fim do MVP:** o MVP é a especificação inteira: todas as regras da seção 6 (com aprimoramentos, catálogo e personalizados), a arquitetura da seção 9, o visual final da seção 11 e o Wake Lock. Fica de fora só o que a própria especificação deixa para depois: potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1) e domínio próprio (D-8). A "versão jogável" é um marco intermediário.
 2. **Marcos, nesta ordem:**
 
    | Marco | O que fica jogável ou visível ao fim dele | Inclui |
@@ -22,7 +22,7 @@ Resolvido no grilling de 23/12/2026; todas as recomendações foram aceitas.
    | **3. Mesa robusta** | A mesa não trava com celular bloqueado, líder sumido ou aparelho trocado | Votação (INA-02, SALA-10); presença por ping (ARQ-09, INA-05); assumir liderança (LID-02); reatribuir assento (SALA-09) |
    | **4. Aprimoramentos do catálogo** | O twist jogável | APR; EFE; CAT; fase de compras; sigilo das visões; revelação; efeitos físicos; liga/desliga dos pré-definidos (PERS-01, PERS-05, PERS-06); **partida de teste 2**, com revisão dos preços do catálogo |
    | **5. Personalizados** | O líder cria os próprios aprimoramentos | PERS-02 a 04 e PERS-07 a 12 (formulário, ícones e cores) |
-   | **6. Acabamento** | O MVP no ar | Revisão das skills `pixelfx` e `codixel` no início; sprites quadro a quadro e animações do Motion (VIS-02, VIS-03); efeitos de vitória, eliminação e aprimoramento; sons (escolha e tabela do `tocarSom`); vibração em "sua vez"; PWA instalável e Wake Lock |
+   | **6. Acabamento** | O MVP no ar | Revisão das skills `pixelfx` e `codixel` no início; sprites quadro a quadro e animações do Motion (VIS-02, VIS-03); efeitos de vitória, eliminação e aprimoramento; sons (escolha e tabela do `tocarSom`); vibração em "sua vez"; Wake Lock |
 
 3. **Por que robustez antes dos aprimoramentos:** o `VOTO_DUPLO` (EFE-07, CAT-08) depende da votação, e a partida de teste que calibra os preços rende mais numa mesa que não trava (T-02). A partida de teste 1 pode reordenar os marcos que ainda não começaram.
 4. **Esqueleto de ponta a ponta antes das regras:** o Marco 1 passa por todas as camadas (`engine`, Durable Object com as tabelas `estado` e `eventos`, PartyServer, WebSocket, Zustand) com o tema provisório. O risco da stack está na integração, não nas regras. Por isso, os pré-requisitos do primeiro deploy (conta e token) caem no Marco 1.

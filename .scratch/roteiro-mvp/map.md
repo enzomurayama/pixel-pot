@@ -40,11 +40,11 @@ Um **roteiro de implementação pronto para executar**: a lista ordenada de etap
 
 - [Pré-requisitos do primeiro deploy](issues/10-pre-requisitos-do-primeiro-deploy.md): "Ferramentas locais" (Node 26 pelo nvm, pnpm pelo npm, `gh` autenticado) e "Cloudflare e GitHub" em três fases (conta e subdomínio `workers.dev`, token "Edit Cloudflare Workers" como segredo `CLOUDFLARE_API_TOKEN`; `cf deploy` manual por OAuth e ruleset antes do merge do esqueleto; o merge publica), modo de merge livre (o squash deixou de ser obrigatório), branches nunca apagadas, plano B só por defeito do CLI.
 
-- [Etapas do Acabamento](issues/11-etapas-do-acabamento.md): sete etapas no Marco 6 (revisão das skills Sem PR, protótipo dos sons, ícones, animações, efeitos, sons e PWA por último), arte gerada pelo agente com `codixel` e `pixelfx`, 13 sons com regra de quem ouve, botão de som, Wake Lock na página da sala, convite para instalar só na tela inicial, conferência à mão em Android e iPhone e sem partida de teste 3.
+- [Etapas do Acabamento](issues/11-etapas-do-acabamento.md): sete etapas no Marco 6 (revisão das skills Sem PR, protótipo dos sons, ícones, animações, efeitos, sons e Wake Lock por último), arte gerada pelo agente com `codixel` e `pixelfx`, 13 sons com regra de quem ouve, botão de som, Wake Lock na página da sala, conferência à mão em Android e iPhone e sem partida de teste 3.
 
 - [Conteúdo da etapa de documentação](issues/12-conteudo-da-etapa-de-documentacao.md): PR `docs/glossary-and-agent-docs` depois do esqueleto e antes da E-A, que move o glossário para `GLOSSARY.md` no formato da `domain-modeling` e cria um `CLAUDE.md` curto e `docs/agents/` (`issue-tracker.md`, `domain.md`, `etapas.md`); o vocabulário já mudou na especificação (o papel Mesa virou Líder eliminado; entraram Fase, Jogador e Espectador).
 
-- [Montar o roteiro](issues/13-montar-o-roteiro.md): `docs/roteiro-mvp.md` escrito com 45 etapas (E-01 a E-45) nos seis marcos e as notas aplicadas à especificação; o Figma deu lugar à Proposta de design (E-05, guia visual feito pelo agente e aprovado pelo dono), o protótipo visual parte do esqueleto, a E-13 aplica o tema final e a PWA (E-45) é de fato a última etapa.
+- [Montar o roteiro](issues/13-montar-o-roteiro.md): `docs/roteiro-mvp.md` escrito com 45 etapas (E-01 a E-45) nos seis marcos e as notas aplicadas à especificação; o Figma deu lugar à Proposta de design (E-05, guia visual feito pelo agente e aprovado pelo dono), o protótipo visual parte do esqueleto, a E-13 aplica o tema final e o Wake Lock (E-45) é de fato a última etapa.
 
 ## Not yet specified
 

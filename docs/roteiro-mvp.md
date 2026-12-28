@@ -6,9 +6,9 @@
 | Endereço | <https://pixel-pot.enzomurayama.workers.dev> |
 | Regras | [Especificação do projeto](especificacao-projeto.md) |
 | Decisões por trás deste roteiro | [Mapa do roteiro](../.scratch/roteiro-mvp/map.md) e os tickets dele |
-| Última revisão | 24/12/2026 |
+| Última revisão | 27/12/2026 |
 
-Este roteiro é a lista ordenada de etapas até o MVP do Pixel Pot no ar. O MVP é a especificação inteira: todas as regras da seção 6, a arquitetura da seção 9, o visual final da seção 11 e a PWA instalável com Wake Lock. Ficam de fora só o que a própria especificação deixa para depois: potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1), domínio próprio (D-8) e vibração em "sua vez" (VIS-02).
+Este roteiro é a lista ordenada de etapas até o MVP do Pixel Pot no ar. O MVP é a especificação inteira: todas as regras da seção 6, a arquitetura da seção 9, o visual final da seção 11 e o Wake Lock da seção 10. Ficam de fora só o que a própria especificação deixa para depois: potes paralelos (APO-07), limite de criação de salas por IP (seção 10.1), domínio próprio (D-8) e vibração em "sua vez" (VIS-02).
 
 A especificação continua sendo a fonte da verdade: as regras da seção 6 prevalecem sobre este roteiro. Se uma etapa contrariar uma regra, vale a regra.
 
@@ -145,7 +145,7 @@ Pedidos pelo dono em 26/12/2026, junto com a execução do Marco 5. Valem para a
   | 3. Mesa robusta | Uma votação que todos votam tira o alvo da rodada (INA-02); recarregar mantém o assento (token), e a reatribuição por link de uso único funciona (SALA-09) | E-27 |
   | 4. Aprimoramentos do catálogo | Rodada com compra secreta: o outro contexto só a vê na revelação (APR-09); um efeito age nas apostas e outro na liquidação; o histórico mostra a rodada | E-35 |
   | 5. Personalizados | O líder cria um físico e um financeiro, edita um deles e exclui um terceiro; os dois são comprados e aparecem, com a descrição, na revelação e no histórico | E-38 |
-  | 6. Acabamento | Nenhum novo; PWA instalável e Wake Lock conferidos à mão num Android e num iPhone | E-45 |
+  | 6. Acabamento | Nenhum novo; Wake Lock conferido à mão num Android e num iPhone | E-45 |
 
 - **Cobertura (Istanbul):** o `engine` exige 90% de linhas e de ramos no CI a partir da E-08; o servidor e o cliente só geram o relatório, sem mínimo.
 - **Cada ferramenta entra com o primeiro teste que a usa:** Vitest e o job `check` na E-02, o `@cloudflare/vitest-plugin` na E-09, o Playwright na E-11, o fast-check na E-12, os viewports de tablet e de notebook na E-46 e o WebKit, só no teste de nitidez, na E-47.
@@ -206,7 +206,7 @@ Ao fim dele: criar a sala, entrar com o apelido e ver o lobby em tempo real, no 
   - **Testes:** um `vitest.config.ts` na raiz com `projects` e um único teste em Vitest puro, que chama o `fetch` do Worker com `new Request(".../api/saude")`.
   - **`pnpm check`:** `biome ci .`, `tsc --noEmit` em cada pacote, `vitest run` e o `vite build` do app.
   - **CI (`.github/workflows/ci.yml`):** job `check` (setup do pnpm, Node lido do `.nvmrc`, `pnpm install --frozen-lockfile`, `pnpm check`) em toda PR e em todo push na `main`. Job `deploy` depois do `check`, só em push na `main` e só com `if: vars.DEPLOY_ENABLED == 'true'`: roda `pnpm exec cf deploy` (que faz o build), com `CF_SEND_TELEMETRY=false` e o segredo `CLOUDFLARE_API_TOKEN` só no `env` desse passo, sem `--force`, `--prebuilt` nem `--dry-run`.
-- **Fora:** Durable Object e `@cloudflare/vitest-plugin` (E-09); Zustand, roteador e Playwright (E-11); componentes 8bitcn (E-07); paleta, fonte final e Fontsource (E-13); Motion (E-42); PWA (E-45); projeto de teste do `engine` com cobertura de 90% (E-08); fast-check (E-12); glossário e `docs/agents/` (E-04).
+- **Fora:** Durable Object e `@cloudflare/vitest-plugin` (E-09); Zustand, roteador e Playwright (E-11); componentes 8bitcn (E-07); paleta, fonte final e Fontsource (E-13); Motion (E-42); projeto de teste do `engine` com cobertura de 90% (E-08); fast-check (E-12); glossário e `docs/agents/` (E-04).
 - **Pronto quando:**
   - `pnpm check` passa localmente e no CI;
   - `pnpm dev` mostra a página com a versão do protocolo vinda de `/api/saude`;
@@ -538,10 +538,10 @@ Ao fim dele: uma partida completa sem aprimoramentos, o caminho da PERS-08, com 
      - Nenhum sprite ampliado por `transform: scale`, `zoom` ou largura em porcentagem: maior quer dizer desenhado maior na grade (o medalhão de 20×20 é outro desenho, não o de 16×16 ampliado).
      - Sombra projetada com `drop-shadow` de 1 `--u`, na cor `--sombra` da superfície, como no protótipo.
      - `forced-color-adjust: none` na arte, para o alto contraste do Windows não apagar as molduras e os fundos.
-     - O atlas é carregado cedo (`<link rel="preload">`) e entra no precache da PWA na E-45.
+     - O atlas é carregado cedo (`<link rel="preload">`).
   10. **Migração da arte da E-06:** um script de uso único lê as grades de letras do protótipo e grava os PNGs no contrato: a bolsa e a seta (nos dois tamanhos), a moeda, a chave do líder, a ampulheta, o espelho, o giro, a ficha, o ícone da aposta, os medalhões, as fatias das molduras e o ladrilho do tapete. Dali em diante, o PNG é a fonte, e o dono pode retocá-lo no editor.
   11. **Teste de nitidez (Playwright):** uma página só de teste, fora da navegação e fora do build de produção: ela tem um build próprio do Vite (um `--mode` só dela), que o Playwright serve em outra porta só para este teste, com um sprite xadrez de 16×16 (cores alternadas) e uma moldura de 9 fatias em posições propositalmente quebradas (centrados em caixas de largura ímpar, depois de um texto de 28 px). O teste roda nas densidades 1, 2, 2,625 e 3 (`deviceScaleFactor`), nos viewports de celular em pé (390×844), celular deitado (844×390), tablet e notebook, no Chromium e no WebKit (o WebKit entra no CI só para este teste, por causa do iPhone). O WebKit local é instalado pelo dono antes da execução (seção 2.7). Ele lê o print em pixels do aparelho e confere que toda casa do xadrez tem exatamente k×k pixels.
-- **Fora:** passar as telas para o tema final e tirar os tokens provisórios (E-13); as rampas das cores de ficha (E-48); os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); o ícone do app (E-45); usar a arte na mesa e no lobby de verdade (E-13, E-49 e as etapas de tela seguintes, que já nascem sobre esta base).
+- **Fora:** passar as telas para o tema final e tirar os tokens provisórios (E-13); as rampas das cores de ficha (E-48); os ícones e as molduras finais do catálogo e dos personalizados (E-41); as animações quadro a quadro e os deslocamentos, que também andam em pixels inteiros da arte (E-42); os efeitos (E-43); usar a arte na mesa e no lobby de verdade (E-13, E-49 e as etapas de tela seguintes, que já nascem sobre esta base).
 - **Pronto quando:**
   - o `tema.css` tem os tokens do tema final, com a Jersey 10 pelo Fontsource, e as telas do Marco 1 continuam iguais;
   - um PNG com cor fora da paleta, semitransparência, tamanho fora da grade ou cor-chave sem marcação quebra o build, com a mensagem do arquivo e do pixel (testes do gerador);
@@ -758,7 +758,7 @@ Ao fim dele: a mesa não trava com celular bloqueado, líder sumido ou aparelho 
   - O código só vai para o líder que o pediu, e nunca para o log de eventos.
   - Um código usado, anulado ou que não existe tem uma mensagem própria. Onde o aparelho não compartilha, o botão copia o link.
   - Se a tabela `sessoes` mudar, a `VERSAO_ESQUEMA` sobe, mesmo com o `Estado` igual, para as salas antigas expirarem em vez de quebrar.
-- **Fora:** o convite para instalar a PWA no iPhone (E-45).
+- **Fora:** —
 - **Pronto quando:**
   - testes do Durable Object: o código vale uma vez só e invalida o token antigo só ao ser usado; um código novo anula o anterior; só o líder gera; o código não aparece em `eventos`;
   - o teste do Marco 3 passa no CI: recarregar mantém o assento, e a reatribuição por link de uso único funciona.
@@ -1029,7 +1029,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Depende de:** E-39, E-38, E-47
 - **Regras:** VIS-01, VIS-02, VIS-04, PERS-10, PERS-11
 - **Escopo:** os 13 ícones dos oficiais (um por CAT), sobre a moldura dos oficiais; a moldura dos oficiais e a moldura genérica dos personalizados (PERS-10); os 10 ícones genéricos da PERS-11 (poção, bola de cristal, caveira, avião de papel, relógio, coração, troféu, lixeira, estrela, pato, escolhidos pelo dono em 27/12/2026; sem a chave do líder nem a moeda do pote), separados dos oficiais para um personalizado nunca parecer oficial. Substituem os provisórios da E-29, da E-31 e da E-38.
-- **Fora:** sprites animados (E-42); ícone do app (E-45).
+- **Fora:** sprites animados (E-42).
 - **Pronto quando:**
   - o catálogo, a fase de compras e o formulário do personalizado mostram os ícones finais em escala inteira, sem borrar;
   - `grep` não acha ícone provisório.
@@ -1078,25 +1078,18 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - no iPhone, o som toca depois do primeiro toque.
 - **Status:** pendente
 
-### E-45 · PWA e Wake Lock
+### E-45 · Wake Lock
 
 - **Tipo:** PR
-- **Branch:** `feat/pwa`
-- **Depende de:** E-39, E-27, E-41, E-43, E-44
-- **Regras:** ARQ-10, SALA-09
-- **Escopo:**
-  - O `vite-plugin-pwa` com `registerType: 'autoUpdate'` e `navigateFallbackDenylist` para `/api` e `/parties`; o manifesto; o ícone do app (192, 512 e maskable), gerado com `codixel`.
-  - O convite para instalar, só na tela inicial, nunca dentro da sala: no Android, o botão "instalar" (`beforeinstallprompt`); no iPhone, o texto "Compartilhar → Adicionar à Tela de Início, antes de entrar numa sala", porque instalar depois perde o token. Quem instalar mesmo assim usa a reatribuição (SALA-09).
-  - O Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange`, sem botão; a tela inicial não o pede.
+- **Branch:** `feat/wake-lock`
+- **Depende de:** E-41, E-43, E-44
+- **Regras:** — (seção 10 da especificação)
+- **Escopo:** o Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange`, sem botão; a tela inicial não o pede.
 
-  Com o ícone pronto, o agente apaga de `.claude/skills/` as skills `codixel` e `pixelfx` (E-39).
+  O agente também apaga de `.claude/skills/` as skills `codixel` e `pixelfx` (E-39), que não têm mais uso.
 
   É a última etapa: o MVP está no ar quando ela é mesclada.
 - **Fora:** vibração em "sua vez" (depois do MVP).
 - **Pronto quando:**
-  - no Android, o app instala pelo botão e abre em tela cheia com o ícone;
-  - no iPhone, o app instala seguindo o texto do Safari;
-  - nos dois, a tela não apaga em 5 min com a sala aberta;
-  - depois de um deploy novo, o app instalado se atualiza;
-  - sem rede, `/api` não responde do cache.
+  - no Android e no iPhone, a tela não apaga em 5 min com a sala aberta.
 - **Status:** pendente
