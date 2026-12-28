@@ -411,3 +411,79 @@ test("VIS-04: o fim do prazo avisa só o jogador da vez, uma vez, e o app sair p
 		}
 	}
 });
+
+test("seção 10: a tela fica acesa na sala à vista, do lobby ao fim, e a tela inicial não pede", async ({
+	browser,
+}) => {
+	const { paginas } = await salaCom(browser, ["Enzo", "Ana"]);
+	const [enzo, ana] = paginas as [Page, Page];
+	/** Muda o que a página diz de estar à vista, como ao trocar de app. */
+	const ficar = (visivel: boolean) =>
+		ana.evaluate(
+			(estado) => {
+				Object.defineProperty(document, "visibilityState", {
+					configurable: true,
+					get: () => estado,
+				});
+				document.dispatchEvent(new Event("visibilitychange"));
+			},
+			visivel ? "visible" : "hidden",
+		);
+	const travas = () =>
+		ana.evaluate(() => {
+			const { travas } = window as unknown as { travas: WakeLockSentinel[] };
+			return travas.map(({ released }) => (released ? "solta" : "ativa"));
+		});
+	// O navegador do teste não tem tela: a trava é de mentira.
+	await ana.addInitScript(() => {
+		const travas: { released: boolean }[] = [];
+		Object.assign(window, { travas });
+		Object.defineProperty(navigator, "wakeLock", {
+			value: {
+				async request() {
+					const trava = {
+						released: false,
+						async release() {
+							trava.released = true;
+						},
+					};
+					travas.push(trava);
+					return trava;
+				},
+			},
+		});
+	});
+
+	await ana.reload();
+	await expect.poll(travas).toEqual(["ativa"]);
+
+	// Some: o navegador solta a trava. Volta: o app pede outra.
+	await ficar(false);
+	await ana.evaluate(() => {
+		const { travas } = window as unknown as { travas: { released: boolean }[] };
+		for (const trava of travas) {
+			trava.released = true;
+		}
+	});
+	expect(await travas()).toEqual(["solta"]);
+	await ficar(true);
+	await expect.poll(travas).toEqual(["solta", "ativa"]);
+
+	// A partida inteira segue com a mesma trava, até o fim.
+	await comecar(enzo, paginas);
+	await ateOFim(paginas);
+	await expect(
+		ana.getByRole("heading", { name: "Fim da partida" }),
+	).toBeVisible();
+	expect(await travas()).toEqual(["solta", "ativa"]);
+
+	// Ao sair da sala, a tela inicial a solta e não pede outra.
+	await ana.getByRole("button", { name: "Sair da sala" }).click();
+	await ana
+		.getByRole("alertdialog")
+		.getByRole("button", { name: "Sair da sala" })
+		.click();
+	await expect(ana.getByRole("button", { name: /criar/i })).toBeVisible();
+	await ana.getByRole("heading").first().click();
+	expect(await travas()).toEqual(["solta", "solta"]);
+});
