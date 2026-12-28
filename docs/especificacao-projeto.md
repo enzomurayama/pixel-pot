@@ -93,7 +93,7 @@ LOBBY
 
 | Fase | Começa quando | Quem age | Termina quando | Vai para |
 |---|---|---|---|---|
-| `LOBBY` | A sala é criada, ou o líder pede uma nova partida depois do `FIM` | Líder configura; jogadores entram | Líder começa o jogo (mínimo de 2 jogadores conectados, SALA-11) | `SORTEIO` |
+| `LOBBY` | A sala é criada, o líder pede uma nova partida depois do `FIM`, ou o último jogador sai da sala, em qualquer fase (SALA-16) | Líder configura; jogadores entram | Líder começa o jogo (mínimo de 2 jogadores conectados, SALA-11) | `SORTEIO` |
 | `SORTEIO` | O jogo começa | Sistema | Imediatamente; cobra o ante da primeira rodada | `COMPRAS`, ou `APOSTAS` se nenhum aprimoramento estiver ativo (PERS-08) |
 | `COMPRAS` | Começa uma rodada (o ante já foi cobrado de todos) | Todos os jogadores não eliminados, ao mesmo tempo | Todos escolheram (ou só faltam desconectados, INA-05), o prazo (tempo de turno) acabou, ou só resta 1 ativo. Pulada se nenhum aprimoramento estiver ativo | `APOSTAS`, ou `LIQUIDACAO` se só resta 1 |
 | `APOSTAS` | A fase de compras fecha (os efeitos que agem nas apostas já valem), ou a rodada começa sem fase de compras | Jogador da vez; qualquer jogador pode abrir uma votação contra ele | Todos os ativos igualaram a maior aposta, ou só resta 1 ativo | `AGUARDANDO_RODADA_REAL`, ou `LIQUIDACAO` se só resta 1 |
@@ -113,7 +113,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
 | `TROCAR_APELIDO(apelido)` | Jogador sentado | `LOBBY` | Não | SALA-02 |
 | `RECONECTAR(token, link)` | Jogador já sentado, com o token ou com um link de reatribuição | Qualquer; o link, fora de `COMPRAS` e `APOSTAS` | Não | SALA-08, SALA-09 |
 | `SAIR_DA_SALA` | Jogador sentado, também o líder ou um eliminado | Qualquer | Sim | SALA-16 |
-| `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
+| `CONFIGURAR_SALA(...)` | Líder | `LOBBY` | Não (o resumo aparece ao começar o jogo), a não ser para excluir um personalizado (PERS-02) | SALA-04 a 06, SALA-10, SALA-15, PERS-* |
 | `COMECAR_JOGO` | Líder | `LOBBY` | Sim, com o resumo dos aprimoramentos ativos | SALA-11, CONF-02 |
 | `NOVA_PARTIDA` | Líder | `FIM` | Sim | SALA-14 |
 | **Compras** | | | | |
@@ -154,9 +154,9 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - É único na sala, sem diferenciar maiúsculas de minúsculas: se "Enzo" já está sentado, "enzo" é recusado. Dois apelidos que só diferem em algo que a tela não mostra, como um espaço a mais no meio, também contam como iguais.
   - Pode ser trocado no lobby (`TROCAR_APELIDO`), mas não durante a partida. **[Decidido]**
 - **SALA-03** A sala aceita de **2 a 10 jogadores**. **[Decidido]**
-- **SALA-04** Ao criar a sala, o líder define o **saldo inicial** de cada jogador (faixa e padrão em SALA-15). **[Decidido]**
-- **SALA-05** Ao criar a sala, o líder define o **valor mínimo** da rodada, que é cobrado como ante (APO-11); faixa e padrão em SALA-15. **[Decidido]** O saldo inicial precisa ser maior que o valor mínimo; o formulário avisa quando for menor que 10 vezes o mínimo, porque a partida acaba rápido demais. **[Padrão]**
-- **SALA-06** Ao criar a sala, o líder define o **tempo de turno**, de 60 s por padrão (faixa em SALA-15). **[Decidido]**
+- **SALA-04** No lobby, o líder define o **saldo inicial** de cada jogador (faixa e padrão em SALA-15). **[Decidido]**
+- **SALA-05** No lobby, o líder define o **valor mínimo** da rodada, que é cobrado como ante (APO-11); faixa e padrão em SALA-15. **[Decidido]** O saldo inicial precisa ser maior que o valor mínimo; o formulário avisa quando for menor que 10 vezes o mínimo, porque a partida acaba rápido demais. **[Padrão]**
+- **SALA-06** No lobby, o líder define o **tempo de turno**, de 60 s por padrão (faixa em SALA-15). **[Decidido]**
 - **SALA-07** A sala é **travada** durante a partida: ninguém entra depois que o jogo começa. No lobby, antes da primeira partida ou entre partidas, o link aceita novos jogadores. **[Padrão]**
 - **SALA-08** O aparelho guarda um token da sessão. Se o app fechar ou a conexão cair, o jogador volta ao mesmo lugar. **[Padrão]** No roteiro, entra no Marco 1, com o lobby (E-10).
 - **SALA-09** **Reatribuir assento:** o líder pode gerar um link de uso único que liga um novo aparelho a um assento existente e invalida o token antigo. Serve para quem trocou de celular, limpou o navegador ou abriu a sala em outro navegador. **[Decidido]** Detalhes **[Decidido]** (dono, 25/12/2026):
@@ -165,7 +165,7 @@ O cliente só envia comandos. O servidor valida cada um contra o estado atual (s
   - Vale para qualquer assento, também o de um eliminado e o do próprio líder. Por isso o líder tem os controles, com a saída da sala dentro deles (SALA-16), mesmo sozinho na sala.
   - Um aparelho que já tem **outro** assento na sala não pode usar o link: é recusado, fica com o assento que tem, e o link continua valendo.
   - Durante as fases de **compras e de apostas**, o link **não abre**: é recusado, continua valendo, e quem o abriu espera, com a página aberta, e entra quando as apostas fecharem, mesmo se a rodada acabar na hora, sem rodada real (APO-09), e a seguinte já começar. Sem isso, o líder abriria o link de um jogador em outro navegador e veria a compra secreta dele (APR-09). Vale para qualquer assento e também com os aprimoramentos desligados. O token do próprio aparelho (SALA-08) funciona em qualquer fase. **[Decidido]** (dono, 26/12/2026)
-- **SALA-10** Ao criar a sala, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
+- **SALA-10** No lobby, o líder define o **custo da votação** (INA-02), em múltiplos do valor mínimo. Padrão: **5x** (faixa em SALA-15). **[Decidido]**
 - **SALA-11** O líder só pode começar o jogo com pelo menos **2 jogadores conectados**. **[Decidido]**
 - **SALA-12** O ID da sala no link de convite é **aleatório e longo**, impossível de adivinhar. **[Decidido]**
 - **SALA-13** **Ciclo de vida:** o armazenamento da sala (estado e log de eventos) é apagado depois de **1 h sem atividade**, por um alarme do Durable Object. **[Decidido]** "Sem atividade" significa nenhum jogador conectado e nenhum comando nesse período; assim, uma rodada real longa, com os celulares conectados, não apaga a partida. **[Decidido]** Só contam os comandos dos jogadores: os do sistema, como o `TEMPO_ESGOTADO`, não são atividade, para uma partida abandonada também ser apagada. **[Decidido]** (dono, 24/12/2026)
