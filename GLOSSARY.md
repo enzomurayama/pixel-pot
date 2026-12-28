@@ -13,7 +13,7 @@ O lugar onde o grupo joga, com um link de convite próprio. Pode receber várias
 Quem tem um **Assento** na **Sala**. O **Líder** também é jogador.
 
 **Líder**:
-Quem criou a **Sala**, ou quem recebeu a liderança. Joga e também controla a **Mesa**.
+Quem criou a **Sala**, ou quem recebeu a liderança. Joga e também controla a **Mesa**. No código, é o primeiro a entrar numa **Sala** vazia, que é quem a criou ou quem chega depois de todos saírem (SALA-16).
 
 **Líder eliminado**:
 O **Líder** depois de **Eliminado**: não aposta, mas mantém os controles da **Mesa** (LID-01).
@@ -42,7 +42,7 @@ O lugar de um **Jogador** na **Sala**: apelido, **Cor de ficha**, **Saldo** e po
 A cor que identifica um **Jogador** na **Sala**, sorteada ao entrar, sem repetir e sem escolha (VIS-07). Não é dinheiro: o dinheiro é o **Saldo**.
 
 **Removido**:
-**Jogador** tirado da **Sala** pelo **Líder** (INA-04). O **Saldo** dele sai do jogo.
+**Jogador** tirado da **Sala** pelo **Líder** (INA-04). O **Saldo** dele sai do jogo. No código, a lista `removidos` inclui também quem saiu por conta própria.
 
 **Sair da sala**:
 Deixar o **Assento** por conta própria (SALA-16), com o mesmo efeito de ser **Removido**. Diferente de **Sair**, que é só da **Rodada**.
@@ -62,7 +62,7 @@ Um jogo completo dentro da **Sala**, do sorteio até haver um vencedor (ou mais 
 Um ciclo completo, em seis **Fases**: **Ante**, **Fase de compras**, **Fase de apostas**, **Revelação**, **Rodada real** e **Liquidação**.
 
 **Fase**:
-Cada uma das seis partes da **Rodada**.
+Cada uma das seis partes da **Rodada**. No código, as fases são as da máquina de estados (seção 5.1 da especificação): a **Revelação** é `AGUARDANDO_RODADA_REAL`, e o **Ante** e a **Liquidação** acontecem na hora, dentro do comando que os causa, sem uma fase guardada no estado.
 _Evite_: etapa (termo do roteiro de implementação)
 
 **Fase de compras**:
@@ -78,10 +78,13 @@ _Evite_: etapa (termo do roteiro de implementação)
 **Fase** em que se joga a rodada do jogo de cartas, com o baralho físico, fora do app.
 
 **Liquidação**:
-**Fase** automática depois da declaração do vencedor: paga os seguros, divide o **Pote**, paga os bônus, elimina jogadores e avança a **Ordem da mesa**, nessa ordem fixa (APR-13).
+**Fase** automática depois da declaração do vencedor, da vitória automática (APO-09) ou da rodada anulada (VEN-06): paga os seguros, divide o **Pote**, paga os bônus, elimina jogadores e avança a **Ordem da mesa**, nessa ordem fixa (APR-13).
 
 **Eliminado**:
 **Jogador** que saiu da **Partida** por **Saldo** (ELI-01) ou pelo **Líder** (ELI-06). Não aposta mais e fica como **Espectador** (ELI-05) ou, se for o líder, como **Líder eliminado** (LID-01).
+
+**Histórico**:
+O que aconteceu nas últimas 20 **Rodadas** da **Partida**, que todos na **Mesa** podem consultar (ARQ-04). Não é o log de eventos, que só serve para depurar.
 
 **Perdedores**:
 Nos efeitos, os **Ativos na rodada** que chegaram à **Rodada real** e não venceram. Quem saiu antes não conta.
@@ -96,7 +99,7 @@ _Evite_: fichas
 **Saldo** de cada **Jogador** no começo da **Partida**. Definido pelo **Líder**.
 
 **Valor mínimo**:
-Valor fixo, definido na criação da **Sala**. É o valor do **Ante**.
+Valor definido pelo **Líder** no lobby e fixo durante a **Partida** (APO-04). É o valor do **Ante**.
 
 **Ante**:
 Entrada obrigatória: no início de cada **Rodada**, todos os **Jogadores** não eliminados pagam o **Valor mínimo** para o **Pote**.

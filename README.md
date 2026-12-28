@@ -6,7 +6,7 @@ Os amigos jogam com um baralho de verdade, e o celular de cada um controla o din
 
 Com o dinheiro virtual, cada jogador também pode comprar aprimoramentos, efeitos que ajudam quem compra ou atrapalham os outros.
 
-Cada jogador entra pelo link da sala, só com um apelido, sem login e sem instalar nada, pelo celular, pelo tablet ou pelo notebook. O dinheiro é sempre virtual. Não há compra de fichas nem prêmio real.
+Cada jogador entra pelo link da sala, só com um apelido, sem login e sem instalar nada, pelo celular, pelo tablet ou pelo notebook. O dinheiro é sempre virtual: não há compra de fichas nem prêmio real.
 
 O app já dá para jogar em <https://pixel-pot.enzomurayama.workers.dev> e continua em desenvolvimento. O [roteiro](docs/roteiro-mvp.md) lista as etapas até o MVP.
 
@@ -65,18 +65,38 @@ O app já dá para jogar em <https://pixel-pot.enzomurayama.workers.dev> e conti
    pnpm dev
    ```
 
-5. Antes de abrir uma PR, rode a mesma verificação do CI. Ela roda o lint, a checagem de tipos, os testes e o build:
+   Abra <http://localhost:5173>. Para testar com mais de um jogador na mesma máquina, abra o link da sala em outro navegador ou numa janela anônima: as abas do mesmo navegador dividem o mesmo assento.
+
+5. Antes do primeiro `pnpm check`, instale os navegadores dos testes de ponta a ponta. O comando pede a senha do computador, para instalar as dependências deles:
+
+   ```bash
+   pnpm --filter @pixel-pot/e2e exec playwright install --with-deps chromium webkit
+   ```
+
+6. Antes de abrir uma PR, rode a mesma verificação do CI. Ela roda o lint, a conferência da documentação, a checagem de tipos, os testes, o build e os testes de ponta a ponta, que usam as portas 4173 e 4174:
 
    ```bash
    pnpm check
    ```
 
-## Documentação
+## Onde está cada coisa
 
-- A [especificação do projeto](docs/especificacao-projeto.md) tem as regras do jogo, a arquitetura e as decisões. Quando outro documento discordar dela, vale a especificação.
-- O [roteiro de implementação do MVP](docs/roteiro-mvp.md) lista as etapas, em ordem, até o MVP no ar.
-- O [glossário](GLOSSARY.md) define o vocabulário do jogo, usado no código e na interface.
-- O [guia visual](docs/guia-visual.md) tem a paleta, a fonte, o layout da mesa e as regras de estilo da arte e das telas.
+| Pasta | O que tem |
+|---|---|
+| `packages/engine/` | As regras do jogo, em funções puras, e as mensagens entre o cliente e o servidor |
+| `apps/pixel-pot/src/client/` | As telas, em React |
+| `apps/pixel-pot/src/worker/` | O servidor: um Durable Object da Cloudflare por sala |
+| `e2e/` | Os testes de ponta a ponta, com vários jogadores |
+| `docs/` | A documentação |
+
+| Para saber | Leia |
+|---|---|
+| Uma regra do jogo, a arquitetura, a stack ou o motivo de uma decisão | [Especificação do projeto](docs/especificacao-projeto.md). Quando outro documento discordar dela, vale a especificação |
+| Como fazer e entregar uma mudança, como testar, o deploy e o que cada etapa fez | [Roteiro do MVP](docs/roteiro-mvp.md) |
+| O que significa um termo do jogo, usado no código e na interface | [Glossário](GLOSSARY.md) |
+| As cores, a fonte, o layout e o estilo das telas | [Guia visual](docs/guia-visual.md) |
+| Como desenhar e incluir um sprite | [Arte do jogo](apps/pixel-pot/src/client/arte/LEIA-ME.md) |
+| Por que a arte é feita em PNG | [ADR-0001](docs/adr/0001-sprites-em-png-com-cores-chave.md) |
 
 ## Licença
 
