@@ -60,7 +60,7 @@ Estes termos são do processo, não do jogo, e por isso não vão para o glossá
 
 - **pendente:** ninguém começou.
 - **em andamento:** ao começar, o agente faz na `main` o commit `docs(roteiro): start E-xx`, que muda o Status, e faz o push dele. Esse commit reserva a etapa, para outra sessão não pegar a mesma.
-- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2, 3, 4 e 5, o Status pode trazer "conferência do dono pendente" (seções 2.7 a 2.10), e a etapa conta como concluída para quem depende dela.
+- **concluída:** numa etapa PR, a própria PR muda o Status e põe o link dela. Num Protótipo ou numa etapa Sem PR, quem fez o trabalho muda o Status no commit de documentação que registra o resultado. Nos Marcos 2 a 6, o Status pode trazer "conferência do dono pendente" (seções 2.7 a 2.12), e a etapa conta como concluída para quem depende dela.
 
 ### 2.5 Fluxo de uma etapa PR
 
@@ -68,7 +68,7 @@ O passo a passo para os agentes fica em `docs/agents/etapas.md`, criado na E-04.
 
 1. O agente faz o commit `docs(roteiro): start E-xx` na `main`, faz o push dele (o único push do agente) e cria a branch a partir de `origin/main` atualizada.
 2. O agente implementa e faz os commits (conventional commits, em inglês), roda `pnpm check` e o `/code-review` e entrega: o nome da branch, o resultado dos dois e o título e o corpo da PR prontos para copiar.
-3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2, 3, 4 e 5, o agente faz este passo (seções 2.7 a 2.10).
+3. O dono faz o push, abre a PR (`gh pr create`, com o modelo `.github/pull_request_template.md`) e a mescla na `main`. O modo de merge é livre: squash, merge commit ou rebase. As branches nunca são apagadas. Exceção: na execução autônoma dos Marcos 2 a 6, o agente faz este passo (seções 2.7 a 2.12).
 4. O job `check` roda só na PR, e o merge exige que ele passe. O push na `main` não repete os testes: roda só o job `deploy`, quando a variável `DEPLOY_ENABLED` do repositório é `true`. O dono pausou o deploy em 28/12/2026.
 
 ### 2.6 Itens comuns do "Pronto quando"
@@ -129,6 +129,15 @@ Decidida pelo dono em 26/12/2026. Vale só para a E-37 e a E-38 e prevalece sobr
 ### 2.11 Ajustes depois do Marco 5
 
 Pedidos pelo dono em 26/12/2026, junto com a execução do Marco 5. Valem para a E-51, a E-52 e a E-53, nesta ordem, uma por vez, com as regras da seção 2.10: a entrega, a conferência do dono, a regra de parada e o visual. O agente decide como organizar o contador da E-52, por delegação do dono, e registra a decisão na INA-06.
+
+### 2.12 Execução autônoma do Marco 6
+
+Decidida pelo dono em 28/12/2026. Vale para a E-42, a E-43, a E-40, a E-44 e a E-45, nesta ordem, uma por vez, e prevalece sobre as seções 2.4 e 2.5 onde divergirem.
+
+- **Entrega, conferência do dono e regra de parada:** as da seção 2.7. O agente mescla com merge commit (`gh pr merge --merge`), com o ID da etapa no título e só com o `check` da PR verde. O deploy está pausado (seção 2.5), então a etapa seguinte não espera por ele.
+- **Visual:** o guia visual não desenha as animações nem os efeitos. O agente os cria pelas regras do guia, registra a proposta nele e deixa capturas para o dono conferir depois (VIS-06). A falta de um desenho pronto não é motivo de parada.
+- **Sons provisórios:** exceção à VIS-05. O agente escolhe um candidato para cada um dos 13 sons da E-40, para a E-44 não esperar. O dono ouve os candidatos depois, com os amigos, e troca os que quiser: cada som é um arquivo na tabela do `tocarSom`.
+- **Skills de arte:** a `codixel` e a `pixelfx` ficam em `.claude/skills/` até o dono aprovar a arte da E-42 e da E-43, e não são apagadas na E-45.
 
 ## 3. Estratégia de testes
 
@@ -1048,7 +1057,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
   - num Android intermediário, sem engasgo visível numa rodada;
   - com "reduzir movimento" ligado no sistema, só fade;
   - só `transform` e `opacity` animados (conferido na revisão).
-- **Status:** pendente
+- **Status:** em andamento
 
 ### E-43 · Efeitos do jogo
 
@@ -1086,7 +1095,7 @@ Ao fim dele: o MVP no ar. O agente gera a arte com `codixel` e `pixelfx`, seguin
 - **Regras:** — (seção 10 da especificação)
 - **Escopo:** o Wake Lock, ativo enquanto a página da sala (`/s/:id`) estiver visível, do lobby ao `FIM`, pedido de novo no `visibilitychange`, sem botão; a tela inicial não o pede.
 
-  O agente também apaga de `.claude/skills/` as skills `codixel` e `pixelfx` (E-39), que não têm mais uso.
+  As skills `codixel` e `pixelfx` (E-39) saem de `.claude/skills/` depois que o dono aprovar a arte da E-42 e da E-43 (seção 2.12).
 
   É a última etapa: o MVP está no ar quando ela é mesclada.
 - **Fora:** vibração em "sua vez" (depois do MVP).
